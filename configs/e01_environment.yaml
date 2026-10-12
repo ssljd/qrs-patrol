@@ -1,0 +1,33 @@
+experiment_id: P01-E01
+name: environment_preflight
+method: env_preflight
+seed: 0
+status: frozen
+
+robot:
+  model: ANYmal C
+  task: anymal_c_flat
+  rationale: Existing Preview 4 recovery evidence passes with this registered task.
+
+legacy_stack:
+  conda_environment: robotics_rl
+  ubuntu: '20.04'
+  python: '3.8'
+  isaac_gym_preview: 4
+  preview_decision: User confirmed Preview 4 as the QRS target on 2026-10-12.
+  upstream_deviation: The pinned legged_gym README names Preview 3; QRS intentionally uses validated Preview 4.
+  pytorch: 1.10.0+cu113
+  torch_cuda_runtime: '11.3'
+  legged_gym_commit: 8fa29acc6fd1910c3d9659eef6310bdd301cde0a
+  rsl_rl_tag: v1.0.2
+  rsl_rl_commit: 2ad79cf0caa85b91721abfe358105f869a784121
+
+resource_gate:
+  gpu: NVIDIA GeForce RTX 3070 Laptop GPU
+  minimum_vram_mib: 7000
+  minimum_free_disk_gib: 20
+
+claim_boundary:
+  execution_status: environment-check-only
+  paper_metrics_status: not-evaluated
+  training_performed: false

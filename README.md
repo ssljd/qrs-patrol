@@ -4,7 +4,7 @@ P01 四足巡检独立仓库，覆盖 Isaac Gym 运动训练、Gazebo/ROS1 巡�
 
 ## 当前状态
 
-`repository scaffold`：仓库契约和六类入口已经建立，运动、导航、异常检测和完整系统尚未实现。`smoke` 只验证仓库结构，不代表 P01 E01～E18 通过。
+`E01 preflight ready`：仓库契约、六类项目入口和可重复的 E01 环境预检已经建立；运动、导航、异常检测和完整系统尚未实现。`smoke` 只验证仓库结构，E01 是否通过以对应运行目录中的 `environment.json` 为准。
 
 ## 固定环境
 
@@ -20,6 +20,12 @@ P01 四足巡检独立仓库，覆盖 Isaac Gym 运动训练、Gazebo/ROS1 巡�
 
 ```bash
 make smoke
+make preflight \
+  OUTPUT=<RUN_DIR>/evidence \
+  ISAAC_GYM_ROOT=<ISAAC_GYM_ROOT> \
+  LEGGED_GYM_ROOT=<LEGGED_GYM_ROOT> \
+  RSL_RL_ROOT=<RSL_RL_ROOT> \
+  RECOVERY_ROOT=<OPTIONAL_RECOVERY_EVIDENCE>
 make train
 make eval
 make system
@@ -28,7 +34,7 @@ make report
 make test
 ```
 
-除 `smoke` 和 `test` 外，首版入口会返回 `scaffold`，提醒对应实现尚未完成。
+`preflight` 采集 P01 E01 的环境、Git、GPU、配置和入口证据；`train`、`eval`、`system`、`fault`、`report` 仍返回 `scaffold`。
 
 ## 目录
 
