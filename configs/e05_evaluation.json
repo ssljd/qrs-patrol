@@ -1,0 +1,47 @@
+{
+  "experiment_id": "P01-E05",
+  "name": "ppo_baseline_independent_evaluation",
+  "status": "frozen",
+  "task": "anymal_c_flat",
+  "checkpoint": 300,
+  "evaluation_seed": 42,
+  "episodes_per_scenario": 20,
+  "parallel_environments": 20,
+  "episode_length_seconds": 20.0,
+  "headless": true,
+  "scenarios": [
+    "flat_tracking",
+    "slope",
+    "stairs",
+    "random_terrain",
+    "push",
+    "low_friction"
+  ],
+  "success_definition": "episode reaches the configured timeout without a base-contact termination",
+  "fall_definition": "episode terminates from a base contact before timeout",
+  "failure_trace_steps": 50,
+  "metrics": [
+    "success_rate",
+    "fall_rate",
+    "linear_velocity_tracking_rmse_mps",
+    "yaw_velocity_tracking_rmse_rad_s",
+    "mean_posture_error_deg",
+    "energy_proxy_j",
+    "foot_slip_distance_m",
+    "mean_contact_foot_slip_speed_mps",
+    "episode_duration_s"
+  ],
+  "controlled_evaluation": {
+    "training_updates": false,
+    "optimizer_state_loaded": false,
+    "observation_noise": false,
+    "base_mass_randomization": false,
+    "command_curriculum": false,
+    "terrain_curriculum": false,
+    "height_observations_added": false
+  },
+  "repeatability": {
+    "checkpoint_seed_pair": "seed-0 model_300.pt with evaluation seed 42",
+    "required_episode_record_match": "exact"
+  }
+}

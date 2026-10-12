@@ -3,7 +3,7 @@ QRS := PYTHONPATH=src $(PYTHON) -m qrs_patrol
 WORKSPACE_TMP ?= $(abspath ../../tmp)
 LEGACY_ENV := TORCH_EXTENSIONS_DIR=$(WORKSPACE_TMP)/cache/torch_extensions MPLCONFIGDIR=$(WORKSPACE_TMP)/cache/matplotlib PYTHONPYCACHEPREFIX=$(WORKSPACE_TMP)/pycache
 
-.PHONY: smoke preflight train scale baseline viewer metrics eval system fault report test
+.PHONY: smoke preflight train scale baseline viewer metrics eval eval-suite system fault report test
 
 smoke:
 	$(QRS) smoke
@@ -36,7 +36,19 @@ metrics:
 	@test -n "$(OUTPUT)" || (echo "OUTPUT is required" >&2; exit 2)
 	PYTHONPATH=src $(PYTHON) -m qrs_patrol.training_metrics --log "$(LOG)" --output "$(OUTPUT)"
 eval:
-	$(QRS) eval
+	@test -n "$(TRAINING_ROOT)" || (echo "TRAINING_ROOT is required" >&2; exit 2)
+	@test -n "$(LOAD_RUN)" || (echo "LOAD_RUN is required" >&2; exit 2)
+	@test -n "$(OUTPUT)" || (echo "OUTPUT is required" >&2; exit 2)
+	@case "$(SCENARIO)" in flat_tracking|slope|stairs|random_terrain|push|low_friction) ;; *) echo "invalid SCENARIO" >&2; exit 2;; esac
+	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
+	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy_eval --training-log-root "$(TRAINING_ROOT)" --output "$(OUTPUT)" --scenario "$(SCENARIO)" --episodes 20 --task anymal_c_flat --num_envs 20 --seed 42 --load_run "$(LOAD_RUN)" --checkpoint 300 --headless
+eval-suite:
+	@test -n "$(TRAINING_ROOT)" || (echo "TRAINING_ROOT is required" >&2; exit 2)
+	@test -n "$(LOAD_RUN)" || (echo "LOAD_RUN is required" >&2; exit 2)
+	@test -n "$(OUTPUT_ROOT)" || (echo "OUTPUT_ROOT is required" >&2; exit 2)
+	@for scenario in flat_tracking slope stairs random_terrain push low_friction; do \
+		$(MAKE) eval PYTHON="$(PYTHON)" TRAINING_ROOT="$(TRAINING_ROOT)" LOAD_RUN="$(LOAD_RUN)" OUTPUT="$(OUTPUT_ROOT)/$$scenario" SCENARIO="$$scenario" || exit $$?; \
+	done
 system:
 	$(QRS) system
 fault:

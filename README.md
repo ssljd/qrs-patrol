@@ -30,21 +30,23 @@ make train LOG_ROOT=<RUN_DIR>/evidence/training SEED=0 RUN_NAME=e02_s0
 make scale LOG_ROOT=<RUN_DIR>/evidence/training/env-512 NUM_ENVS=512 SEED=0
 make baseline LOG_ROOT=<RUN_DIR>/evidence/training SEED=0 RUN_NAME=e04_s0
 make metrics LOG=<RUN_DIR>/evidence/training.log OUTPUT=<RUN_DIR>/evidence/training-metrics.json
+make eval-suite TRAINING_ROOT=<RUN_DIR>/evidence/training LOAD_RUN=<TRAINING_SUBDIR> OUTPUT_ROOT=<EVAL_DIR>
 make viewer LOG_ROOT=<RUN_DIR>/evidence/training LOAD_RUN=<TRAINING_SUBDIR> CHECKPOINT=5
-make eval
 make system
 make fault
 make report
 make test
 ```
 
-`preflight` 采集 P01 E01 证据。`train` 固定执行 E02 的 64 环境短训练；`scale` 执行 E03 容量阶梯；`baseline` 只接受 E04 的三个种子并固定执行 2048 环境、300 迭代；`metrics` 从完整控制台日志提取最终/最佳训练回报、FPS、timestep 和训练耗时。训练输出直接写入 `LOG_ROOT`。`viewer` 加载检查点并显示机器人；`eval`、`system`、`fault`、`report` 仍为脚手架。
+`preflight` 采集 P01 E01 证据。`train` 固定执行 E02 的 64 环境短训练；`scale` 执行 E03 容量阶梯；`baseline` 只接受 E04 的三个种子并固定执行 2048 环境、300 迭代；`metrics` 从完整控制台日志提取最终/最佳训练回报、FPS、timestep 和训练耗时。训练输出直接写入 `LOG_ROOT`。`eval-suite` 使用 E05 的独立评测器依次运行平地、坡道、台阶、随机地形、外力推动和低摩擦场景，不执行训练更新；`viewer` 加载检查点并显示机器人。`system`、`fault`、`report` 仍为脚手架。
 
 E02 要求种子 0、1 连续各成功一次。Viewer 默认运行 600 个仿真步；它证明图形窗口和检查点加载链路可用，不证明机器人已学会稳定行走。
 
 E03 固定使用种子 0、无头模式和 5 次迭代，并在每一级保存 1 秒间隔的 GPU 显存、利用率和温度采样。除环境数量外不得改变任务、rollout、网络、优化器、地形或传感器配置；任一级失败或峰值显存余量低于 1024 MiB 时停止扩容。
 
 E04 使用上游 `anymal_c_flat` 的 300 迭代默认值和每 50 轮保存规则，每个种子处理 14,745,600 timestep。E05 固定使用最终 `model_300.pt` 进行独立评测；不依据有噪声的训练回报挑选“最好”检查点。
+
+E05 固定评测种子 42，每个场景并行运行 20 个首回合。达到 20 秒超时且未发生 base 接触终止记为成功，提前 base 接触终止记为跌倒。输出逐回合指标；失败回合额外保存终止前 50 步的状态、动作、力矩与接触力轨迹。
 
 ## 目录
 

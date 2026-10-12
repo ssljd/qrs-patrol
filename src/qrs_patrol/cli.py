@@ -16,6 +16,7 @@ REQUIRED_PATHS = (
     "configs/e02_smoke.yaml",
     "configs/e03_scale.yaml",
     "configs/e04_ppo_base.yaml",
+    "configs/e05_evaluation.json",
     "interfaces/locomotion.md",
     "fixed_samples/README.md",
     "ros_ws/src/README.md",
@@ -74,7 +75,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             )
         )
         return 0 if report["status"] == "passed" else 1
-    status = "ready" if args.command == "smoke" else "scaffold"
+    status = "ready" if args.command in ("smoke", "eval") else "scaffold"
     print(json.dumps({"project": "P01", "command": args.command, "status": status}))
     return 0
 
