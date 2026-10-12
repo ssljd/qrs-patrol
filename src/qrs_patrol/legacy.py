@@ -6,6 +6,8 @@ from pathlib import Path
 import sys
 from typing import Optional, Sequence, Tuple
 
+from qrs_patrol.ablation import apply_reward_ablation, get_ablation, protocol_record
+
 
 SCALE_ENVIRONMENT_COUNTS = (512, 1024, 2048)
 BASELINE_SEEDS = (0, 1, 2)
@@ -22,6 +24,8 @@ def split_qrs_arguments(argv: Sequence[str]) -> Tuple[argparse.Namespace, Sequen
     parser.add_argument("--viewer-steps", type=int, default=600)
     parser.add_argument("--scale-stage", action="store_true")
     parser.add_argument("--baseline-stage", action="store_true")
+    parser.add_argument("--ablation-stage", action="store_true")
+    parser.add_argument("--ablation")
     known, passthrough = parser.parse_known_args(list(argv))
     if known.viewer_steps < 1:
         parser.error("--viewer-steps must be at least 1")
@@ -48,6 +52,28 @@ def validate_baseline_arguments(seed: Optional[int], num_envs: Optional[int], it
         raise ValueError("E04 baseline requires exactly 300 learning iterations")
 
 
+def validate_ablation_arguments(
+    name: Optional[str],
+    seed: Optional[int],
+    num_envs: Optional[int],
+    iterations: Optional[int],
+    task: str,
+) -> None:
+    """Reject E06 invocations that confound the frozen single-variable study."""
+
+    if name is None:
+        raise ValueError("E06 ablation requires --ablation")
+    get_ablation(name)
+    if task != "anymal_c_flat":
+        raise ValueError("E06 ablation requires task anymal_c_flat")
+    if seed not in BASELINE_SEEDS:
+        raise ValueError("E06 ablation seed must be one of: 0, 1, 2")
+    if num_envs != BASELINE_ENVIRONMENT_COUNT:
+        raise ValueError("E06 ablation requires exactly 2048 environments")
+    if iterations != BASELINE_ITERATIONS:
+        raise ValueError("E06 ablation requires exactly 300 learning iterations")
+
+
 def _legged_gym_arguments(argv: Sequence[str]):
     """Use the pinned legged_gym parser without leaking QRS-only arguments."""
 
@@ -71,7 +97,7 @@ def _prepare_log_root(path: Path) -> Path:
     return path
 
 
-def train(log_root: Path, args) -> dict:
+def train(log_root: Path, args, ablation_name: Optional[str] = None) -> dict:
     """Train through the pinned registry while keeping outputs in the QRS run."""
 
     import isaacgym  # noqa: F401 - must load before torch through legged_gym
@@ -85,6 +111,13 @@ def train(log_root: Path, args) -> dict:
     if args.seed is not None:
         env_cfg.seed = args.seed
         train_cfg.seed = args.seed
+    ablation = None
+    if ablation_name is not None:
+        ablation = apply_reward_ablation(env_cfg, ablation_name)
+        protocol = protocol_record(ablation, train_cfg.seed)
+        with (log_root / "e06-protocol.json").open("w", encoding="utf-8") as stream:
+            json.dump(protocol, stream, indent=2, sort_keys=True)
+            stream.write("\n")
     env, _ = task_registry.make_env(name=args.task, args=args, env_cfg=env_cfg)
     runner, train_cfg = task_registry.make_alg_runner(
         env=env,
@@ -112,6 +145,16 @@ def train(log_root: Path, args) -> dict:
         "log_dir": str(Path(runner.log_dir).resolve()),
         "checkpoint": str(checkpoint.resolve()),
     }
+    if ablation is not None:
+        result.update(
+            {
+                "experiment_id": "P01-E06",
+                "ablation": ablation.name,
+                "parameter": ablation.parameter,
+                "baseline_value": ablation.baseline_value,
+                "value": ablation.value,
+            }
+        )
     print(json.dumps(result, sort_keys=True))
     return result
 
@@ -170,8 +213,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         qrs_args, passthrough = split_qrs_arguments(raw)
         gym_args = _legged_gym_arguments(passthrough)
-        if qrs_args.scale_stage and qrs_args.baseline_stage:
-            raise ValueError("--scale-stage and --baseline-stage are mutually exclusive")
+        selected_stages = sum(
+            (qrs_args.scale_stage, qrs_args.baseline_stage, qrs_args.ablation_stage)
+        )
+        if selected_stages > 1:
+            raise ValueError("stage flags are mutually exclusive")
         if qrs_args.scale_stage:
             if qrs_args.mode != "train":
                 raise ValueError("--scale-stage is valid only in train mode")
@@ -182,8 +228,22 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             validate_baseline_arguments(
                 gym_args.seed, gym_args.num_envs, gym_args.max_iterations
             )
+        if qrs_args.ablation_stage:
+            if qrs_args.mode != "train":
+                raise ValueError("--ablation-stage is valid only in train mode")
+            validate_ablation_arguments(
+                qrs_args.ablation,
+                gym_args.seed,
+                gym_args.num_envs,
+                gym_args.max_iterations,
+                gym_args.task,
+            )
         if qrs_args.mode == "train":
-            report = train(qrs_args.log_root, gym_args)
+            report = train(
+                qrs_args.log_root,
+                gym_args,
+                qrs_args.ablation if qrs_args.ablation_stage else None,
+            )
         else:
             report = viewer(qrs_args.log_root, gym_args, qrs_args.viewer_steps)
     except (FileExistsError, OSError, RuntimeError, ValueError) as exc:

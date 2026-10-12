@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from qrs_patrol.legacy import (
     _prepare_log_root,
     split_qrs_arguments,
+    validate_ablation_arguments,
     validate_baseline_arguments,
     validate_scale_environment_count,
 )
@@ -55,6 +56,26 @@ class LegacyEntrypointTest(unittest.TestCase):
             with self.subTest(arguments=arguments):
                 with self.assertRaisesRegex(ValueError, "E04 baseline"):
                     validate_baseline_arguments(*arguments)
+
+    def test_ablation_arguments_are_frozen(self):
+        variants = ("orientation_x2", "tracking_lin_vel_x2", "action_rate_x2")
+        for variant in variants:
+            for seed in (0, 1, 2):
+                validate_ablation_arguments(
+                    variant, seed, 2048, 300, "anymal_c_flat"
+                )
+        invalid = (
+            (None, 0, 2048, 300, "anymal_c_flat"),
+            ("unknown", 0, 2048, 300, "anymal_c_flat"),
+            ("orientation_x2", 3, 2048, 300, "anymal_c_flat"),
+            ("orientation_x2", 0, 1024, 300, "anymal_c_flat"),
+            ("orientation_x2", 0, 2048, 299, "anymal_c_flat"),
+            ("orientation_x2", 0, 2048, 300, "anymal_c_rough"),
+        )
+        for arguments in invalid:
+            with self.subTest(arguments=arguments):
+                with self.assertRaisesRegex(ValueError, "E06"):
+                    validate_ablation_arguments(*arguments)
 
 
 if __name__ == "__main__":
