@@ -1,0 +1,10 @@
+project: P01
+name: qrs-patrol
+artifact_id: p01-locomotion-patrol
+core_compatibility: '>=0.1,<0.2'
+default_method: ppo_base
+resource_boundary:
+  gpu: NVIDIA RTX 3070 8GB
+  memory_gib: 16
+  offline_final_demo: true
+status: repository_scaffold

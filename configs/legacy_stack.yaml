@@ -1,0 +1,13 @@
+os: Ubuntu 20.04
+python: '3.8'
+isaac_gym_preview: 4
+pytorch: 1.10.0+cu113
+torch_cuda_runtime: '11.3'
+legged_gym_commit: 8fa29acc6fd1910c3d9659eef6310bdd301cde0a
+rsl_rl_tag: v1.0.2
+ros_distribution: noetic
+gazebo_major: 11
+paths:
+  isaac_gym: '${ISAAC_GYM_ROOT}'
+  legged_gym: '${LEGGED_GYM_ROOT}'
+  rsl_rl: '${RSL_RL_ROOT}'
