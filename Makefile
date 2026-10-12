@@ -3,7 +3,7 @@ QRS := PYTHONPATH=src $(PYTHON) -m qrs_patrol
 WORKSPACE_TMP ?= $(abspath ../../tmp)
 LEGACY_ENV := TORCH_EXTENSIONS_DIR=$(WORKSPACE_TMP)/cache/torch_extensions MPLCONFIGDIR=$(WORKSPACE_TMP)/cache/matplotlib PYTHONPYCACHEPREFIX=$(WORKSPACE_TMP)/pycache
 
-.PHONY: smoke preflight train viewer eval system fault report test
+.PHONY: smoke preflight train scale viewer eval system fault report test
 
 smoke:
 	$(QRS) smoke
@@ -17,6 +17,11 @@ train:
 	@test -n "$(LOG_ROOT)" || (echo "LOG_ROOT is required" >&2; exit 2)
 	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
 	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy train --log-root "$(LOG_ROOT)" --task anymal_c_flat --num_envs 64 --seed "$(or $(SEED),0)" --max_iterations 5 --run_name "$(or $(RUN_NAME),e02_s$(or $(SEED),0))" --headless
+scale:
+	@test -n "$(LOG_ROOT)" || (echo "LOG_ROOT is required" >&2; exit 2)
+	@case "$(NUM_ENVS)" in 512|1024|2048) ;; *) echo "NUM_ENVS must be 512, 1024, or 2048" >&2; exit 2;; esac
+	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
+	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy train --scale-stage --log-root "$(LOG_ROOT)" --task anymal_c_flat --num_envs "$(NUM_ENVS)" --seed "$(or $(SEED),0)" --max_iterations 5 --run_name "$(or $(RUN_NAME),e03_n$(NUM_ENVS)_s$(or $(SEED),0))" --headless
 viewer:
 	@test -n "$(LOG_ROOT)" || (echo "LOG_ROOT is required" >&2; exit 2)
 	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"

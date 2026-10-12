@@ -5,7 +5,11 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from qrs_patrol.legacy import _prepare_log_root, split_qrs_arguments
+from qrs_patrol.legacy import (
+    _prepare_log_root,
+    split_qrs_arguments,
+    validate_scale_environment_count,
+)
 
 
 class LegacyEntrypointTest(unittest.TestCase):
@@ -33,6 +37,15 @@ class LegacyEntrypointTest(unittest.TestCase):
             (root / "existing.txt").write_text("occupied\n", encoding="utf-8")
             with self.assertRaisesRegex(FileExistsError, "not empty"):
                 _prepare_log_root(root)
+
+    def test_scale_environment_count_is_strictly_limited(self):
+        for count in (512, 1024, 2048):
+            with self.subTest(count=count):
+                self.assertEqual(validate_scale_environment_count(count), count)
+        for count in (None, 64, 4096):
+            with self.subTest(count=count):
+                with self.assertRaisesRegex(ValueError, "512, 1024, 2048"):
+                    validate_scale_environment_count(count)
 
 
 if __name__ == "__main__":

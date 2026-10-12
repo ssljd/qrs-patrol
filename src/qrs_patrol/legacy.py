@@ -7,6 +7,9 @@ import sys
 from typing import Optional, Sequence, Tuple
 
 
+SCALE_ENVIRONMENT_COUNTS = (512, 1024, 2048)
+
+
 def split_qrs_arguments(argv: Sequence[str]) -> Tuple[argparse.Namespace, Sequence[str]]:
     """Parse QRS-only options and leave NVIDIA/legged_gym options untouched."""
 
@@ -14,10 +17,20 @@ def split_qrs_arguments(argv: Sequence[str]) -> Tuple[argparse.Namespace, Sequen
     parser.add_argument("mode", choices=("train", "viewer"))
     parser.add_argument("--log-root", required=True, type=Path)
     parser.add_argument("--viewer-steps", type=int, default=600)
+    parser.add_argument("--scale-stage", action="store_true")
     known, passthrough = parser.parse_known_args(list(argv))
     if known.viewer_steps < 1:
         parser.error("--viewer-steps must be at least 1")
     return known, passthrough
+
+
+def validate_scale_environment_count(value: Optional[int]) -> int:
+    """Return a valid E03 scale count or reject an out-of-order stage size."""
+
+    if value not in SCALE_ENVIRONMENT_COUNTS:
+        allowed = ", ".join(str(item) for item in SCALE_ENVIRONMENT_COUNTS)
+        raise ValueError(f"E03 scale environment count must be one of: {allowed}")
+    return value
 
 
 def _legged_gym_arguments(argv: Sequence[str]):
@@ -51,7 +64,7 @@ def train(log_root: Path, args) -> dict:
     from legged_gym.utils import task_registry
 
     if not args.headless:
-        raise ValueError("E02 training must be invoked with --headless")
+        raise ValueError("legacy training must be invoked with --headless")
     log_root = _prepare_log_root(log_root)
     env_cfg, train_cfg = task_registry.get_cfgs(name=args.task)
     if args.seed is not None:
@@ -137,6 +150,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         qrs_args, passthrough = split_qrs_arguments(raw)
         gym_args = _legged_gym_arguments(passthrough)
+        if qrs_args.scale_stage:
+            if qrs_args.mode != "train":
+                raise ValueError("--scale-stage is valid only in train mode")
+            validate_scale_environment_count(gym_args.num_envs)
         if qrs_args.mode == "train":
             report = train(qrs_args.log_root, gym_args)
         else:

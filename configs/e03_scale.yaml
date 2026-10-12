@@ -1,0 +1,55 @@
+experiment_id: P01-E03
+name: preview4_capacity_ladder
+method: ppo_scale
+status: frozen
+
+robot:
+  model: ANYmal C
+  task: anymal_c_flat
+
+legacy_stack:
+  conda_environment: robotics_rl
+  python: '3.8'
+  isaac_gym_preview: 4
+  pytorch: 1.10.0+cu113
+  torch_cuda_runtime: '11.3'
+  legged_gym_commit: 8fa29acc6fd1910c3d9659eef6310bdd301cde0a
+  rsl_rl_commit: 2ad79cf0caa85b91721abfe358105f869a784121
+
+training:
+  seed: 0
+  learning_iterations: 5
+  headless: true
+  environment_ladder:
+    - 512
+    - 1024
+    - 2048
+  hold_constant:
+    - task
+    - seed
+    - observation_and_action_space
+    - rollout_horizon
+    - network
+    - optimizer
+    - terrain
+    - sensors
+
+monitoring:
+  interval_seconds: 1
+  minimum_free_vram_headroom_mib: 1024
+  sample_gpu_utilization: true
+  sample_gpu_memory: true
+  sample_temperature: true
+
+acceptance:
+  official_preview4_example_required: true
+  debug_64_required: true
+  require_final_checkpoint: true
+  expected_final_checkpoint: model_5.pt
+  require_no_traceback: true
+  stop_at_first_failure_or_unsafe_headroom: true
+
+claim_boundary:
+  execution_status: capacity-test-only
+  paper_metrics_status: not-evaluated
+  convergence_claimed: false
