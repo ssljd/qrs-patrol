@@ -1,0 +1,41 @@
+experiment_id: P01-E02
+name: preview4_training_smoke
+method: ppo_smoke
+status: frozen
+
+robot:
+  model: ANYmal C
+  task: anymal_c_flat
+
+legacy_stack:
+  conda_environment: robotics_rl
+  python: '3.8'
+  isaac_gym_preview: 4
+  pytorch: 1.10.0+cu113
+  torch_cuda_runtime: '11.3'
+  legged_gym_commit: 8fa29acc6fd1910c3d9659eef6310bdd301cde0a
+  rsl_rl_commit: 2ad79cf0caa85b91721abfe358105f869a784121
+
+training:
+  environments: 64
+  learning_iterations: 5
+  headless: true
+  seeds:
+    - 0
+    - 1
+  consecutive_runs_required: 2
+  output_policy: qrs_run_directory
+
+acceptance:
+  official_preview4_example_required: true
+  require_final_checkpoint: true
+  expected_final_checkpoint: model_5.pt
+  require_no_traceback: true
+  viewer_validation: true
+  viewer_environments: 1
+  viewer_steps: 600
+
+claim_boundary:
+  execution_status: smoke-only
+  paper_metrics_status: not-evaluated
+  convergence_claimed: false

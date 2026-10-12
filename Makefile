@@ -1,7 +1,9 @@
 PYTHON ?= python3
 QRS := PYTHONPATH=src $(PYTHON) -m qrs_patrol
+WORKSPACE_TMP ?= $(abspath ../../tmp)
+LEGACY_ENV := TORCH_EXTENSIONS_DIR=$(WORKSPACE_TMP)/cache/torch_extensions MPLCONFIGDIR=$(WORKSPACE_TMP)/cache/matplotlib PYTHONPYCACHEPREFIX=$(WORKSPACE_TMP)/pycache
 
-.PHONY: smoke preflight train eval system fault report test
+.PHONY: smoke preflight train viewer eval system fault report test
 
 smoke:
 	$(QRS) smoke
@@ -12,7 +14,13 @@ preflight:
 	@test -n "$(RSL_RL_ROOT)" || (echo "RSL_RL_ROOT is required" >&2; exit 2)
 	$(QRS) preflight --output "$(OUTPUT)" --isaac-gym-root "$(ISAAC_GYM_ROOT)" --legged-gym-root "$(LEGGED_GYM_ROOT)" --rsl-rl-root "$(RSL_RL_ROOT)" $(if $(RECOVERY_ROOT),--recovery-root "$(RECOVERY_ROOT)",)
 train:
-	$(QRS) train
+	@test -n "$(LOG_ROOT)" || (echo "LOG_ROOT is required" >&2; exit 2)
+	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
+	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy train --log-root "$(LOG_ROOT)" --task anymal_c_flat --num_envs 64 --seed "$(or $(SEED),0)" --max_iterations 5 --run_name "$(or $(RUN_NAME),e02_s$(or $(SEED),0))" --headless
+viewer:
+	@test -n "$(LOG_ROOT)" || (echo "LOG_ROOT is required" >&2; exit 2)
+	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
+	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy viewer --log-root "$(LOG_ROOT)" --viewer-steps "$(or $(STEPS),600)" --task anymal_c_flat --num_envs 1 $(if $(LOAD_RUN),--load_run "$(LOAD_RUN)",) $(if $(CHECKPOINT),--checkpoint "$(CHECKPOINT)",)
 eval:
 	$(QRS) eval
 system:

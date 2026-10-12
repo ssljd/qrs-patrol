@@ -4,7 +4,7 @@ P01 四足巡检独立仓库，覆盖 Isaac Gym 运动训练、Gazebo/ROS1 巡�
 
 ## 当前状态
 
-`E01 preflight ready`：仓库契约、六类项目入口和可重复的 E01 环境预检已经建立；运动、导航、异常检测和完整系统尚未实现。`smoke` 只验证仓库结构，E01 是否通过以对应运行目录中的 `environment.json` 为准。
+`E02 smoke ready`：E01 环境预检已通过，Preview 4 的 64 环境/5 迭代训练入口与有界 Viewer 入口已建立。E02 是否通过以两次正式运行目录中的证据为准；短冒烟检查点只用于验证执行链路，不代表策略收敛。导航、异常检测和完整系统尚未实现。
 
 ## 固定环境
 
@@ -26,7 +26,8 @@ make preflight \
   LEGGED_GYM_ROOT=<LEGGED_GYM_ROOT> \
   RSL_RL_ROOT=<RSL_RL_ROOT> \
   RECOVERY_ROOT=<OPTIONAL_RECOVERY_EVIDENCE>
-make train
+make train LOG_ROOT=<RUN_DIR>/evidence/training SEED=0 RUN_NAME=e02_s0
+make viewer LOG_ROOT=<RUN_DIR>/evidence/training LOAD_RUN=<TRAINING_SUBDIR> CHECKPOINT=5
 make eval
 make system
 make fault
@@ -34,7 +35,9 @@ make report
 make test
 ```
 
-`preflight` 采集 P01 E01 的环境、Git、GPU、配置和入口证据；`train`、`eval`、`system`、`fault`、`report` 仍返回 `scaffold`。
+`preflight` 采集 P01 E01 的环境、Git、GPU、配置和入口证据。`train` 固定执行 E02 的 64 环境、5 迭代无头训练，并将 TensorBoard 文件和检查点直接写入 `LOG_ROOT`；`viewer` 从同一根目录加载检查点并打开一个机器人场景。`eval`、`system`、`fault`、`report` 仍为脚手架。
+
+E02 要求种子 0、1 连续各成功一次。Viewer 默认运行 600 个仿真步；它证明图形窗口和检查点加载链路可用，不证明机器人已学会稳定行走。
 
 ## 目录
 

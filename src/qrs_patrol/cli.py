@@ -13,6 +13,7 @@ REQUIRED_PATHS = (
     "configs/project.yaml",
     "configs/legacy_stack.yaml",
     "configs/e01_environment.yaml",
+    "configs/e02_smoke.yaml",
     "interfaces/locomotion.md",
     "fixed_samples/README.md",
     "ros_ws/src/README.md",
