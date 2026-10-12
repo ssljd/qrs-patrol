@@ -7,6 +7,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from qrs_patrol.evaluation import (
     EVALUATION_SCENARIOS,
+    FALL_MAXIMUM_BASE_HEIGHT_M,
+    FALL_MINIMUM_DURATION_S,
+    FALL_MINIMUM_TILT_DEG,
+    fall_duration_steps,
     prepare_output_directory,
     scenario_settings,
     summarize_episodes,
@@ -40,6 +44,14 @@ class EvaluationProtocolTest(unittest.TestCase):
         self.assertEqual(scenario_settings("stairs")["terrain_proportions"], [0.0, 0.0, 0.5, 0.5, 0.0])
         self.assertTrue(scenario_settings("push")["push_robots"])
         self.assertEqual(scenario_settings("low_friction")["friction_range"], [0.0, 0.0])
+
+    def test_fall_definition_combines_height_tilt_and_duration(self):
+        self.assertEqual(FALL_MAXIMUM_BASE_HEIGHT_M, 0.30)
+        self.assertEqual(FALL_MINIMUM_TILT_DEG, 45.0)
+        self.assertEqual(FALL_MINIMUM_DURATION_S, 0.20)
+        self.assertEqual(fall_duration_steps(0.019999999552965164), 10)
+        with self.assertRaises(ValueError):
+            fall_duration_steps(0.0)
 
     def test_summary_keeps_successes_and_falls(self):
         rows = []

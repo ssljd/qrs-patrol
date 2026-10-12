@@ -14,6 +14,10 @@ from typing import Any, Deque, Dict, List, Optional, Sequence, Tuple
 
 from qrs_patrol.evaluation import (
     FAILURE_TRACE_STEPS,
+    FALL_MAXIMUM_BASE_HEIGHT_M,
+    FALL_MINIMUM_DURATION_S,
+    FALL_MINIMUM_TILT_DEG,
+    fall_duration_steps,
     prepare_output_directory,
     scenario_settings,
     sha256_file,
@@ -60,6 +64,7 @@ def _configure_environment(env_cfg, scenario: str, episodes: int, seed: int) -> 
     env_cfg.domain_rand.push_robots = settings["push_robots"]
     env_cfg.domain_rand.push_interval_s = settings["push_interval_s"]
     env_cfg.domain_rand.max_push_vel_xy = settings["max_push_vel_xy"]
+    env_cfg.asset.terminate_after_contacts_on = []
     env_cfg.terrain.mesh_type = settings["mesh_type"]
     env_cfg.terrain.measure_heights = False
     env_cfg.terrain.curriculum = False
@@ -95,10 +100,12 @@ def _evaluate(env, policy, checkpoint: Path, scenario: str, seed: int) -> Tuple[
     foot_slip_distance = torch.zeros_like(linear_error_sq)
     contact_foot_time = torch.zeros_like(linear_error_sq)
     reward_sum = torch.zeros_like(linear_error_sq)
+    fall_condition_steps = torch.zeros(env.num_envs, dtype=torch.long, device=device)
     traces: List[Deque[Dict[str, Any]]] = [deque(maxlen=FAILURE_TRACE_STEPS) for _ in range(env.num_envs)]
     episodes: List[Dict[str, Any]] = []
     failures: List[Dict[str, Any]] = []
     dt = float(env.dt)
+    required_fall_steps = fall_duration_steps(dt)
     global_step = 0
     started = time.monotonic()
 
@@ -117,6 +124,18 @@ def _evaluate(env, policy, checkpoint: Path, scenario: str, seed: int) -> Tuple[
             yaw_delta = step_commands[:, 2] - env.base_ang_vel[:, 2]
             gravity_norm = torch.linalg.norm(env.projected_gravity, dim=1).clamp_min(1e-9)
             tilt = torch.acos(torch.clamp(-env.projected_gravity[:, 2] / gravity_norm, -1.0, 1.0)) * (180.0 / math.pi)
+            base_height = env.root_states[:, 2] - env.env_origins[:, 2]
+            fall_condition = (
+                (base_height < FALL_MAXIMUM_BASE_HEIGHT_M)
+                & (tilt > FALL_MINIMUM_TILT_DEG)
+                & active
+            )
+            fall_condition_steps = torch.where(
+                fall_condition,
+                fall_condition_steps + 1,
+                torch.zeros_like(fall_condition_steps),
+            )
+            fall_detected = fall_condition_steps >= required_fall_steps
             mechanical_power = torch.sum(torch.abs(env.torques * env.dof_vel), dim=1)
             foot_contacts = env.contact_forces[:, env.feet_indices, 2] > 1.0
             foot_xy_speed = torch.linalg.norm(rigid_body_state[:, env.feet_indices, 7:9], dim=2)
@@ -129,9 +148,7 @@ def _evaluate(env, policy, checkpoint: Path, scenario: str, seed: int) -> Tuple[
             contact_foot_time += torch.sum(foot_contacts, dim=1).to(torch.float64) * dt * count
             reward_sum += rewards.to(torch.float64) * count
 
-            termination_force = torch.linalg.norm(
-                env.contact_forces[:, env.termination_contact_indices, :], dim=2
-            ).amax(dim=1)
+            base_contact_force = torch.linalg.norm(env.contact_forces[:, 0, :], dim=1)
             for env_id in active.nonzero(as_tuple=False).flatten().cpu().tolist():
                 traces[env_id].append(
                     {
@@ -140,23 +157,27 @@ def _evaluate(env, policy, checkpoint: Path, scenario: str, seed: int) -> Tuple[
                         "base_linear_velocity": _tensor_list(env.base_lin_vel[env_id]),
                         "base_angular_velocity": _tensor_list(env.base_ang_vel[env_id]),
                         "projected_gravity": _tensor_list(env.projected_gravity[env_id]),
+                        "base_height_m": round(float(base_height[env_id].item()), 8),
+                        "body_tilt_deg": round(float(tilt[env_id].item()), 8),
+                        "fall_condition_consecutive_steps": int(fall_condition_steps[env_id].item()),
                         "action": _tensor_list(actions[env_id]),
                         "torque": _tensor_list(env.torques[env_id]),
-                        "termination_contact_force_n": round(float(termination_force[env_id].item()), 8),
+                        "base_contact_force_n": round(float(base_contact_force[env_id].item()), 8),
                     }
                 )
 
-            completed = (dones > 0) & active
+            completed = (fall_detected | ((dones > 0) & env.time_out_buf)) & active
             timeouts = infos.get("time_outs", env.time_out_buf)
             for env_id in completed.nonzero(as_tuple=False).flatten().cpu().tolist():
                 episode_steps = int(steps[env_id].item())
-                timeout = bool(timeouts[env_id].item())
+                fall = bool(fall_detected[env_id].item())
+                timeout = bool(timeouts[env_id].item()) and not fall
                 contact_time = float(contact_foot_time[env_id].item())
                 record = {
                     "episode_id": env_id,
-                    "termination": "timeout" if timeout else "base_contact",
+                    "termination": "timeout" if timeout else "combined_fall_condition",
                     "success": timeout,
-                    "fall": not timeout,
+                    "fall": fall,
                     "steps": episode_steps,
                     "episode_duration_s": round(episode_steps * dt, 8),
                     "linear_velocity_tracking_rmse_mps": round(math.sqrt(float(linear_error_sq[env_id].item()) / (episode_steps * 2)), 8),
@@ -168,7 +189,7 @@ def _evaluate(env, policy, checkpoint: Path, scenario: str, seed: int) -> Tuple[
                     "reward_sum": round(float(reward_sum[env_id].item()), 8),
                 }
                 episodes.append(record)
-                if not timeout:
+                if fall:
                     failures.append({"episode": record, "terminal_trace": list(traces[env_id])})
                 active[env_id] = False
 
@@ -232,6 +253,14 @@ def run(argv: Sequence[str]) -> Dict[str, Any]:
         "checkpoint_sha256": sha256_file(checkpoint),
         "episode_length_s": env_cfg.env.episode_length_s,
         "failure_trace_steps": FAILURE_TRACE_STEPS,
+        "fall_definition": {
+            "maximum_base_height_m": FALL_MAXIMUM_BASE_HEIGHT_M,
+            "minimum_body_tilt_deg": FALL_MINIMUM_TILT_DEG,
+            "minimum_duration_s": FALL_MINIMUM_DURATION_S,
+            "minimum_duration_steps": fall_duration_steps(
+                float(env_cfg.control.decimation * env_cfg.sim.dt)
+            ),
+        },
         "scenario_settings": settings,
         "command_ranges": {
             "linear_x_mps": list(env_cfg.commands.ranges.lin_vel_x),

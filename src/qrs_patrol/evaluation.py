@@ -20,6 +20,17 @@ EVALUATION_SEED = 42
 EVALUATION_EPISODES = 20
 EVALUATION_CHECKPOINT = 300
 FAILURE_TRACE_STEPS = 50
+FALL_MAXIMUM_BASE_HEIGHT_M = 0.30
+FALL_MINIMUM_TILT_DEG = 45.0
+FALL_MINIMUM_DURATION_S = 0.20
+
+
+def fall_duration_steps(dt: float) -> int:
+    """Convert the frozen duration to control steps without float-ceil drift."""
+
+    if dt <= 0:
+        raise ValueError("evaluation dt must be positive")
+    return max(1, int(round(FALL_MINIMUM_DURATION_S / dt)))
 
 
 def validate_evaluation_arguments(

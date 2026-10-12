@@ -17,8 +17,13 @@
     "push",
     "low_friction"
   ],
-  "success_definition": "episode reaches the configured timeout without a base-contact termination",
-  "fall_definition": "episode terminates from a base contact before timeout",
+  "success_definition": "episode reaches the configured timeout without satisfying the combined fall condition",
+  "fall_definition": "base height below 0.30 m and body tilt above 45 degrees continuously for at least 0.20 s",
+  "fall_thresholds": {
+    "maximum_base_height_m": 0.3,
+    "minimum_body_tilt_deg": 45.0,
+    "minimum_duration_s": 0.2
+  },
   "failure_trace_steps": 50,
   "metrics": [
     "success_rate",
