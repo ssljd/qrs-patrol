@@ -4,7 +4,7 @@ P01 四足巡检独立仓库，覆盖 Isaac Gym 运动训练、Gazebo/ROS1 巡�
 
 ## 当前状态
 
-`E03 scale ready`：E01 环境预检和 E02 两次 64 环境冒烟已通过；Preview 4 容量阶梯固定为 512 → 1024 → 2048，前一级通过且显存余量安全后才能进入下一级。容量测试和短冒烟检查点只验证执行链路与本机承载能力，不代表策略收敛。导航、异常检测和完整系统尚未实现。
+`E04 PPO baseline ready`：E01～E03 已通过，统一 PPO 基线冻结为 2048 环境、300 迭代和种子 0/1/2。E04 负责完成三种子训练并记录训练回报、吞吐、耗时、资源和检查点；成功率、跌倒率等独立策略指标留给 E05 评测器。导航、异常检测和完整系统尚未实现。
 
 ## 固定环境
 
@@ -28,6 +28,8 @@ make preflight \
   RECOVERY_ROOT=<OPTIONAL_RECOVERY_EVIDENCE>
 make train LOG_ROOT=<RUN_DIR>/evidence/training SEED=0 RUN_NAME=e02_s0
 make scale LOG_ROOT=<RUN_DIR>/evidence/training/env-512 NUM_ENVS=512 SEED=0
+make baseline LOG_ROOT=<RUN_DIR>/evidence/training SEED=0 RUN_NAME=e04_s0
+make metrics LOG=<RUN_DIR>/evidence/training.log OUTPUT=<RUN_DIR>/evidence/training-metrics.json
 make viewer LOG_ROOT=<RUN_DIR>/evidence/training LOAD_RUN=<TRAINING_SUBDIR> CHECKPOINT=5
 make eval
 make system
@@ -36,11 +38,13 @@ make report
 make test
 ```
 
-`preflight` 采集 P01 E01 的环境、Git、GPU、配置和入口证据。`train` 固定执行 E02 的 64 环境、5 迭代无头训练；`scale` 只接受 512、1024 或 2048 环境并执行同样的 5 次迭代；两者都将 TensorBoard 文件和检查点直接写入 `LOG_ROOT`。`viewer` 从同一根目录加载检查点并打开一个机器人场景。`eval`、`system`、`fault`、`report` 仍为脚手架。
+`preflight` 采集 P01 E01 证据。`train` 固定执行 E02 的 64 环境短训练；`scale` 执行 E03 容量阶梯；`baseline` 只接受 E04 的三个种子并固定执行 2048 环境、300 迭代；`metrics` 从完整控制台日志提取最终/最佳训练回报、FPS、timestep 和训练耗时。训练输出直接写入 `LOG_ROOT`。`viewer` 加载检查点并显示机器人；`eval`、`system`、`fault`、`report` 仍为脚手架。
 
 E02 要求种子 0、1 连续各成功一次。Viewer 默认运行 600 个仿真步；它证明图形窗口和检查点加载链路可用，不证明机器人已学会稳定行走。
 
 E03 固定使用种子 0、无头模式和 5 次迭代，并在每一级保存 1 秒间隔的 GPU 显存、利用率和温度采样。除环境数量外不得改变任务、rollout、网络、优化器、地形或传感器配置；任一级失败或峰值显存余量低于 1024 MiB 时停止扩容。
+
+E04 使用上游 `anymal_c_flat` 的 300 迭代默认值和每 50 轮保存规则，每个种子处理 14,745,600 timestep。E05 固定使用最终 `model_300.pt` 进行独立评测；不依据有噪声的训练回报挑选“最好”检查点。
 
 ## 目录
 

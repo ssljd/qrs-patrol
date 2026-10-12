@@ -8,6 +8,9 @@ from typing import Optional, Sequence, Tuple
 
 
 SCALE_ENVIRONMENT_COUNTS = (512, 1024, 2048)
+BASELINE_SEEDS = (0, 1, 2)
+BASELINE_ENVIRONMENT_COUNT = 2048
+BASELINE_ITERATIONS = 300
 
 
 def split_qrs_arguments(argv: Sequence[str]) -> Tuple[argparse.Namespace, Sequence[str]]:
@@ -18,6 +21,7 @@ def split_qrs_arguments(argv: Sequence[str]) -> Tuple[argparse.Namespace, Sequen
     parser.add_argument("--log-root", required=True, type=Path)
     parser.add_argument("--viewer-steps", type=int, default=600)
     parser.add_argument("--scale-stage", action="store_true")
+    parser.add_argument("--baseline-stage", action="store_true")
     known, passthrough = parser.parse_known_args(list(argv))
     if known.viewer_steps < 1:
         parser.error("--viewer-steps must be at least 1")
@@ -31,6 +35,17 @@ def validate_scale_environment_count(value: Optional[int]) -> int:
         allowed = ", ".join(str(item) for item in SCALE_ENVIRONMENT_COUNTS)
         raise ValueError(f"E03 scale environment count must be one of: {allowed}")
     return value
+
+
+def validate_baseline_arguments(seed: Optional[int], num_envs: Optional[int], iterations: Optional[int]) -> None:
+    """Reject E04 invocations that diverge from the frozen unified baseline."""
+
+    if seed not in BASELINE_SEEDS:
+        raise ValueError("E04 baseline seed must be one of: 0, 1, 2")
+    if num_envs != BASELINE_ENVIRONMENT_COUNT:
+        raise ValueError("E04 baseline requires exactly 2048 environments")
+    if iterations != BASELINE_ITERATIONS:
+        raise ValueError("E04 baseline requires exactly 300 learning iterations")
 
 
 def _legged_gym_arguments(argv: Sequence[str]):
@@ -81,6 +96,9 @@ def train(log_root: Path, args) -> dict:
         num_learning_iterations=train_cfg.runner.max_iterations,
         init_at_random_ep_len=True,
     )
+    if runner.writer is not None:
+        runner.writer.flush()
+        runner.writer.close()
     checkpoint = Path(runner.log_dir) / f"model_{runner.current_learning_iteration}.pt"
     result = {
         "mode": "train",
@@ -89,6 +107,8 @@ def train(log_root: Path, args) -> dict:
         "seed": train_cfg.seed,
         "num_envs": env.num_envs,
         "iterations": runner.current_learning_iteration,
+        "timesteps": runner.tot_timesteps,
+        "reported_training_seconds": round(runner.tot_time, 2),
         "log_dir": str(Path(runner.log_dir).resolve()),
         "checkpoint": str(checkpoint.resolve()),
     }
@@ -150,10 +170,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         qrs_args, passthrough = split_qrs_arguments(raw)
         gym_args = _legged_gym_arguments(passthrough)
+        if qrs_args.scale_stage and qrs_args.baseline_stage:
+            raise ValueError("--scale-stage and --baseline-stage are mutually exclusive")
         if qrs_args.scale_stage:
             if qrs_args.mode != "train":
                 raise ValueError("--scale-stage is valid only in train mode")
             validate_scale_environment_count(gym_args.num_envs)
+        if qrs_args.baseline_stage:
+            if qrs_args.mode != "train":
+                raise ValueError("--baseline-stage is valid only in train mode")
+            validate_baseline_arguments(
+                gym_args.seed, gym_args.num_envs, gym_args.max_iterations
+            )
         if qrs_args.mode == "train":
             report = train(qrs_args.log_root, gym_args)
         else:

@@ -1,0 +1,80 @@
+experiment_id: P01-E04
+name: ppo_unified_baseline
+method: ppo_base
+status: frozen
+
+robot:
+  model: ANYmal C
+  task: anymal_c_flat
+
+legacy_stack:
+  conda_environment: robotics_rl
+  python: '3.8'
+  isaac_gym_preview: 4
+  pytorch: 1.10.0+cu113
+  torch_cuda_runtime: '11.3'
+  legged_gym_commit: 8fa29acc6fd1910c3d9659eef6310bdd301cde0a
+  rsl_rl_commit: 2ad79cf0caa85b91721abfe358105f869a784121
+
+training:
+  environments: 2048
+  environments_evidence: P01-E03 passed with 3498 MiB minimum sampled VRAM headroom.
+  learning_iterations: 300
+  iterations_evidence: Pinned anymal_c_flat runner default.
+  steps_per_environment_per_iteration: 24
+  timesteps_per_seed: 14745600
+  checkpoint_interval_iterations: 50
+  final_checkpoint: model_300.pt
+  seeds:
+    - 0
+    - 1
+    - 2
+  headless: true
+  hold_upstream_baseline:
+    - robot_asset
+    - plane_terrain_distribution
+    - observations
+    - actions
+    - rewards
+    - actor_and_critic_networks
+    - ppo_optimizer
+    - rollout_horizon
+
+monitoring:
+  interval_seconds: 5
+  minimum_free_vram_headroom_mib: 1024
+  maximum_temperature_c: 85
+  record_system_memory_and_swap: true
+
+training_metrics:
+  - final_mean_reward
+  - best_mean_reward
+  - best_mean_reward_iteration
+  - final_mean_episode_length
+  - mean_fps
+  - maximum_fps
+  - reported_training_seconds
+
+checkpoint_selection:
+  baseline_checkpoint: model_300.pt
+  rule: Use the final checkpoint for E05; do not select a checkpoint from noisy training reward alone.
+
+deferred_to_e05:
+  - success_rate
+  - fall_rate
+  - velocity_tracking_error
+  - posture_error
+  - energy_proxy
+  - foot_slip
+
+acceptance:
+  require_all_seeds_complete: true
+  require_final_checkpoint: true
+  require_tensorboard_events: true
+  require_no_traceback_or_oom: true
+  require_metrics_summary: true
+
+claim_boundary:
+  execution_status: baseline-training
+  paper_metrics_status: not-evaluated
+  evaluation_status: deferred-to-e05

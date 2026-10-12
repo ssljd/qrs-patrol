@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from qrs_patrol.legacy import (
     _prepare_log_root,
     split_qrs_arguments,
+    validate_baseline_arguments,
     validate_scale_environment_count,
 )
 
@@ -46,6 +47,14 @@ class LegacyEntrypointTest(unittest.TestCase):
             with self.subTest(count=count):
                 with self.assertRaisesRegex(ValueError, "512, 1024, 2048"):
                     validate_scale_environment_count(count)
+
+    def test_baseline_arguments_are_frozen(self):
+        for seed in (0, 1, 2):
+            validate_baseline_arguments(seed, 2048, 300)
+        for arguments in ((3, 2048, 300), (0, 1024, 300), (0, 2048, 299)):
+            with self.subTest(arguments=arguments):
+                with self.assertRaisesRegex(ValueError, "E04 baseline"):
+                    validate_baseline_arguments(*arguments)
 
 
 if __name__ == "__main__":

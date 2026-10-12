@@ -15,6 +15,7 @@ REQUIRED_PATHS = (
     "configs/e01_environment.yaml",
     "configs/e02_smoke.yaml",
     "configs/e03_scale.yaml",
+    "configs/e04_ppo_base.yaml",
     "interfaces/locomotion.md",
     "fixed_samples/README.md",
     "ros_ws/src/README.md",

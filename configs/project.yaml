@@ -7,4 +7,4 @@ resource_boundary:
   gpu: NVIDIA RTX 3070 8GB
   memory_gib: 16
   offline_final_demo: true
-status: e03_scale_ready
+status: e04_ppo_base_ready
