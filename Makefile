@@ -3,7 +3,7 @@ QRS := PYTHONPATH=src $(PYTHON) -m qrs_patrol
 WORKSPACE_TMP ?= $(abspath ../../tmp)
 LEGACY_ENV := TORCH_EXTENSIONS_DIR=$(WORKSPACE_TMP)/cache/torch_extensions MPLCONFIGDIR=$(WORKSPACE_TMP)/cache/matplotlib PYTHONPYCACHEPREFIX=$(WORKSPACE_TMP)/pycache
 
-.PHONY: smoke preflight train scale baseline ablation viewer metrics eval eval-suite ablation-report system fault report test
+.PHONY: smoke preflight train scale baseline ablation viewer metrics eval eval-suite ablation-report e06-train-batch e06-eval-batch e06-audit system fault report test
 
 smoke:
 	$(QRS) smoke
@@ -60,7 +60,13 @@ ablation-report:
 	@test -n "$(BASELINE)" || (echo "BASELINE is required" >&2; exit 2)
 	@test -n "$(OUTPUT_JSON)" || (echo "OUTPUT_JSON is required" >&2; exit 2)
 	@test -n "$(OUTPUT_MD)" || (echo "OUTPUT_MD is required" >&2; exit 2)
-	PYTHONPATH=src $(PYTHON) -m qrs_patrol.ablation_report --runs-root "$(RUNS_ROOT)" --baseline "$(BASELINE)" --config configs/e06_ablations.json --output-json "$(OUTPUT_JSON)" --output-md "$(OUTPUT_MD)"
+	PYTHONPATH=src $(PYTHON) -m qrs_patrol.ablation_report --runs-root "$(RUNS_ROOT)" --baseline "$(BASELINE)" --config configs/e06_ablations.json --output-json "$(OUTPUT_JSON)" --output-md "$(OUTPUT_MD)" $(if $(BATCH_ID),--batch-id "$(BATCH_ID)",)
+e06-train-batch:
+	PYTHON="$(PYTHON)" WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) scripts/experiments/p01_e06_train_reward_ablations.sh
+e06-eval-batch:
+	PYTHON="$(PYTHON)" WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) scripts/experiments/p01_e06_evaluate_reward_ablations.sh
+e06-audit:
+	$(PYTHON) scripts/experiments/p01_e06_audit_reward_ablations.py $(if $(BATCH_ID),--batch-id "$(BATCH_ID)",) $(if $(REPORT),--report "$(REPORT)",)
 system:
 	$(QRS) system
 fault:

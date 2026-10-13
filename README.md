@@ -33,6 +33,9 @@ make ablation LOG_ROOT=<RUN_DIR>/evidence/training SEED=0 VARIANT=orientation_x2
 make metrics LOG=<RUN_DIR>/evidence/training.log OUTPUT=<RUN_DIR>/evidence/training-metrics.json
 make eval-suite TRAINING_ROOT=<RUN_DIR>/evidence/training LOAD_RUN=<TRAINING_SUBDIR> OUTPUT_ROOT=<EVAL_DIR>
 make ablation-report RUNS_ROOT=runs/P01/e06_ablations BASELINE=runs/P01/ppo_base/e05-summary.json OUTPUT_JSON=runs/P01/e06_ablations/e06-summary.json OUTPUT_MD=runs/P01/e06_ablations/e06-summary.md
+make e06-train-batch BATCH_ID=20261012 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
+make e06-eval-batch BATCH_ID=20261012 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
+make e06-audit BATCH_ID=20261012 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
 make viewer LOG_ROOT=<RUN_DIR>/evidence/training LOAD_RUN=<TRAINING_SUBDIR> CHECKPOINT=5
 make system
 make fault
@@ -50,11 +53,14 @@ E04 使用上游 `anymal_c_flat` 的 300 迭代默认值和每 50 轮保存规�
 
 E05 固定评测种子 42，每个场景并行运行 20 个首回合。达到 20 秒超时且未满足跌倒条件记为成功；机体相对高度低于 0.30 m、倾角超过 45 度且连续保持至少 0.20 秒记为跌倒。输出逐回合指标；失败回合额外保存终止前 50 步的状态、动作、力矩与接触力轨迹。
 
+E04/E06 的批量训练、评测、温控与结果审计脚本已从 `tmp/` 迁入 `scripts/experiments/`，并采用 `p01_e<阶段>_<动作>_<对象>` 命名。脚本不再写死工作区路径或依赖个人 `.codex` 工具目录；完整参数、执行顺序、续跑规则和温控阈值见 [`scripts/README.md`](scripts/README.md)。`tmp/` 只保留中间产物，不作为正式入口。
+
 ## 目录
 
 - `configs/`：PPO、Gazebo、路线和接口配置。
 - `interfaces/`：观测、动作、ROS Topic/TF 契约。
 - `fixed_samples/`：离线接口回归样本。
+- `scripts/`：版本化实验编排、资源监控和只读审计入口。
 - `ros_ws/`：P01 独立 catkin 工作区。
 - `runs/`、`reports/`：本地实验与报告，不提交大型产物。
 - `release/`：`p01-locomotion-patrol` 版本化交付包。

@@ -1,0 +1,48 @@
+from pathlib import Path
+import subprocess
+import sys
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts/experiments"
+
+
+class ExperimentScriptTest(unittest.TestCase):
+    def run_help(self, name: str) -> subprocess.CompletedProcess:
+        path = SCRIPTS / name
+        command = [sys.executable, str(path), "--help"] if path.suffix == ".py" else ["bash", str(path), "--help"]
+        return subprocess.run(command, cwd=ROOT, text=True, capture_output=True, check=False)
+
+    def test_public_scripts_have_offline_help(self):
+        names = (
+            "p01_e04_monitor_training_temperature.sh",
+            "p01_e06_train_reward_ablations.sh",
+            "p01_e06_evaluate_reward_ablations.sh",
+            "p01_e06_audit_reward_ablations.py",
+        )
+        for name in names:
+            with self.subTest(name=name):
+                result = self.run_help(name)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("usage", result.stdout.lower())
+
+    def test_gpu_entrypoints_support_side_effect_free_dry_run(self):
+        for name in (
+            "p01_e06_train_reward_ablations.sh",
+            "p01_e06_evaluate_reward_ablations.sh",
+        ):
+            with self.subTest(name=name):
+                result = subprocess.run(
+                    ["bash", str(SCRIPTS / name), "--dry-run"],
+                    cwd=ROOT,
+                    text=True,
+                    capture_output=True,
+                    check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("Dry run", result.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

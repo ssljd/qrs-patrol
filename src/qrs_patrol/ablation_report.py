@@ -62,15 +62,19 @@ def weighted_mean(records: Iterable[Mapping[str, Any]], key: str) -> float:
     return round(value / total, 8)
 
 
-def _candidate_runs(root: Path, variant: str, seed: int) -> List[Path]:
+def _candidate_runs(
+    root: Path, variant: str, seed: int, batch_id: str = "20261012"
+) -> List[Path]:
     variant_root = root / variant
-    base = variant_root / f"20261012_s{seed}"
-    return [base, *sorted(variant_root.glob(f"20261012_s{seed}_attempt*"))]
+    base = variant_root / f"{batch_id}_s{seed}"
+    return [base, *sorted(variant_root.glob(f"{batch_id}_s{seed}_attempt*"))]
 
 
-def select_valid_run(root: Path, variant: str, seed: int) -> Path:
+def select_valid_run(
+    root: Path, variant: str, seed: int, batch_id: str = "20261012"
+) -> Path:
     valid: List[Path] = []
-    for candidate in _candidate_runs(root, variant, seed):
+    for candidate in _candidate_runs(root, variant, seed, batch_id):
         status = candidate / "evidence" / "training.status"
         if not status.is_file() or status.read_text(encoding="utf-8").strip() != "0":
             continue
@@ -200,12 +204,14 @@ def _monitor_peaks(run_dirs: Iterable[Path]) -> Dict[str, int]:
     }
 
 
-def _rejected_attempts(root: Path, selected: Iterable[Path]) -> List[Dict[str, Any]]:
+def _rejected_attempts(
+    root: Path, selected: Iterable[Path], batch_id: str = "20261012"
+) -> List[Dict[str, Any]]:
     selected = {path.resolve() for path in selected}
     rejected: List[Dict[str, Any]] = []
     for variant in ABLATIONS:
         for seed in SEEDS:
-            for candidate in _candidate_runs(root, variant, seed):
+            for candidate in _candidate_runs(root, variant, seed, batch_id):
                 status_path = candidate / "evidence" / "training.status"
                 if candidate.resolve() in selected or not status_path.is_file():
                     continue
@@ -225,7 +231,12 @@ def _rejected_attempts(root: Path, selected: Iterable[Path]) -> List[Dict[str, A
     return rejected
 
 
-def build_report(runs_root: Path, baseline_path: Path, config_path: Path) -> Dict[str, Any]:
+def build_report(
+    runs_root: Path,
+    baseline_path: Path,
+    config_path: Path,
+    batch_id: str = "20261012",
+) -> Dict[str, Any]:
     baseline = _load_json(baseline_path)
     baseline_overall = baseline["overall"]
     baseline_scenarios = {item["scenario"]: item for item in baseline["scenarios"]}
@@ -234,7 +245,9 @@ def build_report(runs_root: Path, baseline_path: Path, config_path: Path) -> Dic
     total_failures = 0
 
     for variant_name, definition in ABLATIONS.items():
-        run_dirs = [select_valid_run(runs_root, variant_name, seed) for seed in SEEDS]
+        run_dirs = [
+            select_valid_run(runs_root, variant_name, seed, batch_id) for seed in SEEDS
+        ]
         selected.extend(run_dirs)
         seed_summaries: Dict[int, Dict[str, Dict[str, Any]]] = {}
         training_metrics: List[Dict[str, Any]] = []
@@ -339,6 +352,7 @@ def build_report(runs_root: Path, baseline_path: Path, config_path: Path) -> Dic
         "project_commit": "bc805788319c53b80a8b566cf3d86dc567fbdc42",
         "config_sha256": _sha256(config_path),
         "protocol": {
+            "batch_id": batch_id,
             "variants": len(variants),
             "training_seeds": list(SEEDS),
             "scenarios": len(SCENARIOS),
@@ -356,7 +370,7 @@ def build_report(runs_root: Path, baseline_path: Path, config_path: Path) -> Dic
         },
         "variants": variants,
         "resources": _monitor_peaks(selected),
-        "rejected_training_attempts": _rejected_attempts(runs_root, selected),
+        "rejected_training_attempts": _rejected_attempts(runs_root, selected, batch_id),
         "acceptance": {
             "three_single_variable_ablations_completed": len(variants) == 3,
             "all_nine_training_runs_completed": len(selected) == 9,
@@ -464,12 +478,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--output-json", required=True, type=Path)
     parser.add_argument("--output-md", required=True, type=Path)
+    parser.add_argument("--batch-id", default="20261012")
     args = parser.parse_args(argv)
     if args.output_json.exists() or args.output_md.exists():
         print(json.dumps({"status": "error", "error": "report output already exists"}), file=sys.stderr)
         return 1
     try:
-        report = build_report(args.runs_root, args.baseline, args.config)
+        report = build_report(
+            args.runs_root, args.baseline, args.config, batch_id=args.batch_id
+        )
         write_json(args.output_json, report)
         args.output_md.write_text(render_markdown(report), encoding="utf-8")
     except (FileNotFoundError, OSError, ValueError) as exc:

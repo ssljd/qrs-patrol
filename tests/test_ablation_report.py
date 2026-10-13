@@ -4,7 +4,11 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from qrs_patrol.ablation_report import hypothesis_assessment, weighted_mean
+from qrs_patrol.ablation_report import (
+    hypothesis_assessment,
+    select_valid_run,
+    weighted_mean,
+)
 
 
 class AblationReportTest(unittest.TestCase):
@@ -41,6 +45,21 @@ class AblationReportTest(unittest.TestCase):
         )
         self.assertEqual(tracking["status"], "supported")
         self.assertEqual(action["status"], "supported")
+
+    def test_run_selection_accepts_an_explicit_batch_id(self):
+        from tempfile import TemporaryDirectory
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            run = root / "orientation_x2/20261013_s0/evidence"
+            checkpoint = run / "training/run"
+            checkpoint.mkdir(parents=True)
+            (run / "training.status").write_text("0\n", encoding="utf-8")
+            (checkpoint / "model_300.pt").touch()
+            selected = select_valid_run(
+                root, "orientation_x2", 0, batch_id="20261013"
+            )
+            self.assertEqual(selected, root / "orientation_x2/20261013_s0")
 
 
 if __name__ == "__main__":
