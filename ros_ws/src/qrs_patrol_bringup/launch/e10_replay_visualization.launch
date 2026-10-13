@@ -1,0 +1,8 @@
+<launch>
+  <arg name="rviz" default="true"/>
+  <param name="use_sim_time" value="true"/>
+  <param name="robot_description"
+         command="$(find xacro)/xacro '$(find qrs_patrol_description)/urdf/qrs_anymal_e09.urdf.xacro'"/>
+  <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz"
+        args="-d $(find qrs_patrol_bringup)/rviz/e10_sensors.rviz" output="screen"/>
+</launch>

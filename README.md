@@ -44,6 +44,7 @@ make e07-eval-batch BATCH_ID=20261013 PYTHON=/home/sljd/anaconda3/envs/robotics_
 make robustness-report BATCH_ID=20261013 RUNS_ROOT=runs/P01/e07_robustness BASELINE=runs/P01/ppo_base/e05-summary.json OUTPUT_JSON=runs/P01/e07_robustness/e07-summary.json OUTPUT_MD=runs/P01/e07_robustness/e07-summary.md
 make e08-export BATCH_ID=20261013 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
 make e09-preflight BATCH_ID=20261013
+make e10-validate BATCH_ID=20261013
 make viewer LOG_ROOT=<RUN_DIR>/evidence/training LOAD_RUN=<TRAINING_SUBDIR> CHECKPOINT=5
 make system
 make fault

@@ -16,6 +16,7 @@
 | `experiments/p01_e07_evaluate_robustness_stages.sh` | E07 新增 | 对 12 个检查点运行 E05 的 6 场景冻结评测协议 | 是，最多顺序执行 72 次评测 |
 | `experiments/p01_e08_export_and_verify_policy.sh` | E08 新增 | 导出代表性 DR2 策略、保存接口和固定样本，并在无训练栈进程中复验数值与 batch-1 延迟 | 是，仅观测采集使用 Isaac Gym GPU |
 | `experiments/p01_e09_validate_ros_gazebo.sh` | E09 新增 | 隔离编译 catkin 工作区，启动最小四足场景并验收 ROS 时间、控制器、传感器、稳定性和实时率 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/p01_e10_validate_tf_sensors.sh` | E10 新增 | 验收 TF 单根无环、传感器频率/方向/时间戳，LZ4 录包后在独立 ROS master 中真实回放复验 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
 
 `_p01_experiment_common.sh` 是批量 Shell 入口共享的内部函数库，不应单独执行。
 它替代了原脚本对个人 `.codex` 目录中监控工具的依赖。
@@ -112,12 +113,50 @@ make e09-preflight BATCH_ID=20261013
 `--debug` 不要求干净工作树并在 `tmp/e09-debug.*` 保存失败证据；正式入口要求干净工作树
 且拒绝覆盖已有批次。
 
+## E10 使用顺序
+
+E10 在 E09 模型前方 2 m 放置红色标定物，左右各放置不同颜色的辅助地标，从而同时检查
+LiDAR 正前方量测、RGB-D 中心深度和相机光轴。自动入口统计关节、IMU、LiDAR、RGB、
+深度、点云和参考路径频率，检查时间戳单调性与延迟趋势，并验证 TF 只有
+`base_footprint` 一个根、无环、无重复父级、无跳变且 `/tf` 与 `/tf_static` 各只有一个
+发布者。随后使用 LZ4 录制 14 秒 bag，关闭 Gazebo，在独立 ROS master 中完整回放并重复
+同一组数据、方向、时间和 TF 检查。
+
+```bash
+scripts/experiments/p01_e10_validate_tf_sensors.sh --dry-run
+scripts/experiments/p01_e10_validate_tf_sensors.sh --debug
+make e10-validate BATCH_ID=20261013
+```
+
+实时可视化需要先加载 E10 的隔离 catkin 环境。以下命令从仓库根目录执行，运行日志仍放
+在工作区顶层 `tmp/`。RViz 初始只开启机器人模型，其余显示项按 `02`～`07` 的顺序逐项
+开启，避免多个显示同时开启掩盖坐标或方向问题。
+
+```bash
+source /opt/ros/noetic/setup.bash
+source ../../tmp/e10-formal-20261013/catkin-devel/setup.bash
+export ROS_HOME="$PWD/../../tmp/e10-manual/ros-home"
+export ROS_LOG_DIR="$PWD/../../tmp/e10-manual/ros-log"
+export GAZEBO_LOG_PATH="$PWD/../../tmp/e10-manual/gazebo-log"
+mkdir -p "$ROS_HOME" "$ROS_LOG_DIR" "$GAZEBO_LOG_PATH"
+roslaunch qrs_patrol_bringup e10_sensor_validation.launch gui:=true rviz:=true
+```
+
+正式 bag 回放时，先启动只加载机器人描述和 RViz 的回放 launch，再在另一终端执行
+`rosbag play`。bag 已包含 `/clock`，不要再加 `--clock` 生成第二个时间发布源。
+
+```bash
+roslaunch qrs_patrol_bringup e10_replay_visualization.launch
+rosbag play runs/P01/e10_sensors/20261013/evidence/bags/sensor_check.bag
+```
+
 ## 路径和温控
 
 - 项目路径由脚本自身位置推导，不再写死用户主目录。
 - E06/E07 训练在启动前核对 `legged_gym` 固定提交和 `rsl_rl` 的 `v1.0.2` 提交，版本漂移时立即停止。
 - `WORKSPACE_TMP` 默认指向工作区顶层的 `tmp/`，Torch 扩展、Matplotlib 和 Python 缓存均写入其中。
 - E09 的 catkin build/devel、ROS/Gazebo 日志和生成 URDF 也全部写入 `WORKSPACE_TMP`，不在仓库 `ros_ws/` 生成 build/devel。
+- E10 的 catkin build/devel、ROS/Gazebo 日志和 Python 缓存也写入 `WORKSPACE_TMP`；正式 bag、TF 图和验收 JSON 属于阶段证据，写入 `runs/P01/e10_sensors/`。
 - `RUNS_ROOT` 默认按阶段使用 `runs/P01/e06_ablations` 或 `runs/P01/e07_robustness`；实验日志、检查点和证据仍放在这里，不提交大型产物。
 - 默认在 65°C 以下启动任务，82°C 暂停、70°C 恢复。可以通过
   `GPU_COOLDOWN_C`、`GPU_PAUSE_C`、`GPU_RESUME_C` 调整，但正式实验不得静默改变。

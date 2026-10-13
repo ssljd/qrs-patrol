@@ -1,0 +1,36 @@
+{
+  "experiment_id": "P01-E10",
+  "sample_seconds": 10.0,
+  "replay_sample_seconds": 18.0,
+  "expected_tf_root": "base_footprint",
+  "topics": {
+    "/clock": {"kind": "clock"},
+    "/qrs_anymal/joint_states": {"kind": "joint_state", "minimum_hz": 50.0, "maximum_hz": 200.0},
+    "/qrs_anymal/imu/data": {"kind": "imu", "minimum_hz": 50.0, "maximum_hz": 200.0},
+    "/qrs_anymal/scan": {"kind": "scan", "minimum_hz": 5.0, "maximum_hz": 20.0},
+    "/qrs_anymal/front_camera/rgb/image_raw": {"kind": "rgb", "minimum_hz": 10.0, "maximum_hz": 30.0},
+    "/qrs_anymal/front_camera/depth/image_raw": {"kind": "depth", "minimum_hz": 10.0, "maximum_hz": 30.0},
+    "/qrs_anymal/front_camera/depth/points": {"kind": "point_cloud", "minimum_hz": 10.0, "maximum_hz": 30.0},
+    "/qrs_anymal/e10_reference_path": {"kind": "path", "minimum_hz": 0.5, "maximum_hz": 2.0, "maximum_delay_p95_seconds": 1.1}
+  },
+  "sensor_frames": [
+    "imu_link",
+    "lidar_link",
+    "camera_depth_optical_frame"
+  ],
+  "thresholds": {
+    "minimum_messages_per_topic": 5,
+    "maximum_frequency_tolerance_fraction": 0.20,
+    "maximum_timestamp_regressions": 0,
+    "maximum_delay_p95_seconds": 0.20,
+    "maximum_delay_growth_seconds": 0.05,
+    "maximum_tf_translation_jump_m": 0.02,
+    "maximum_tf_rotation_jump_rad": 0.05,
+    "minimum_forward_obstacle_range_m": 1.2,
+    "maximum_forward_obstacle_range_m": 2.2,
+    "minimum_forward_depth_m": 1.0,
+    "maximum_forward_depth_m": 2.2,
+    "minimum_point_cloud_forward_depth_m": 0.1,
+    "maximum_point_cloud_forward_depth_m": 12.0
+  }
+}

@@ -4,6 +4,10 @@ project(qrs_patrol_bringup)
 find_package(catkin REQUIRED)
 catkin_package()
 
-install(DIRECTORY launch worlds
+catkin_install_python(PROGRAMS scripts/e10_reference_path.py
+  DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
+)
+
+install(DIRECTORY launch rviz worlds
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
 )

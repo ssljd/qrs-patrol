@@ -1,0 +1,119 @@
+Panels:
+  - Class: rviz/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Alpha: 0.5
+      Cell Size: 1
+      Class: rviz/Grid
+      Color: 160; 160; 164
+      Enabled: true
+      Name: Grid
+      Plane: XY
+      Reference Frame: base_footprint
+    - Alpha: 1
+      Class: rviz/RobotModel
+      Collision Enabled: false
+      Enabled: true
+      Name: 01 Robot model
+      Robot Description: robot_description
+      Visual Enabled: true
+    - Class: rviz/TF
+      Enabled: false
+      Frame Timeout: 15
+      Marker Scale: 0.3
+      Name: 02 TF
+      Show Arrows: true
+      Show Axes: true
+      Show Names: true
+    - Class: rviz/LaserScan
+      Color: 255; 0; 0
+      Decay Time: 0
+      Enabled: false
+      Name: 03 LaserScan
+      Position Transformer: XYZ
+      Size (Pixels): 3
+      Style: Points
+      Topic: /qrs_anymal/scan
+    - Alpha: 1
+      Autocompute Intensity Bounds: true
+      Autocompute Value Bounds:
+        Max Value: 10
+        Min Value: -10
+        Value: true
+      Axis: Z
+      Channel Name: intensity
+      Class: rviz/PointCloud2
+      Color: 255; 255; 255
+      Color Transformer: AxisColor
+      Decay Time: 0
+      Enabled: false
+      Name: 04 PointCloud2
+      Position Transformer: XYZ
+      Selectable: true
+      Size (Pixels): 2
+      Style: Points
+      Topic: /qrs_anymal/front_camera/depth/points
+      Use Fixed Frame: true
+    - Class: rviz/Image
+      Enabled: false
+      Image Topic: /qrs_anymal/front_camera/rgb/image_raw
+      Max Value: 1
+      Median window: 5
+      Min Value: 0
+      Name: 05 RGB image
+      Normalize Range: true
+      Queue Size: 2
+      Transport Hint: raw
+    - Class: rviz/Image
+      Enabled: false
+      Image Topic: /qrs_anymal/front_camera/depth/image_raw
+      Max Value: 2.2
+      Median window: 5
+      Min Value: 0.1
+      Name: 06 Depth image
+      Normalize Range: true
+      Queue Size: 2
+      Transport Hint: raw
+    - Alpha: 1
+      Buffer Length: 1
+      Class: rviz/Path
+      Color: 25; 255; 0
+      Enabled: false
+      Head Diameter: 0.3
+      Head Length: 0.2
+      Length: 0.3
+      Line Style: Lines
+      Line Width: 0.03
+      Name: 07 Reference path
+      Offset: {X: 0, Y: 0, Z: 0}
+      Pose Color: 255; 85; 255
+      Pose Style: None
+      Radius: 0.03
+      Shaft Diameter: 0.1
+      Shaft Length: 0.1
+      Topic: /qrs_anymal/e10_reference_path
+  Enabled: true
+  Global Options:
+    Background Color: 48; 48; 48
+    Default Light: true
+    Fixed Frame: base_footprint
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz/Interact
+    - Class: rviz/MoveCamera
+    - Class: rviz/Select
+  Views:
+    Current:
+      Class: rviz/Orbit
+      Distance: 4
+      Focal Point: {X: 0.7, Y: 0, Z: 0.4}
+      Name: Current View
+      Pitch: 0.45
+      Target Frame: base_footprint
+      Yaw: 3.4
+Window Geometry:
+  Height: 900
+  Width: 1440

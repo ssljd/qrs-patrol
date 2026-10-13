@@ -2,13 +2,14 @@
   <arg name="gui" default="false"/>
   <arg name="paused" default="false"/>
   <arg name="verbose" default="false"/>
+  <arg name="world_name" default="$(find qrs_patrol_bringup)/worlds/e09_flat.world"/>
 
   <param name="use_sim_time" value="true"/>
   <param name="robot_description"
          command="$(find xacro)/xacro '$(find qrs_patrol_description)/urdf/qrs_anymal_e09.urdf.xacro'"/>
 
   <include file="$(find gazebo_ros)/launch/empty_world.launch">
-    <arg name="world_name" value="$(find qrs_patrol_bringup)/worlds/e09_flat.world"/>
+    <arg name="world_name" value="$(arg world_name)"/>
     <arg name="gui" value="$(arg gui)"/>
     <arg name="paused" value="$(arg paused)"/>
     <arg name="use_sim_time" value="true"/>
