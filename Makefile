@@ -3,7 +3,7 @@ QRS := PYTHONPATH=src $(PYTHON) -m qrs_patrol
 WORKSPACE_TMP ?= $(abspath ../../tmp)
 LEGACY_ENV := TORCH_EXTENSIONS_DIR=$(WORKSPACE_TMP)/cache/torch_extensions MPLCONFIGDIR=$(WORKSPACE_TMP)/cache/matplotlib PYTHONPYCACHEPREFIX=$(WORKSPACE_TMP)/pycache
 
-.PHONY: smoke preflight train scale baseline ablation viewer metrics eval eval-suite system fault report test
+.PHONY: smoke preflight train scale baseline ablation viewer metrics eval eval-suite ablation-report system fault report test
 
 smoke:
 	$(QRS) smoke
@@ -55,6 +55,12 @@ eval-suite:
 	@for scenario in flat_tracking slope stairs random_terrain push low_friction; do \
 		$(MAKE) eval PYTHON="$(PYTHON)" TRAINING_ROOT="$(TRAINING_ROOT)" LOAD_RUN="$(LOAD_RUN)" OUTPUT="$(OUTPUT_ROOT)/$$scenario" SCENARIO="$$scenario" || exit $$?; \
 	done
+ablation-report:
+	@test -n "$(RUNS_ROOT)" || (echo "RUNS_ROOT is required" >&2; exit 2)
+	@test -n "$(BASELINE)" || (echo "BASELINE is required" >&2; exit 2)
+	@test -n "$(OUTPUT_JSON)" || (echo "OUTPUT_JSON is required" >&2; exit 2)
+	@test -n "$(OUTPUT_MD)" || (echo "OUTPUT_MD is required" >&2; exit 2)
+	PYTHONPATH=src $(PYTHON) -m qrs_patrol.ablation_report --runs-root "$(RUNS_ROOT)" --baseline "$(BASELINE)" --config configs/e06_ablations.json --output-json "$(OUTPUT_JSON)" --output-md "$(OUTPUT_MD)"
 system:
 	$(QRS) system
 fault:
