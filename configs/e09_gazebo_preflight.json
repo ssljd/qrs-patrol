@@ -1,0 +1,45 @@
+{
+  "experiment_id": "P01-E09",
+  "robot_model": "qrs_anymal",
+  "ros_distribution": "noetic",
+  "gazebo_major_version": 11,
+  "settle_seconds": 5.0,
+  "sample_seconds": 10.0,
+  "sample_period_seconds": 0.1,
+  "thresholds": {
+    "minimum_real_time_factor": 0.8,
+    "minimum_base_height_m": 0.42,
+    "maximum_base_height_m": 0.62,
+    "maximum_xy_drift_m": 0.02,
+    "maximum_z_span_m": 0.015,
+    "maximum_absolute_roll_rad": 0.12,
+    "maximum_absolute_pitch_rad": 0.12
+  },
+  "required_nodes": [
+    "/gazebo",
+    "/qrs_anymal/robot_state_publisher"
+  ],
+  "required_topics": [
+    "/clock",
+    "/qrs_anymal/joint_states",
+    "/qrs_anymal/imu/data",
+    "/qrs_anymal/scan",
+    "/qrs_anymal/front_camera/rgb/image_raw",
+    "/qrs_anymal/front_camera/depth/image_raw"
+  ],
+  "required_controllers": [
+    "joint_state_controller",
+    "LF_HAA_position_controller",
+    "LF_HFE_position_controller",
+    "LF_KFE_position_controller",
+    "LH_HAA_position_controller",
+    "LH_HFE_position_controller",
+    "LH_KFE_position_controller",
+    "RF_HAA_position_controller",
+    "RF_HFE_position_controller",
+    "RF_KFE_position_controller",
+    "RH_HAA_position_controller",
+    "RH_HFE_position_controller",
+    "RH_KFE_position_controller"
+  ]
+}

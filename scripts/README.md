@@ -15,6 +15,7 @@
 | `experiments/p01_e07_train_robustness_stages.sh` | E07 新增 | 顺序执行 DR0～DR3、每阶段 3 个种子的正式鲁棒训练 | 是，最多顺序执行 12 次训练 |
 | `experiments/p01_e07_evaluate_robustness_stages.sh` | E07 新增 | 对 12 个检查点运行 E05 的 6 场景冻结评测协议 | 是，最多顺序执行 72 次评测 |
 | `experiments/p01_e08_export_and_verify_policy.sh` | E08 新增 | 导出代表性 DR2 策略、保存接口和固定样本，并在无训练栈进程中复验数值与 batch-1 延迟 | 是，仅观测采集使用 Isaac Gym GPU |
+| `experiments/p01_e09_validate_ros_gazebo.sh` | E09 新增 | 隔离编译 catkin 工作区，启动最小四足场景并验收 ROS 时间、控制器、传感器、稳定性和实时率 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
 
 `_p01_experiment_common.sh` 是批量 Shell 入口共享的内部函数库，不应单独执行。
 它替代了原脚本对个人 `.codex` 目录中监控工具的依赖。
@@ -92,11 +93,31 @@ CPU 进程，重新加载模型与固定样本，检查 SHA-256、动作和关�
 单线程 batch-1 延迟。M0 阈值为 50 Hz / P95 不高于 20 ms，另记录是否达到 M1 的
 100 Hz 目标。
 
+## E09 使用顺序
+
+E09 使用仓库自带的 primitive 四足描述，不复制上游 ANYmal 网格；12 个执行关节名和初始
+关节角与 E08 策略接口一致。正式入口会把 catkin build/devel、ROS 日志、Gazebo 日志和
+生成 URDF 全部放在工作区顶层 `tmp/`，并将 rosdep、构建、节点、话题、仿真时间和运行
+指标证据写入 `runs/P01/e09_gazebo/<BATCH_ID>/evidence/`。
+
+```bash
+scripts/experiments/p01_e09_validate_ros_gazebo.sh --dry-run
+scripts/experiments/p01_e09_validate_ros_gazebo.sh --debug
+make e09-preflight BATCH_ID=20261013
+```
+
+自动验收以无界面模式运行，同时开启 100 Hz IMU、10 Hz LiDAR 和 15 Hz 320×240 RGB-D。
+经过 5 秒稳定等待后采样 10 秒，要求实时率不低于 0.8、机体高度在 0.42～0.62 m、水平
+漂移不高于 0.02 m、高度变化不高于 0.015 m、滚转和俯仰绝对值不高于 0.12 rad。
+`--debug` 不要求干净工作树并在 `tmp/e09-debug.*` 保存失败证据；正式入口要求干净工作树
+且拒绝覆盖已有批次。
+
 ## 路径和温控
 
 - 项目路径由脚本自身位置推导，不再写死用户主目录。
 - E06/E07 训练在启动前核对 `legged_gym` 固定提交和 `rsl_rl` 的 `v1.0.2` 提交，版本漂移时立即停止。
 - `WORKSPACE_TMP` 默认指向工作区顶层的 `tmp/`，Torch 扩展、Matplotlib 和 Python 缓存均写入其中。
+- E09 的 catkin build/devel、ROS/Gazebo 日志和生成 URDF 也全部写入 `WORKSPACE_TMP`，不在仓库 `ros_ws/` 生成 build/devel。
 - `RUNS_ROOT` 默认按阶段使用 `runs/P01/e06_ablations` 或 `runs/P01/e07_robustness`；实验日志、检查点和证据仍放在这里，不提交大型产物。
 - 默认在 65°C 以下启动任务，82°C 暂停、70°C 恢复。可以通过
   `GPU_COOLDOWN_C`、`GPU_PAUSE_C`、`GPU_RESUME_C` 调整，但正式实验不得静默改变。

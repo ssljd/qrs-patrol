@@ -1,0 +1,42 @@
+<launch>
+  <arg name="gui" default="false"/>
+  <arg name="paused" default="false"/>
+  <arg name="verbose" default="false"/>
+
+  <param name="use_sim_time" value="true"/>
+  <param name="robot_description"
+         command="$(find xacro)/xacro '$(find qrs_patrol_description)/urdf/qrs_anymal_e09.urdf.xacro'"/>
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(find qrs_patrol_bringup)/worlds/e09_flat.world"/>
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="paused" value="$(arg paused)"/>
+    <arg name="use_sim_time" value="true"/>
+    <arg name="headless" value="true"/>
+    <arg name="verbose" value="$(arg verbose)"/>
+  </include>
+
+  <node name="spawn_qrs_anymal" pkg="gazebo_ros" type="spawn_model"
+        output="screen"
+        args="-urdf -param robot_description -model qrs_anymal -x 0 -y 0 -z 0.52
+              -J LF_HAA 0.0 -J LF_HFE 0.4 -J LF_KFE -0.8
+              -J LH_HAA 0.0 -J LH_HFE -0.4 -J LH_KFE 0.8
+              -J RF_HAA 0.0 -J RF_HFE 0.4 -J RF_KFE -0.8
+              -J RH_HAA 0.0 -J RH_HFE -0.4 -J RH_KFE 0.8"/>
+
+  <rosparam command="load"
+            file="$(find qrs_patrol_control)/config/e09_controllers.yaml"
+            ns="qrs_anymal"/>
+  <node name="controller_spawner" pkg="controller_manager" type="spawner"
+        ns="qrs_anymal" output="screen"
+        args="joint_state_controller
+              LF_HAA_position_controller LF_HFE_position_controller LF_KFE_position_controller
+              LH_HAA_position_controller LH_HFE_position_controller LH_KFE_position_controller
+              RF_HAA_position_controller RF_HFE_position_controller RF_KFE_position_controller
+              RH_HAA_position_controller RH_HFE_position_controller RH_KFE_position_controller"/>
+
+  <node name="robot_state_publisher" pkg="robot_state_publisher"
+        type="robot_state_publisher" ns="qrs_anymal" output="screen">
+    <param name="publish_frequency" value="100.0"/>
+  </node>
+</launch>
