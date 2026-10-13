@@ -46,6 +46,7 @@ make e08-export BATCH_ID=20261013 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/b
 make e09-preflight BATCH_ID=20261013
 make e10-validate BATCH_ID=20261013
 make e11-validate BATCH_ID=20261013
+make e12-validate BATCH_ID=20261013 E11_BATCH_ID=20261013
 make viewer LOG_ROOT=<RUN_DIR>/evidence/training LOAD_RUN=<TRAINING_SUBDIR> CHECKPOINT=5
 make system
 make fault
@@ -53,7 +54,7 @@ make report
 make test
 ```
 
-`preflight` 采集 P01 E01 证据。`train` 固定执行 E02 的 64 环境短训练；`scale` 执行 E03 容量阶梯；`baseline` 只接受 E04 的三个种子并固定执行 2048 环境、300 迭代；`ablation` 同样冻结三个种子和训练预算，并只接受 E06 声明的单变量奖励变体；`robust-debug`、`robust-scale`、`robust` 分别执行 E07 调试、容量和正式预算。`metrics` 从完整控制台日志提取最终/最佳训练回报、FPS、timestep 和训练耗时。训练输出直接写入 `LOG_ROOT`。`eval-suite` 使用 E05 的独立评测器依次运行平地、坡道、台阶、随机地形、外力推动和低摩擦场景，不执行训练更新；`ablation-report` 和 `robustness-report` 分别审计 E06/E07 的训练状态、检查点、评估协议、回合数和失败轨迹；`e08-export` 导出自带预处理和动作缩放的 FP32 TorchScript 策略，并在独立 CPU 进程复验；`e09-preflight` 在隔离临时目录编译 catkin 工作区并自动验收 ROS/Gazebo、模型、控制器、传感器、静态稳定性和实时率；`e10-validate` 验证 TF、传感器频率/方向/时间戳，并实际录制和回放 rosbag；`viewer` 加载 Isaac Gym 检查点并显示机器人。`system`、`fault`、`report` 仍为脚手架。
+`preflight` 采集 P01 E01 证据。`train` 固定执行 E02 的 64 环境短训练；`scale` 执行 E03 容量阶梯；`baseline` 只接受 E04 的三个种子并固定执行 2048 环境、300 迭代；`ablation` 同样冻结三个种子和训练预算，并只接受 E06 声明的单变量奖励变体；`robust-debug`、`robust-scale`、`robust` 分别执行 E07 调试、容量和正式预算。`metrics` 从完整控制台日志提取最终/最佳训练回报、FPS、timestep 和训练耗时。训练输出直接写入 `LOG_ROOT`。`eval-suite` 使用 E05 的独立评测器依次运行平地、坡道、台阶、随机地形、外力推动和低摩擦场景，不执行训练更新；`ablation-report` 和 `robustness-report` 分别审计 E06/E07 的训练状态、检查点、评估协议、回合数和失败轨迹；`e08-export` 导出自带预处理和动作缩放的 FP32 TorchScript 策略，并在独立 CPU 进程复验；`e09-preflight` 在隔离临时目录编译 catkin 工作区并自动验收 ROS/Gazebo、模型、控制器、传感器、静态稳定性和实时率；`e10-validate` 验证 TF、传感器频率/方向/时间戳，并实际录制和回放 rosbag；`e12-validate` 执行固定路线、暂停/继续和检查点重启恢复；`viewer` 加载 Isaac Gym 检查点并显示机器人。`system`、`fault`、`report` 仍为脚手架。
 
 E02 要求种子 0、1 连续各成功一次。Viewer 默认运行 600 个仿真步；它证明图形窗口和检查点加载链路可用，不证明机器人已学会稳定行走。
 
@@ -159,7 +160,7 @@ M0 导航验证：运动适配器使用固定种子、有界噪声的仿真真�
 只进入独立评测器。因此它不证明 E11 M1 的 IMU/关节/接触融合腿式状态估计，也不证明
 E15 PPO 策略已经接入 Gazebo。
 
-E04/E06～E11 的批量训练、评测、导出、仿真预检、温控与结果审计脚本位于 `scripts/experiments/`，并采用 `p01_e<阶段>_<动作>_<对象>` 命名。脚本不写死工作区路径或依赖个人 `.codex` 工具目录；完整参数、执行顺序、续跑规则和温控阈值见 [`scripts/README.md`](scripts/README.md)。`tmp/` 只保留调试、构建、容量测试等中间产物，不作为正式入口。
+E04/E06～E12 的批量训练、评测、导出、仿真预检、温控与结果审计脚本位于 `scripts/experiments/`，并采用 `p01_e<阶段>_<动作>_<对象>` 命名。脚本不写死工作区路径或依赖个人 `.codex` 工具目录；完整参数、执行顺序、续跑规则和温控阈值见 [`scripts/README.md`](scripts/README.md)。`tmp/` 只保留调试、构建、容量测试等中间产物，不作为正式入口。
 
 ## 目录
 

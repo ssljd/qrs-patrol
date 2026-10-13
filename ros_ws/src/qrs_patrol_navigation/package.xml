@@ -2,7 +2,7 @@
 <package format="2">
   <name>qrs_patrol_navigation</name>
   <version>0.1.0</version>
-  <description>P01 E11 M0 mapping and localization baseline.</description>
+  <description>P01 E11 navigation and E12 fixed-route patrol baseline.</description>
   <maintainer email="maintainer@example.com">QRS Patrol Maintainers</maintainer>
   <license>BSD-3-Clause</license>
 
@@ -16,6 +16,7 @@
   <exec_depend>qrs_patrol_bringup</exec_depend>
   <exec_depend>rospy</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
   <exec_depend>std_srvs</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
 

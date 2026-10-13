@@ -1,0 +1,132 @@
+<?xml version="1.0"?>
+<robot name="qrs_anymal_c" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!--
+    The mechanical model and meshes come from the ANYmal C asset shipped by
+    legged_gym at the revision recorded in models/anymal_c/UPSTREAM.md.
+    This wrapper keeps the frozen QRS ROS topic, TF, sensor and controller
+    interfaces while using the professional robot geometry and inertias.
+  -->
+  <material name="orange"><color rgba="1.0 0.4235294118 0.0392156863 1"/></material>
+  <xacro:include filename="$(find qrs_patrol_description)/models/anymal_c/urdf/anymal_c.urdf"/>
+
+  <xacro:macro name="effort_transmission" params="joint_name">
+    <transmission name="${joint_name}_transmission">
+      <type>transmission_interface/SimpleTransmission</type>
+      <joint name="${joint_name}">
+        <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+      </joint>
+      <actuator name="${joint_name}_motor">
+        <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+        <mechanicalReduction>1</mechanicalReduction>
+      </actuator>
+    </transmission>
+  </xacro:macro>
+
+  <!-- Stable QRS navigation aliases around the upstream ANYmal C base. -->
+  <link name="base_footprint"/>
+  <link name="base_link"/>
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+  <joint name="base_link_to_anymal_base" type="fixed">
+    <parent link="base_link"/>
+    <child link="base"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="lidar_link"/>
+  <joint name="qrs_lidar_alias_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="0 0 0.16" rpy="0 0 0"/>
+  </joint>
+
+  <link name="camera_link"/>
+  <joint name="qrs_camera_alias_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.36 0 0.06" rpy="0 0 0"/>
+  </joint>
+  <link name="camera_depth_optical_frame"/>
+  <joint name="qrs_camera_optical_alias_joint" type="fixed">
+    <parent link="camera_link"/>
+    <child link="camera_depth_optical_frame"/>
+    <origin xyz="0.0255 0.0175 0" rpy="-1.57079632679 0 -1.57079632679"/>
+  </joint>
+
+  <xacro:effort_transmission joint_name="LF_HAA"/>
+  <xacro:effort_transmission joint_name="LF_HFE"/>
+  <xacro:effort_transmission joint_name="LF_KFE"/>
+  <xacro:effort_transmission joint_name="LH_HAA"/>
+  <xacro:effort_transmission joint_name="LH_HFE"/>
+  <xacro:effort_transmission joint_name="LH_KFE"/>
+  <xacro:effort_transmission joint_name="RF_HAA"/>
+  <xacro:effort_transmission joint_name="RF_HFE"/>
+  <xacro:effort_transmission joint_name="RF_KFE"/>
+  <xacro:effort_transmission joint_name="RH_HAA"/>
+  <xacro:effort_transmission joint_name="RH_HFE"/>
+  <xacro:effort_transmission joint_name="RH_KFE"/>
+
+  <gazebo reference="base"><selfCollide>false</selfCollide></gazebo>
+  <gazebo reference="LF_FOOT"><mu1>1.1</mu1><mu2>1.1</mu2><kp>1000000</kp><kd>10</kd></gazebo>
+  <gazebo reference="LH_FOOT"><mu1>1.1</mu1><mu2>1.1</mu2><kp>1000000</kp><kd>10</kd></gazebo>
+  <gazebo reference="RF_FOOT"><mu1>1.1</mu1><mu2>1.1</mu2><kp>1000000</kp><kd>10</kd></gazebo>
+  <gazebo reference="RH_FOOT"><mu1>1.1</mu1><mu2>1.1</mu2><kp>1000000</kp><kd>10</kd></gazebo>
+
+  <gazebo reference="imu_link">
+    <sensor name="imu_sensor" type="imu">
+      <always_on>true</always_on><update_rate>100</update_rate><visualize>false</visualize>
+      <plugin name="imu_plugin" filename="libgazebo_ros_imu_sensor.so">
+        <robotNamespace>/qrs_anymal</robotNamespace>
+        <topicName>imu/data</topicName><frameName>imu_link</frameName>
+        <updateRateHZ>100.0</updateRateHZ><gaussianNoise>0.0</gaussianNoise>
+        <xyzOffset>0 0 0</xyzOffset><rpyOffset>0 0 0</rpyOffset>
+      </plugin>
+    </sensor>
+  </gazebo>
+  <gazebo reference="lidar_link">
+    <sensor name="lidar_sensor" type="ray">
+      <always_on>true</always_on><update_rate>10</update_rate><visualize>false</visualize>
+      <ray>
+        <scan><horizontal><samples>360</samples><resolution>1</resolution><min_angle>-3.14159265359</min_angle><max_angle>3.14159265359</max_angle></horizontal></scan>
+        <range><min>0.10</min><max>20.0</max><resolution>0.01</resolution></range>
+      </ray>
+      <plugin name="lidar_plugin" filename="libgazebo_ros_laser.so">
+        <robotNamespace>/qrs_anymal</robotNamespace>
+        <topicName>scan</topicName><frameName>lidar_link</frameName>
+      </plugin>
+    </sensor>
+  </gazebo>
+  <gazebo reference="camera_link">
+    <sensor name="depth_camera" type="depth">
+      <always_on>true</always_on><update_rate>15</update_rate><visualize>false</visualize>
+      <camera>
+        <horizontal_fov>1.047</horizontal_fov>
+        <image><width>320</width><height>240</height><format>R8G8B8</format></image>
+        <clip><near>0.10</near><far>12.0</far></clip>
+      </camera>
+      <plugin name="depth_camera_plugin" filename="libgazebo_ros_openni_kinect.so">
+        <robotNamespace>/qrs_anymal</robotNamespace>
+        <cameraName>front_camera</cameraName>
+        <frameName>camera_depth_optical_frame</frameName>
+        <imageTopicName>rgb/image_raw</imageTopicName>
+        <cameraInfoTopicName>rgb/camera_info</cameraInfoTopicName>
+        <depthImageTopicName>depth/image_raw</depthImageTopicName>
+        <depthImageCameraInfoTopicName>depth/camera_info</depthImageCameraInfoTopicName>
+        <pointCloudTopicName>depth/points</pointCloudTopicName>
+        <pointCloudCutoff>0.10</pointCloudCutoff>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <gazebo>
+    <plugin name="gazebo_ros_control" filename="libgazebo_ros_control.so">
+      <robotNamespace>/qrs_anymal</robotNamespace>
+      <robotParam>/robot_description</robotParam>
+      <controlPeriod>0.001</controlPeriod>
+      <legacyModeNS>true</legacyModeNS>
+    </plugin>
+  </gazebo>
+</robot>

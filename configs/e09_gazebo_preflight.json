@@ -1,6 +1,7 @@
 {
   "experiment_id": "P01-E09",
   "robot_model": "qrs_anymal",
+  "robot_description_variant": "anymal_c",
   "ros_distribution": "noetic",
   "gazebo_major_version": 11,
   "settle_seconds": 5.0,
@@ -8,8 +9,8 @@
   "sample_period_seconds": 0.1,
   "thresholds": {
     "minimum_real_time_factor": 0.8,
-    "minimum_base_height_m": 0.42,
-    "maximum_base_height_m": 0.62,
+    "minimum_base_height_m": 0.55,
+    "maximum_base_height_m": 0.70,
     "maximum_xy_drift_m": 0.02,
     "maximum_z_span_m": 0.015,
     "maximum_absolute_roll_rad": 0.12,

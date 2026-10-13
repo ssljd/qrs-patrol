@@ -2,14 +2,16 @@
 
 E09 establishes three ROS Noetic packages:
 
-- `qrs_patrol_description`: redistributable primitive quadruped URDF/Xacro,
-  E08-compatible joint names, transmissions, IMU, LiDAR and RGB-D sensors.
+- `qrs_patrol_description`: pinned BSD-3-Clause ANYmal C assets plus a QRS
+  wrapper with E08-compatible joint names, transmissions, IMU, LiDAR and RGB-D
+  sensors. The original primitive Xacro remains as a fallback.
 - `qrs_patrol_control`: joint-state and twelve effort-position controllers.
 - `qrs_patrol_bringup`: flat Gazebo world and the unified E09 launch file.
 
 E11 adds `qrs_patrol_navigation` with a GMapping/AMCL M0 baseline, a mapping
-room and an explicitly bounded noisy simulator-odometry adapter.
-`qrs_patrol_mission` remains future E12～E13 work. E10 adds a landmark world, a reference path, staged RViz displays, complete TF
+room and an explicitly bounded noisy simulator-odometry adapter. E12 extends
+the same package with a fixed-route patrol state machine, persistent progress,
+pause/resume services and restart recovery. E10 adds a landmark world, a reference path, staged RViz displays, complete TF
 and timestamp checks, and live-to-rosbag-to-replay validation. It does not add
 the `map -> odom -> base_link` localization chain; that remains E11 work.
 
@@ -18,6 +20,8 @@ Use the repository entry point for a reproducible headless build and test:
 ```bash
 make e09-preflight BATCH_ID=20261013
 make e10-validate BATCH_ID=20261013
+make e11-validate BATCH_ID=20261013
+make e12-validate BATCH_ID=20261013 E11_BATCH_ID=20261013
 ```
 
 After a successful run, display the robot and live sensors with:
@@ -36,6 +40,11 @@ For E11 M0, create and save a map with `e11_mapping.launch`, then load that
 YAML with `e11_localization.launch map_file:=<MAP_YAML>`. Both launch files
 accept `gui:=true rviz:=true`. The kinematic adapter bypasses the legs and is
 not an M1 state estimator or PPO controller; see `interfaces/navigation.md`.
+
+For E12, launch `e12_patrol.launch` with explicit map, route, progress, event
+log and summary paths. Select `start_mode:=start` for a new task or
+`start_mode:=resume` for a route-hash-checked checkpoint recovery; see
+`interfaces/mission.md`.
 
 The relative `tmp` path above assumes the command runs from `ros_ws/src`; from
 the repository root use `../../tmp/e09-formal-20261013/catkin-devel/setup.bash`.

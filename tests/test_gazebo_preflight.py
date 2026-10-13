@@ -37,7 +37,7 @@ class GazeboPreflightTest(unittest.TestCase):
             {
                 "x": 0.001 * index,
                 "y": 0.0,
-                "z": 0.51 + 0.001 * (index % 2),
+                "z": 0.63 + 0.001 * (index % 2),
                 "roll": 0.01,
                 "pitch": -0.01,
                 "linear_speed": 0.002,
@@ -72,10 +72,18 @@ class GazeboPreflightTest(unittest.TestCase):
         self.assertAlmostEqual(roll, math.pi / 2.0)
         self.assertAlmostEqual(pitch, 0.0)
 
-    def test_model_is_primitive_and_uses_policy_joint_names(self):
-        urdf = (
+    def test_default_model_is_pinned_anymal_c_and_uses_policy_joint_names(self):
+        wrapper = (
             ROOT
-            / "ros_ws/src/qrs_patrol_description/urdf/qrs_anymal_e09.urdf.xacro"
+            / "ros_ws/src/qrs_patrol_description/urdf/qrs_anymal_c.urdf.xacro"
+        ).read_text(encoding="utf-8")
+        upstream = (
+            ROOT
+            / "ros_ws/src/qrs_patrol_description/models/anymal_c/urdf/anymal_c.urdf"
+        ).read_text(encoding="utf-8")
+        provenance = (
+            ROOT
+            / "ros_ws/src/qrs_patrol_description/models/anymal_c/UPSTREAM.md"
         ).read_text(encoding="utf-8")
         controllers = (
             ROOT / "ros_ws/src/qrs_patrol_control/config/e09_controllers.yaml"
@@ -83,11 +91,21 @@ class GazeboPreflightTest(unittest.TestCase):
         launch = (
             ROOT / "ros_ws/src/qrs_patrol_bringup/launch/e09_minimal_world.launch"
         ).read_text(encoding="utf-8")
-        self.assertNotIn("<mesh", urdf)
+        self.assertIn("qrs_anymal_c.urdf.xacro", launch)
+        self.assertIn("models/anymal_c/urdf/anymal_c.urdf", wrapper)
+        self.assertIn("package://qrs_patrol_description/models/anymal_c/meshes/", upstream)
+        self.assertIn("8fa29acc6fd1910c3d9659eef6310bdd301cde0a", provenance)
+        self.assertIn("ANYmal_c_license.txt", provenance)
+        self.assertEqual(self.config["robot_description_variant"], "anymal_c")
+        self.assertEqual(self.config["thresholds"]["minimum_base_height_m"], 0.55)
+        self.assertEqual(self.config["thresholds"]["maximum_base_height_m"], 0.70)
         for joint in JOINTS:
             with self.subTest(joint=joint):
                 self.assertIn(joint + "_position_controller", controllers)
                 self.assertIn("-J " + joint, launch)
+                self.assertIn('joint name="' + joint + '"', upstream)
+                self.assertIn('link name="' + joint + '_DRIVE"', upstream)
+                self.assertIn('joint_name="' + joint + '"', wrapper)
 
     def test_target_sensors_are_enabled_for_realtime_check(self):
         topics = set(self.config["required_topics"])

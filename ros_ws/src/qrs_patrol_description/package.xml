@@ -2,7 +2,7 @@
 <package format="2">
   <name>qrs_patrol_description</name>
   <version>0.1.0</version>
-  <description>Primitive, redistributable E09 quadruped description for QRS P01.</description>
+  <description>Redistributable QRS P01 quadruped descriptions, including a pinned ANYmal C asset.</description>
   <maintainer email="maintainer@example.com">QRS Patrol Maintainers</maintainer>
   <license>BSD-3-Clause</license>
 

@@ -185,6 +185,7 @@ def run(config_path: Path, output_path: Path) -> Dict[str, Any]:
         "execution_status": "succeeded",
         "evaluator_status": "passed" if all(all_checks.values()) else "failed",
         "robot_model": config["robot_model"],
+        "robot_description_variant": config.get("robot_description_variant", "unspecified"),
         "nodes": nodes,
         "topics_received": messages,
         "controllers": controllers,

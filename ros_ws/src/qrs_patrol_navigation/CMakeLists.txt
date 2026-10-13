@@ -4,7 +4,9 @@ project(qrs_patrol_navigation)
 find_package(catkin REQUIRED)
 catkin_package()
 
-catkin_install_python(PROGRAMS scripts/e11_m0_motion_adapter.py
+catkin_install_python(PROGRAMS
+  scripts/e11_m0_motion_adapter.py
+  scripts/e12_patrol_node.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

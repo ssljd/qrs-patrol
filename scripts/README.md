@@ -18,6 +18,7 @@
 | `experiments/p01_e09_validate_ros_gazebo.sh` | E09 新增 | 隔离编译 catkin 工作区，启动最小四足场景并验收 ROS 时间、控制器、传感器、稳定性和实时率 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
 | `experiments/p01_e10_validate_tf_sensors.sh` | E10 新增 | 验收 TF 单根无环、传感器频率/方向/时间戳，LZ4 录包后在独立 ROS master 中真实回放复验 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
 | `experiments/p01_e11_validate_navigation.sh` | E11 新增 | 使用明确标注的带噪仿真里程计完成 GMapping、地图保存、AMCL、四类轨迹和重定位 M0 验收 | 否，顺序启动两次 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/p01_e12_validate_patrol_mission.sh` | E12 新增 | 执行四检查点固定路线，验收暂停/继续，并重启 ROS 后从持久化检查点恢复 | 否，顺序启动两次 Gazebo server；`--debug` 只写 `tmp/` |
 
 `_p01_experiment_common.sh` 是批量 Shell 入口共享的内部函数库，不应单独执行。
 它替代了原脚本对个人 `.codex` 目录中监控工具的依赖。
@@ -97,8 +98,11 @@ CPU 进程，重新加载模型与固定样本，检查 SHA-256、动作和关�
 
 ## E09 使用顺序
 
-E09 使用仓库自带的 primitive 四足描述，不复制上游 ANYmal 网格；12 个执行关节名和初始
-关节角与 E08 策略接口一致。正式入口会把 catkin build/devel、ROS 日志、Gazebo 日志和
+E09 正式批次最初使用仓库自带的 primitive 四足描述。当前默认 Gazebo 模型已升级为
+固定 `legged_gym` 提交中的开源 ANYmal C：保留 ANYbotics BSD-3-Clause 许可证、45 个
+网格和上游质量/惯性数据，并通过 QRS Xacro 包装层增加传感器、传动和稳定 TF 别名。
+旧 primitive Xacro 继续作为无网格回退模型。两种模型的 12 个执行关节名和初始关节角均
+与 E08 策略接口一致。正式入口会把 catkin build/devel、ROS 日志、Gazebo 日志和
 生成 URDF 全部放在工作区顶层 `tmp/`，并将 rosdep、构建、节点、话题、仿真时间和运行
 指标证据写入 `runs/P01/e09_gazebo/<BATCH_ID>/evidence/`。
 
@@ -109,7 +113,7 @@ make e09-preflight BATCH_ID=20261013
 ```
 
 自动验收以无界面模式运行，同时开启 100 Hz IMU、10 Hz LiDAR 和 15 Hz 320×240 RGB-D。
-经过 5 秒稳定等待后采样 10 秒，要求实时率不低于 0.8、机体高度在 0.42～0.62 m、水平
+经过 5 秒稳定等待后采样 10 秒，要求实时率不低于 0.8、ANYmal C 机体高度在 0.55～0.70 m、水平
 漂移不高于 0.02 m、高度变化不高于 0.015 m、滚转和俯仰绝对值不高于 0.12 rad。
 `--debug` 不要求干净工作树并在 `tmp/e09-debug.*` 保存失败证据；正式入口要求干净工作树
 且拒绝覆盖已有批次。
@@ -190,6 +194,40 @@ roslaunch qrs_patrol_navigation e11_localization.launch \
 完成 M1 腿式状态估计或 E15 PPO-Gazebo 控制。M1 仍需使用 IMU、关节/接触或腿式里程计
 及扫描匹配替代仿真真值来源。
 
+## E12 使用顺序
+
+E12 读取 `configs/e12_warehouse_route.yaml`，通过 AMCL 位姿闭环到达四个必需检查点，
+逐点执行检查并记录目标/实际位姿、误差、耗时、重试和结果。状态机提供暂停、继续和从头
+开始服务，并把路线哈希、当前索引和既有记录持久化；使用 `start_mode:=resume` 重启时会
+拒绝路线漂移并从当前检查点继续。
+
+自动验收会暂停/继续一次，在第一个检查点完成后关闭整套 ROS/Gazebo，再用同一进度文件
+重新启动并完成剩余路线。正式运行复用指定 E11 批次的地图：
+
+```bash
+scripts/experiments/p01_e12_validate_patrol_mission.sh --dry-run
+scripts/experiments/p01_e12_validate_patrol_mission.sh --debug
+make e12-validate BATCH_ID=20261013 E11_BATCH_ID=20261013
+```
+
+手动可视化时，`progress_file`、事件日志、摘要及 ROS/Gazebo 日志均应放在顶层 `tmp/`：
+
+```bash
+source /opt/ros/noetic/setup.bash
+source ../../tmp/e12-formal-20261013/catkin-devel/setup.bash
+export PYTHONPATH="$PWD/src:${PYTHONPATH:-}"
+roslaunch qrs_patrol_navigation e12_patrol.launch \
+  map_file:="$PWD/runs/P01/e11_navigation/20261013/evidence/maps/e11_m0.yaml" \
+  route:="$PWD/configs/e12_warehouse_route.yaml" \
+  progress_file:="$PWD/../../tmp/e12-manual/progress.json" \
+  event_log:="$PWD/../../tmp/e12-manual/events.jsonl" \
+  summary_file:="$PWD/../../tmp/e12-manual/summary.json" \
+  start_mode:=start gui:=true rviz:=true
+```
+
+E12 仍使用 E11 M0 运动适配器，证明的是任务编排、持久化与恢复，不是腿式动力学控制。
+状态和服务契约见 `interfaces/mission.md`。
+
 ## 路径和温控
 
 - 项目路径由脚本自身位置推导，不再写死用户主目录。
@@ -198,6 +236,7 @@ roslaunch qrs_patrol_navigation e11_localization.launch \
 - E09 的 catkin build/devel、ROS/Gazebo 日志和生成 URDF 也全部写入 `WORKSPACE_TMP`，不在仓库 `ros_ws/` 生成 build/devel。
 - E10 的 catkin build/devel、ROS/Gazebo 日志和 Python 缓存也写入 `WORKSPACE_TMP`；正式 bag、TF 图和验收 JSON 属于阶段证据，写入 `runs/P01/e10_sensors/`。
 - E11 的隔离 catkin、ROS/Gazebo 日志和调试地图写入 `WORKSPACE_TMP`；正式地图、TF 图、轨迹误差和重定位结果写入 `runs/P01/e11_navigation/`。
+- E12 的隔离 catkin、ROS/Gazebo 日志和模型展开文件写入 `WORKSPACE_TMP`；正式路线、任务状态、事件、逐点记录和审计写入 `runs/P01/e12_patrol/`。
 - `RUNS_ROOT` 默认按阶段使用 `runs/P01/e06_ablations` 或 `runs/P01/e07_robustness`；实验日志、检查点和证据仍放在这里，不提交大型产物。
 - 默认在 65°C 以下启动任务，82°C 暂停、70°C 恢复。可以通过
   `GPU_COOLDOWN_C`、`GPU_PAUSE_C`、`GPU_RESUME_C` 调整，但正式实验不得静默改变。
