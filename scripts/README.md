@@ -14,6 +14,7 @@
 | `experiments/p01_e06_audit_reward_ablations.py` | `tmp/audit_e06.py` | 只读审计报告、1080 条回合记录、失败轨迹、日志与资源上限 | 否 |
 | `experiments/p01_e07_train_robustness_stages.sh` | E07 新增 | 顺序执行 DR0～DR3、每阶段 3 个种子的正式鲁棒训练 | 是，最多顺序执行 12 次训练 |
 | `experiments/p01_e07_evaluate_robustness_stages.sh` | E07 新增 | 对 12 个检查点运行 E05 的 6 场景冻结评测协议 | 是，最多顺序执行 72 次评测 |
+| `experiments/p01_e08_export_and_verify_policy.sh` | E08 新增 | 导出代表性 DR2 策略、保存接口和固定样本，并在无训练栈进程中复验数值与 batch-1 延迟 | 是，仅观测采集使用 Isaac Gym GPU |
 
 `_p01_experiment_common.sh` 是批量 Shell 入口共享的内部函数库，不应单独执行。
 它替代了原脚本对个人 `.codex` 目录中监控工具的依赖。
@@ -73,6 +74,24 @@ make robustness-report BATCH_ID=20261013 \
 正常条件成功率下降和压力条件逐阶段变化。可以用 `PHASES`、`SEEDS`、`SCENARIOS` 缩小
 诊断范围，但正式报告只接受完整矩阵。
 
+## E08 使用顺序
+
+E08 不按最好单种子挑选检查点。它冻结 E07 DR2 三种子的总体成功率，选择中位数结果
+seed 2 的最终 `model_300.pt`。采集固定使用 4 个环境、种子 42、64 个样本，且不执行训练
+更新或加载优化器状态。
+
+```bash
+scripts/experiments/p01_e08_export_and_verify_policy.sh --dry-run
+make e08-export BATCH_ID=20261013 \
+  PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
+```
+
+正式入口要求项目工作树干净，核对 `legged_gym` 固定提交与 `rsl_rl` v1.0.2，拒绝覆盖
+已有输出。导出进程使用 Isaac Gym Preview 4 获取真实观测；随后启动只依赖 PyTorch 的
+CPU 进程，重新加载模型与固定样本，检查 SHA-256、动作和关节目标误差、训练栈隔离以及
+单线程 batch-1 延迟。M0 阈值为 50 Hz / P95 不高于 20 ms，另记录是否达到 M1 的
+100 Hz 目标。
+
 ## 路径和温控
 
 - 项目路径由脚本自身位置推导，不再写死用户主目录。
@@ -81,7 +100,7 @@ make robustness-report BATCH_ID=20261013 \
 - `RUNS_ROOT` 默认按阶段使用 `runs/P01/e06_ablations` 或 `runs/P01/e07_robustness`；实验日志、检查点和证据仍放在这里，不提交大型产物。
 - 默认在 65°C 以下启动任务，82°C 暂停、70°C 恢复。可以通过
   `GPU_COOLDOWN_C`、`GPU_PAUSE_C`、`GPU_RESUME_C` 调整，但正式实验不得静默改变。
-- E06/E07 的四个批量 GPU 入口都支持 `--dry-run`；它只打印解析后的计划，不创建文件或启动任务。
+- E06/E07/E08 的五个批量 GPU 入口都支持 `--dry-run`；它只打印解析后的计划，不创建文件或启动任务。
 
 ## E04 温控守护
 

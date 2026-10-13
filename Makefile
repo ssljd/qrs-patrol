@@ -4,7 +4,7 @@ QRS := PYTHONPATH=src $(PYTHON) -m qrs_patrol
 WORKSPACE_TMP ?= $(abspath ../../tmp)
 LEGACY_ENV := PATH=$(PYTHON_BIN_DIR):$(PATH) TORCH_EXTENSIONS_DIR=$(WORKSPACE_TMP)/cache/torch_extensions MPLCONFIGDIR=$(WORKSPACE_TMP)/cache/matplotlib PYTHONPYCACHEPREFIX=$(WORKSPACE_TMP)/pycache
 
-.PHONY: smoke preflight train scale baseline ablation robust-debug robust-scale robust robustness-report viewer metrics eval eval-suite ablation-report e06-train-batch e06-eval-batch e06-audit e07-train-batch e07-eval-batch system fault report test
+.PHONY: smoke preflight train scale baseline ablation robust-debug robust-scale robust robustness-report export-policy verify-policy viewer metrics eval eval-suite ablation-report e06-train-batch e06-eval-batch e06-audit e07-train-batch e07-eval-batch e08-export system fault report test
 
 smoke:
 	$(QRS) smoke
@@ -60,6 +60,20 @@ robustness-report:
 	@test -n "$(OUTPUT_JSON)" || (echo "OUTPUT_JSON is required" >&2; exit 2)
 	@test -n "$(OUTPUT_MD)" || (echo "OUTPUT_MD is required" >&2; exit 2)
 	PYTHONPATH=src $(PYTHON) -m qrs_patrol.robustness_report --runs-root "$(RUNS_ROOT)" --baseline "$(BASELINE)" --config configs/e07_robustness.json --batch-id "$(BATCH_ID)" --output-json "$(OUTPUT_JSON)" --output-md "$(OUTPUT_MD)"
+export-policy:
+	@test -n "$(TRAINING_ROOT)" || (echo "TRAINING_ROOT is required" >&2; exit 2)
+	@test -n "$(LOAD_RUN)" || (echo "LOAD_RUN is required" >&2; exit 2)
+	@test -n "$(OUTPUT)" || (echo "OUTPUT is required" >&2; exit 2)
+	@test -n "$(FIXED_SAMPLES)" || (echo "FIXED_SAMPLES is required" >&2; exit 2)
+	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
+	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy_export --training-log-root "$(TRAINING_ROOT)" --output "$(OUTPUT)" --fixed-samples "$(FIXED_SAMPLES)" --source-phase dr2 --source-seed 2 --sample-count 64 --task anymal_c_flat --num_envs 4 --seed 42 --load_run "$(LOAD_RUN)" --checkpoint 300 --headless
+verify-policy:
+	@test -n "$(MODEL)" || (echo "MODEL is required" >&2; exit 2)
+	@test -n "$(MANIFEST)" || (echo "MANIFEST is required" >&2; exit 2)
+	@test -n "$(SAMPLES)" || (echo "SAMPLES is required" >&2; exit 2)
+	@test -n "$(OUTPUT)" || (echo "OUTPUT is required" >&2; exit 2)
+	@mkdir -p "$(WORKSPACE_TMP)/pycache"
+	CUDA_VISIBLE_DEVICES= PYTHONPYCACHEPREFIX=$(WORKSPACE_TMP)/pycache PYTHONPATH=src $(PYTHON) -m qrs_patrol.policy_inference --model "$(MODEL)" --manifest "$(MANIFEST)" --samples "$(SAMPLES)" --output "$(OUTPUT)" --warmup 1000 --iterations 10000 --threads 1
 viewer:
 	@test -n "$(LOG_ROOT)" || (echo "LOG_ROOT is required" >&2; exit 2)
 	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
@@ -98,6 +112,8 @@ e07-train-batch:
 	PYTHON="$(PYTHON)" WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) scripts/experiments/p01_e07_train_robustness_stages.sh
 e07-eval-batch:
 	PYTHON="$(PYTHON)" WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) scripts/experiments/p01_e07_evaluate_robustness_stages.sh
+e08-export:
+	PYTHON="$(PYTHON)" WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) scripts/experiments/p01_e08_export_and_verify_policy.sh
 system:
 	$(QRS) system
 fault:

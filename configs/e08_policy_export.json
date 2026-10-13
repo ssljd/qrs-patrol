@@ -1,0 +1,43 @@
+{
+  "experiment_id": "P01-E08",
+  "format": "torchscript_fp32",
+  "source": {
+    "e07_batch_id": "20261013",
+    "phase": "dr2",
+    "checkpoint": 300,
+    "selection_metric": "overall_success_rate",
+    "selection_rule": "median of the three frozen E07 seed results; lowest seed breaks ties",
+    "candidate_scores": {
+      "0": 0.8333333333333334,
+      "1": 0.7,
+      "2": 0.8166666666666667
+    },
+    "selected_seed": 2
+  },
+  "capture": {
+    "task": "anymal_c_flat",
+    "seed": 42,
+    "environments": 4,
+    "samples": 64,
+    "headless": true
+  },
+  "interface": {
+    "raw_observations": 48,
+    "actions": 12,
+    "control_frequency_hz": 50,
+    "observation_clip": 100.0,
+    "action_clip": 100.0,
+    "action_scale": 0.5,
+    "history": "previous action only; embedded in raw observation indices 36:48"
+  },
+  "acceptance": {
+    "maximum_action_error": 1e-5,
+    "maximum_observation_preprocessing_error": 1e-6,
+    "minimum_batch1_frequency_hz": 50.0,
+    "target_batch1_frequency_hz": 100.0,
+    "maximum_batch1_p95_latency_ms": 20.0,
+    "warmup_iterations": 1000,
+    "timed_iterations": 10000,
+    "cpu_threads": 1
+  }
+}
