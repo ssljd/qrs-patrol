@@ -7,6 +7,14 @@ import sys
 from typing import Optional, Sequence, Tuple
 
 from qrs_patrol.ablation import apply_reward_ablation, get_ablation, protocol_record
+from qrs_patrol.robustness import (
+    ROBUST_ENVIRONMENT_COUNT,
+    ROBUST_ITERATIONS,
+    ROBUST_SEEDS,
+    ROBUST_TASK,
+    get_robust_stage,
+    protocol_record as robust_protocol_record,
+)
 
 
 SCALE_ENVIRONMENT_COUNTS = (512, 1024, 2048)
@@ -26,6 +34,9 @@ def split_qrs_arguments(argv: Sequence[str]) -> Tuple[argparse.Namespace, Sequen
     parser.add_argument("--baseline-stage", action="store_true")
     parser.add_argument("--ablation-stage", action="store_true")
     parser.add_argument("--ablation")
+    parser.add_argument("--robust-stage")
+    parser.add_argument("--robust-debug", action="store_true")
+    parser.add_argument("--robust-scale-stage", action="store_true")
     known, passthrough = parser.parse_known_args(list(argv))
     if known.viewer_steps < 1:
         parser.error("--viewer-steps must be at least 1")
@@ -74,6 +85,50 @@ def validate_ablation_arguments(
         raise ValueError("E06 ablation requires exactly 300 learning iterations")
 
 
+def validate_robust_arguments(
+    name: Optional[str],
+    seed: Optional[int],
+    num_envs: Optional[int],
+    iterations: Optional[int],
+    task: str,
+    debug: bool,
+    scale_stage: bool = False,
+) -> None:
+    """Reject E07 invocations that drift from debug or formal budgets."""
+
+    if name is None:
+        raise ValueError("E07 robust training requires --robust-stage")
+    get_robust_stage(name)
+    if task != ROBUST_TASK:
+        raise ValueError(f"E07 robust training requires task {ROBUST_TASK}")
+    if seed not in ROBUST_SEEDS:
+        raise ValueError("E07 robust seed must be one of: 0, 1, 2")
+    if debug and scale_stage:
+        raise ValueError("E07 debug and scale modes are mutually exclusive")
+    if debug:
+        allowed_envs = (64,)
+        expected_iterations = 5
+        label = "debug"
+    elif scale_stage:
+        allowed_envs = SCALE_ENVIRONMENT_COUNTS
+        expected_iterations = 5
+        label = "scale"
+    else:
+        allowed_envs = (ROBUST_ENVIRONMENT_COUNT,)
+        expected_iterations = ROBUST_ITERATIONS
+        label = "formal"
+    if num_envs not in allowed_envs:
+        raise ValueError(
+            f"E07 {label} training requires environment count in "
+            + ", ".join(str(item) for item in allowed_envs)
+        )
+    if iterations != expected_iterations:
+        raise ValueError(
+            f"E07 {label} training requires exactly "
+            f"{expected_iterations} learning iterations"
+        )
+
+
 def _legged_gym_arguments(argv: Sequence[str]):
     """Use the pinned legged_gym parser without leaking QRS-only arguments."""
 
@@ -97,7 +152,14 @@ def _prepare_log_root(path: Path) -> Path:
     return path
 
 
-def train(log_root: Path, args, ablation_name: Optional[str] = None) -> dict:
+def train(
+    log_root: Path,
+    args,
+    ablation_name: Optional[str] = None,
+    robust_stage_name: Optional[str] = None,
+    robust_debug: bool = False,
+    robust_scale_stage: bool = False,
+) -> dict:
     """Train through the pinned registry while keeping outputs in the QRS run."""
 
     import isaacgym  # noqa: F401 - must load before torch through legged_gym
@@ -116,6 +178,18 @@ def train(log_root: Path, args, ablation_name: Optional[str] = None) -> dict:
         ablation = apply_reward_ablation(env_cfg, ablation_name)
         protocol = protocol_record(ablation, train_cfg.seed)
         with (log_root / "e06-protocol.json").open("w", encoding="utf-8") as stream:
+            json.dump(protocol, stream, indent=2, sort_keys=True)
+            stream.write("\n")
+    robust_stage = None
+    if robust_stage_name is not None:
+        robust_stage = get_robust_stage(robust_stage_name)
+        protocol = robust_protocol_record(
+            robust_stage,
+            train_cfg.seed,
+            robust_debug,
+            args.num_envs if robust_scale_stage else 0,
+        )
+        with (log_root / "e07-protocol.json").open("w", encoding="utf-8") as stream:
             json.dump(protocol, stream, indent=2, sort_keys=True)
             stream.write("\n")
     env, _ = task_registry.make_env(name=args.task, args=args, env_cfg=env_cfg)
@@ -153,6 +227,23 @@ def train(log_root: Path, args, ablation_name: Optional[str] = None) -> dict:
                 "parameter": ablation.parameter,
                 "baseline_value": ablation.baseline_value,
                 "value": ablation.value,
+            }
+        )
+    if robust_stage is not None:
+        result.update(
+            {
+                "experiment_id": (
+                    "P01-E07-debug"
+                    if robust_debug
+                    else "P01-E07-scale"
+                    if robust_scale_stage
+                    else "P01-E07"
+                ),
+                "robust_stage": robust_stage.name,
+                "terrain_curriculum": robust_stage.terrain_curriculum,
+                "observation_noise": robust_stage.observation_noise,
+                "action_delay_steps": list(robust_stage.action_delay_steps),
+                "motor_strength_range": list(robust_stage.motor_strength_range),
             }
         )
     print(json.dumps(result, sort_keys=True))
@@ -212,9 +303,24 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     raw = list(sys.argv[1:] if argv is None else argv)
     try:
         qrs_args, passthrough = split_qrs_arguments(raw)
+        if (
+            qrs_args.robust_debug or qrs_args.robust_scale_stage
+        ) and qrs_args.robust_stage is None:
+            raise ValueError(
+                "--robust-debug and --robust-scale-stage require --robust-stage"
+            )
+        if qrs_args.robust_stage is not None:
+            from qrs_patrol.robust_runtime import register_robust_task
+
+            register_robust_task(qrs_args.robust_stage)
         gym_args = _legged_gym_arguments(passthrough)
         selected_stages = sum(
-            (qrs_args.scale_stage, qrs_args.baseline_stage, qrs_args.ablation_stage)
+            (
+                qrs_args.scale_stage,
+                qrs_args.baseline_stage,
+                qrs_args.ablation_stage,
+                qrs_args.robust_stage is not None,
+            )
         )
         if selected_stages > 1:
             raise ValueError("stage flags are mutually exclusive")
@@ -238,11 +344,26 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 gym_args.max_iterations,
                 gym_args.task,
             )
+        if qrs_args.robust_stage is not None:
+            if qrs_args.mode != "train":
+                raise ValueError("--robust-stage is valid only in train mode")
+            validate_robust_arguments(
+                qrs_args.robust_stage,
+                gym_args.seed,
+                gym_args.num_envs,
+                gym_args.max_iterations,
+                gym_args.task,
+                qrs_args.robust_debug,
+                qrs_args.robust_scale_stage,
+            )
         if qrs_args.mode == "train":
             report = train(
                 qrs_args.log_root,
                 gym_args,
                 qrs_args.ablation if qrs_args.ablation_stage else None,
+                qrs_args.robust_stage,
+                qrs_args.robust_debug,
+                qrs_args.robust_scale_stage,
             )
         else:
             report = viewer(qrs_args.log_root, gym_args, qrs_args.viewer_steps)

@@ -20,6 +20,8 @@ class ExperimentScriptTest(unittest.TestCase):
             "p01_e06_train_reward_ablations.sh",
             "p01_e06_evaluate_reward_ablations.sh",
             "p01_e06_audit_reward_ablations.py",
+            "p01_e07_train_robustness_stages.sh",
+            "p01_e07_evaluate_robustness_stages.sh",
         )
         for name in names:
             with self.subTest(name=name):
@@ -31,6 +33,8 @@ class ExperimentScriptTest(unittest.TestCase):
         for name in (
             "p01_e06_train_reward_ablations.sh",
             "p01_e06_evaluate_reward_ablations.sh",
+            "p01_e07_train_robustness_stages.sh",
+            "p01_e07_evaluate_robustness_stages.sh",
         ):
             with self.subTest(name=name):
                 result = subprocess.run(

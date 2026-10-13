@@ -1,0 +1,43 @@
+{
+  "experiment_id": "P01-E07",
+  "name": "staged_robust_training",
+  "task": "qrs_anymal_c_robust",
+  "evaluation_task": "anymal_c_flat",
+  "stages": ["dr0", "dr1", "dr2", "dr3"],
+  "training": {
+    "environments": 2048,
+    "learning_iterations": 300,
+    "seeds": [0, 1, 2],
+    "checkpoint": 300,
+    "headless": true
+  },
+  "curriculum": {
+    "terrain_rows": 10,
+    "terrain_columns": 20,
+    "initial_level": 0,
+    "terrain_proportions": [0.1, 0.1, 0.35, 0.25, 0.2],
+    "height_observations_added": false
+  },
+  "dr1_physics": {
+    "friction_range": [0.7, 1.3],
+    "added_base_mass_kg": [-2.0, 2.0],
+    "center_of_mass_offset_m": [[-0.02, 0.02], [-0.02, 0.02], [-0.01, 0.01]]
+  },
+  "dr2_disturbance": {
+    "push_interval_seconds": 8.0,
+    "maximum_push_velocity_mps": 0.8
+  },
+  "dr3_sensor_actuator": {
+    "observation_noise_level": 0.5,
+    "action_delay_control_steps": [0, 2],
+    "motor_strength_scale": [0.9, 1.1]
+  },
+  "evaluation": {
+    "protocol": "P01-E05",
+    "normal_scenario": "flat_tracking",
+    "stress_scenarios": ["slope", "stairs", "random_terrain", "push", "low_friction"],
+    "maximum_normal_success_drop_points": 5.0,
+    "random_terrain_m0_success_rate": 0.85,
+    "maximum_overall_fall_rate": 0.10
+  }
+}

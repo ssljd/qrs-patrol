@@ -12,8 +12,10 @@
 | `experiments/p01_e06_train_reward_ablations.sh` | `tmp/run_e06_training.sh` | 批量执行 3 个奖励变体、3 个训练种子，采集日志、资源和检查点证据 | 是，最多顺序执行 9 次训练 |
 | `experiments/p01_e06_evaluate_reward_ablations.sh` | `tmp/run_e06_evaluation.sh` | 对有效 E06 检查点运行 E05 的 6 场景冻结评测协议 | 是，最多顺序执行 54 次评测 |
 | `experiments/p01_e06_audit_reward_ablations.py` | `tmp/audit_e06.py` | 只读审计报告、1080 条回合记录、失败轨迹、日志与资源上限 | 否 |
+| `experiments/p01_e07_train_robustness_stages.sh` | E07 新增 | 顺序执行 DR0～DR3、每阶段 3 个种子的正式鲁棒训练 | 是，最多顺序执行 12 次训练 |
+| `experiments/p01_e07_evaluate_robustness_stages.sh` | E07 新增 | 对 12 个检查点运行 E05 的 6 场景冻结评测协议 | 是，最多顺序执行 72 次评测 |
 
-`_p01_experiment_common.sh` 是前三个 Shell 入口共享的内部函数库，不应单独执行。
+`_p01_experiment_common.sh` 是批量 Shell 入口共享的内部函数库，不应单独执行。
 它替代了原脚本对个人 `.codex` 目录中监控工具的依赖。
 
 ## E06 使用顺序
@@ -43,15 +45,43 @@ scripts/experiments/p01_e06_audit_reward_ablations.py --batch-id 20261012
 `20261012`。可用 `VARIANTS`、`SEEDS` 或 `SCENARIOS` 环境变量限制诊断范围；正式结果必须
 使用默认完整矩阵。
 
+## E07 使用顺序
+
+E07 的 DR0～DR3 是累积配置，而不是在同一检查点上继续训练：DR0 关闭随机化；DR1
+加入摩擦、质量和质心偏移；DR2 再加入地形课程和外力推动；DR3 再加入观测噪声、
+0～2 控制步延迟和 0.9～1.1 电机强度。四个阶段都从头训练三个种子，保持 48 维
+观测接口，因此可直接使用冻结的 E05 评测器。
+
+```bash
+scripts/experiments/p01_e07_train_robustness_stages.sh --dry-run
+make e07-train-batch BATCH_ID=20261013 \
+  PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
+
+make e07-eval-batch BATCH_ID=20261013 \
+  PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
+
+make robustness-report BATCH_ID=20261013 \
+  RUNS_ROOT=runs/P01/e07_robustness \
+  BASELINE=runs/P01/ppo_base/e05-summary.json \
+  OUTPUT_JSON=runs/P01/e07_robustness/e07-summary.json \
+  OUTPUT_MD=runs/P01/e07_robustness/e07-summary.md
+```
+
+训练脚本仅把 `training.status=0` 且恰有一个 `model_300.pt` 的目录视为成功；重新执行会
+跳过成功项并为失败项建立 `_attemptN`，不会隐藏失败种子。评测脚本拒绝覆盖不完整的场景
+目录。报告器要求 12 次训练来自同一项目提交，并审计 72 次评测、1440 个回合、失败轨迹、
+正常条件成功率下降和压力条件逐阶段变化。可以用 `PHASES`、`SEEDS`、`SCENARIOS` 缩小
+诊断范围，但正式报告只接受完整矩阵。
+
 ## 路径和温控
 
 - 项目路径由脚本自身位置推导，不再写死用户主目录。
-- E06 训练在启动前核对 `legged_gym` 固定提交和 `rsl_rl` 的 `v1.0.2` 提交，版本漂移时立即停止。
+- E06/E07 训练在启动前核对 `legged_gym` 固定提交和 `rsl_rl` 的 `v1.0.2` 提交，版本漂移时立即停止。
 - `WORKSPACE_TMP` 默认指向工作区顶层的 `tmp/`，Torch 扩展、Matplotlib 和 Python 缓存均写入其中。
-- `RUNS_ROOT` 默认是 `runs/P01/e06_ablations`；实验日志、检查点和证据仍放在这里，不提交大型产物。
+- `RUNS_ROOT` 默认按阶段使用 `runs/P01/e06_ablations` 或 `runs/P01/e07_robustness`；实验日志、检查点和证据仍放在这里，不提交大型产物。
 - 默认在 65°C 以下启动任务，82°C 暂停、70°C 恢复。可以通过
   `GPU_COOLDOWN_C`、`GPU_PAUSE_C`、`GPU_RESUME_C` 调整，但正式实验不得静默改变。
-- 两个 GPU 入口都支持 `--dry-run`；它只打印解析后的计划，不创建文件或启动任务。
+- E06/E07 的四个批量 GPU 入口都支持 `--dry-run`；它只打印解析后的计划，不创建文件或启动任务。
 
 ## E04 温控守护
 

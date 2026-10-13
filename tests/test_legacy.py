@@ -10,6 +10,7 @@ from qrs_patrol.legacy import (
     split_qrs_arguments,
     validate_ablation_arguments,
     validate_baseline_arguments,
+    validate_robust_arguments,
     validate_scale_environment_count,
 )
 
@@ -76,6 +77,38 @@ class LegacyEntrypointTest(unittest.TestCase):
             with self.subTest(arguments=arguments):
                 with self.assertRaisesRegex(ValueError, "E06"):
                     validate_ablation_arguments(*arguments)
+
+    def test_robust_arguments_have_separate_debug_and_formal_budgets(self):
+        for stage in ("dr0", "dr1", "dr2", "dr3"):
+            validate_robust_arguments(
+                stage, 0, 64, 5, "qrs_anymal_c_robust", debug=True
+            )
+            validate_robust_arguments(
+                stage, 2, 2048, 300, "qrs_anymal_c_robust", debug=False
+            )
+            for count in (512, 1024, 2048):
+                validate_robust_arguments(
+                    stage,
+                    0,
+                    count,
+                    5,
+                    "qrs_anymal_c_robust",
+                    debug=False,
+                    scale_stage=True,
+                )
+        invalid = (
+            ("unknown", 0, 2048, 300, "qrs_anymal_c_robust", False),
+            ("dr0", 3, 2048, 300, "qrs_anymal_c_robust", False),
+            ("dr0", 0, 64, 5, "anymal_c_flat", True),
+            ("dr0", 0, 2048, 5, "qrs_anymal_c_robust", False),
+            ("dr0", 0, 64, 300, "qrs_anymal_c_robust", True),
+            ("dr3", 0, 64, 5, "qrs_anymal_c_robust", False, True),
+            ("dr3", 0, 512, 300, "qrs_anymal_c_robust", False, True),
+        )
+        for arguments in invalid:
+            with self.subTest(arguments=arguments):
+                with self.assertRaisesRegex(ValueError, "E07"):
+                    validate_robust_arguments(*arguments)
 
 
 if __name__ == "__main__":
