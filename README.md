@@ -4,7 +4,7 @@ P01 四足巡检独立仓库，覆盖 Isaac Gym 运动训练、Gazebo/ROS1 巡�
 
 ## 当前状态
 
-`E09 completed / ROS-Gazebo preflight passed / locomotion M0 still failed / E10 next`：E01～E09 的 Isaac Gym 训练评测、策略导出和 ROS/Gazebo 最小场景链已经贯通。E07 批次 `20261013` 完成 4 阶段 × 3 种子正式训练和 72 次冻结评测，共 176,947,200 训练 timestep、1440 个评测回合；DR2 是当前最佳配置，总体成功率 78.33%、压力场景成功率 74.00%、总体跌倒率 21.67%，但仍未同时达到随机地形成功率 85% 和总体跌倒率不高于 10% 的运动 M0。E08 已生成可独立加载且自带预处理的 FP32 TorchScript 策略；E09 已建立并验证可视化的 primitive 四足模型、关节控制、IMU、LiDAR 和 RGB-D 最小场景。下一步是 E10 TF、传感器频率、时间戳、方向和 rosbag 回放验证；导航、异常检测、PPO-Gazebo 控制接入和完整系统尚未实现。
+`E10 completed / TF-sensor-bag replay passed / locomotion M0 still failed / E11 next`：E01～E10 的 Isaac Gym 训练评测、策略导出、ROS/Gazebo 最小场景和传感器验证链已经贯通。E07 批次 `20261013` 完成 4 阶段 × 3 种子正式训练和 72 次冻结评测，共 176,947,200 训练 timestep、1440 个评测回合；DR2 是当前最佳配置，总体成功率 78.33%、压力场景成功率 74.00%、总体跌倒率 21.67%，但仍未同时达到随机地形成功率 85% 和总体跌倒率不高于 10% 的运动 M0。E08 已生成可独立加载且自带预处理的 FP32 TorchScript 策略；E09 建立了可视化的 primitive 四足模型和目标传感器；E10 已验证完整 TF、频率、时间戳、方向及 rosbag 回放。下一步是 E11 状态估计、SLAM 与定位；异常检测、PPO-Gazebo 控制接入和完整系统仍未实现。
 
 ## 固定环境
 
@@ -52,7 +52,7 @@ make report
 make test
 ```
 
-`preflight` 采集 P01 E01 证据。`train` 固定执行 E02 的 64 环境短训练；`scale` 执行 E03 容量阶梯；`baseline` 只接受 E04 的三个种子并固定执行 2048 环境、300 迭代；`ablation` 同样冻结三个种子和训练预算，并只接受 E06 声明的单变量奖励变体；`robust-debug`、`robust-scale`、`robust` 分别执行 E07 调试、容量和正式预算。`metrics` 从完整控制台日志提取最终/最佳训练回报、FPS、timestep 和训练耗时。训练输出直接写入 `LOG_ROOT`。`eval-suite` 使用 E05 的独立评测器依次运行平地、坡道、台阶、随机地形、外力推动和低摩擦场景，不执行训练更新；`ablation-report` 和 `robustness-report` 分别审计 E06/E07 的训练状态、检查点、评估协议、回合数和失败轨迹；`e08-export` 导出自带预处理和动作缩放的 FP32 TorchScript 策略，并在独立 CPU 进程复验；`e09-preflight` 在隔离临时目录编译 catkin 工作区并自动验收 ROS/Gazebo、模型、控制器、传感器、静态稳定性和实时率；`viewer` 加载 Isaac Gym 检查点并显示机器人。`system`、`fault`、`report` 仍为脚手架。
+`preflight` 采集 P01 E01 证据。`train` 固定执行 E02 的 64 环境短训练；`scale` 执行 E03 容量阶梯；`baseline` 只接受 E04 的三个种子并固定执行 2048 环境、300 迭代；`ablation` 同样冻结三个种子和训练预算，并只接受 E06 声明的单变量奖励变体；`robust-debug`、`robust-scale`、`robust` 分别执行 E07 调试、容量和正式预算。`metrics` 从完整控制台日志提取最终/最佳训练回报、FPS、timestep 和训练耗时。训练输出直接写入 `LOG_ROOT`。`eval-suite` 使用 E05 的独立评测器依次运行平地、坡道、台阶、随机地形、外力推动和低摩擦场景，不执行训练更新；`ablation-report` 和 `robustness-report` 分别审计 E06/E07 的训练状态、检查点、评估协议、回合数和失败轨迹；`e08-export` 导出自带预处理和动作缩放的 FP32 TorchScript 策略，并在独立 CPU 进程复验；`e09-preflight` 在隔离临时目录编译 catkin 工作区并自动验收 ROS/Gazebo、模型、控制器、传感器、静态稳定性和实时率；`e10-validate` 验证 TF、传感器频率/方向/时间戳，并实际录制和回放 rosbag；`viewer` 加载 Isaac Gym 检查点并显示机器人。`system`、`fault`、`report` 仍为脚手架。
 
 E02 要求种子 0、1 连续各成功一次。Viewer 默认运行 600 个仿真步；它证明图形窗口和检查点加载链路可用，不证明机器人已学会稳定行走。
 
@@ -115,7 +115,28 @@ Python 3.8.10 完成。rosdep、隔离 catkin 编译、URDF 结构检查、Gazeb
 实时率验收均正常。E09 证明最小模型与场景稳定启动；尚未验证完整 TF、各话题统计频率、
 传感器方向或 rosbag 回放，也尚未让 E08 PPO 策略控制 Gazebo 机器人。
 
-E04/E06～E09 的批量训练、评测、导出、仿真预检、温控与结果审计脚本位于 `scripts/experiments/`，并采用 `p01_e<阶段>_<动作>_<对象>` 命名。脚本不写死工作区路径或依赖个人 `.codex` 工具目录；完整参数、执行顺序、续跑规则和温控阈值见 [`scripts/README.md`](scripts/README.md)。`tmp/` 只保留调试、构建、容量测试等中间产物，不作为正式入口。
+## E10 正式结果
+
+E10 批次 `20261013` 在提交 `b2a581e` 上使用 ROS Noetic、Gazebo 11.15.1 和系统
+Python 3.8.10 完成。rosdep、隔离 catkin 编译、URDF、Gazebo 启动、TF 图、实时探针、
+LZ4 录包和独立 ROS master 回放的状态全部为 `0`。
+
+- TF 树包含 22 个 frame、21 条边，唯一根为 `base_footprint`；无环、无重复父级，
+  `/tf` 和 `/tf_static` 均只有 `robot_state_publisher` 一个实时发布者。
+- 关节状态和 IMU 均为 100 Hz，LiDAR 为 10 Hz，RGB、深度和点云均约为 15 Hz；所有
+  时间戳单调，实时高频传感器 P95 延迟不超过 0.007 s，延迟未持续增长。
+- 相机光学 Z 轴正确映射至机器人 +X；正前方标定物的 LiDAR 距离约 1.8501 m，中心深度
+  约 1.4900 m，点云、RGB/深度尺寸和 4 点参考路径检查均通过。
+- 正式 LZ4 bag 时长 14 s、共 18,940 条消息、约 112.3 MB，包含 `/clock`、完整 TF、
+  IMU、关节、LiDAR、RGB、深度、点云和参考路径。关闭 Gazebo 后真实回放再次通过全部
+  频率、时间、TF 和方向验收。
+
+正式证据位于 `runs/P01/e10_sensors/20261013/evidence/`，包括 bag、`frames.pdf`、
+`tf_echo`、实时/回放 JSON 和每一步状态；隔离运行缓存位于工作区
+`tmp/e10-formal-20261013/`。E10 证明导航前的坐标、时间和传感器链正确，但尚未建立
+E11 所需的 `map → odom → base_link`，也未完成 SLAM、定位或导航。
+
+E04/E06～E10 的批量训练、评测、导出、仿真预检、温控与结果审计脚本位于 `scripts/experiments/`，并采用 `p01_e<阶段>_<动作>_<对象>` 命名。脚本不写死工作区路径或依赖个人 `.codex` 工具目录；完整参数、执行顺序、续跑规则和温控阈值见 [`scripts/README.md`](scripts/README.md)。`tmp/` 只保留调试、构建、容量测试等中间产物，不作为正式入口。
 
 ## 目录
 
