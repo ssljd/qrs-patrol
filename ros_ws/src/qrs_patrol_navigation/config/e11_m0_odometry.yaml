@@ -1,0 +1,7 @@
+model_name: qrs_anymal
+update_rate: 50.0
+command_timeout: 0.5
+noise_seed: 110
+position_noise_stddev: 0.02
+heading_noise_stddev_deg: 1.0
+noise_correlation_seconds: 2.0

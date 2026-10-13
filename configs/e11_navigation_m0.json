@@ -1,0 +1,69 @@
+{
+  "experiment_id": "P01-E11-M0",
+  "topics": {
+    "command": "/qrs_anymal/cmd_vel_m0",
+    "ground_truth": "/qrs_anymal/ground_truth_odom",
+    "noisy_odometry": "/qrs_anymal/odom",
+    "scan": "/qrs_anymal/scan",
+    "amcl_pose": "/amcl_pose",
+    "map": "/map"
+  },
+  "frames": {
+    "map": "map",
+    "odom": "odom",
+    "base": "base_footprint"
+  },
+  "mapping_actions": [
+    {"linear_x": 0.0, "angular_z": 0.8, "duration_seconds": 7.85},
+    {"linear_x": 0.35, "angular_z": 0.0, "duration_seconds": 5.7},
+    {"linear_x": 0.0, "angular_z": 0.8, "duration_seconds": 1.96},
+    {"linear_x": 0.35, "angular_z": 0.0, "duration_seconds": 4.3},
+    {"linear_x": 0.0, "angular_z": 0.8, "duration_seconds": 1.96},
+    {"linear_x": 0.35, "angular_z": 0.0, "duration_seconds": 11.4},
+    {"linear_x": 0.0, "angular_z": 0.8, "duration_seconds": 1.96},
+    {"linear_x": 0.35, "angular_z": 0.0, "duration_seconds": 8.6},
+    {"linear_x": 0.0, "angular_z": 0.8, "duration_seconds": 1.96},
+    {"linear_x": 0.35, "angular_z": 0.0, "duration_seconds": 5.7}
+  ],
+  "routes": {
+    "straight": [
+      {"linear_x": 0.35, "angular_z": 0.0, "duration_seconds": 2.9}
+    ],
+    "rectangle": [
+      {"linear_x": 0.35, "angular_z": 0.0, "duration_seconds": 2.9},
+      {"linear_x": 0.0, "angular_z": 0.8, "duration_seconds": 1.96},
+      {"linear_x": 0.35, "angular_z": 0.0, "duration_seconds": 2.3},
+      {"linear_x": 0.0, "angular_z": 0.8, "duration_seconds": 1.96},
+      {"linear_x": 0.35, "angular_z": 0.0, "duration_seconds": 2.9},
+      {"linear_x": 0.0, "angular_z": 0.8, "duration_seconds": 1.96},
+      {"linear_x": 0.35, "angular_z": 0.0, "duration_seconds": 2.3},
+      {"linear_x": 0.0, "angular_z": 0.8, "duration_seconds": 1.96}
+    ],
+    "out_and_back": [
+      {"linear_x": 0.35, "angular_z": 0.0, "duration_seconds": 2.9},
+      {"linear_x": 0.0, "angular_z": 0.8, "duration_seconds": 3.93},
+      {"linear_x": 0.35, "angular_z": 0.0, "duration_seconds": 2.9},
+      {"linear_x": 0.0, "angular_z": 0.8, "duration_seconds": 3.93}
+    ],
+    "closed_loop": [
+      {"linear_x": 0.30, "angular_z": 0.60, "duration_seconds": 10.47}
+    ]
+  },
+  "relocalization_offsets": [
+    {"x_m": 0.40, "y_m": 0.00, "yaw_deg": 15.0},
+    {"x_m": -0.35, "y_m": 0.20, "yaw_deg": -15.0},
+    {"x_m": 0.20, "y_m": -0.35, "yaw_deg": 12.0},
+    {"x_m": -0.30, "y_m": -0.25, "yaw_deg": -12.0},
+    {"x_m": 0.30, "y_m": 0.25, "yaw_deg": 10.0}
+  ],
+  "thresholds": {
+    "maximum_mean_position_error_m": 0.25,
+    "maximum_mean_heading_error_deg": 10.0,
+    "minimum_relocalization_success_rate": 0.80,
+    "relocalization_position_tolerance_m": 0.25,
+    "relocalization_heading_tolerance_deg": 10.0,
+    "minimum_route_samples": 10,
+    "minimum_known_map_cells": 10000,
+    "minimum_occupied_map_cells": 500
+  }
+}

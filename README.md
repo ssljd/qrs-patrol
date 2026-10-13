@@ -45,6 +45,7 @@ make robustness-report BATCH_ID=20261013 RUNS_ROOT=runs/P01/e07_robustness BASEL
 make e08-export BATCH_ID=20261013 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
 make e09-preflight BATCH_ID=20261013
 make e10-validate BATCH_ID=20261013
+make e11-validate BATCH_ID=20261013
 make viewer LOG_ROOT=<RUN_DIR>/evidence/training LOAD_RUN=<TRAINING_SUBDIR> CHECKPOINT=5
 make system
 make fault

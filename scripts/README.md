@@ -17,6 +17,7 @@
 | `experiments/p01_e08_export_and_verify_policy.sh` | E08 新增 | 导出代表性 DR2 策略、保存接口和固定样本，并在无训练栈进程中复验数值与 batch-1 延迟 | 是，仅观测采集使用 Isaac Gym GPU |
 | `experiments/p01_e09_validate_ros_gazebo.sh` | E09 新增 | 隔离编译 catkin 工作区，启动最小四足场景并验收 ROS 时间、控制器、传感器、稳定性和实时率 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
 | `experiments/p01_e10_validate_tf_sensors.sh` | E10 新增 | 验收 TF 单根无环、传感器频率/方向/时间戳，LZ4 录包后在独立 ROS master 中真实回放复验 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/p01_e11_validate_navigation.sh` | E11 新增 | 使用明确标注的带噪仿真里程计完成 GMapping、地图保存、AMCL、四类轨迹和重定位 M0 验收 | 否，顺序启动两次 Gazebo server；`--debug` 只写 `tmp/` |
 
 `_p01_experiment_common.sh` 是批量 Shell 入口共享的内部函数库，不应单独执行。
 它替代了原脚本对个人 `.codex` 目录中监控工具的依赖。
@@ -150,6 +151,45 @@ roslaunch qrs_patrol_bringup e10_replay_visualization.launch
 rosbag play runs/P01/e10_sensors/20261013/evidence/bags/sensor_check.bag
 ```
 
+## E11 使用顺序
+
+E11 首先完成 M0 导航验证。专用房间包含非对称墙体、立柱和货架；M0 适配器通过
+`/gazebo/set_model_state` 执行平面运动，并使用固定种子、有界相关噪声生成
+`odom → base_footprint`。仿真真值只发布到独立评测话题，禁止接入 GMapping、AMCL 或后续
+规划器。正式入口先运行约 51 秒探索轨迹并保存地图，再重启 Gazebo 加载该地图，执行直线、
+矩形、原路返回、闭环和 5 次受控初始偏差重定位。
+
+```bash
+scripts/experiments/p01_e11_validate_navigation.sh --dry-run
+scripts/experiments/p01_e11_validate_navigation.sh --debug
+make e11-validate BATCH_ID=20261013
+```
+
+手动可视化建图时，从仓库根目录加载正式 catkin 环境，并继续将 ROS/Gazebo 日志放到
+顶层 `tmp/`：
+
+```bash
+source /opt/ros/noetic/setup.bash
+source ../../tmp/e11-formal-20261013/catkin-devel/setup.bash
+export ROS_HOME="$PWD/../../tmp/e11-manual/ros-home"
+export ROS_LOG_DIR="$PWD/../../tmp/e11-manual/ros-log"
+export GAZEBO_LOG_PATH="$PWD/../../tmp/e11-manual/gazebo-log"
+mkdir -p "$ROS_HOME" "$ROS_LOG_DIR" "$GAZEBO_LOG_PATH"
+roslaunch qrs_patrol_navigation e11_mapping.launch gui:=true rviz:=true
+```
+
+保存地图后可切换定位模式：
+
+```bash
+rosrun map_server map_saver -f ../../tmp/e11-manual/map
+roslaunch qrs_patrol_navigation e11_localization.launch \
+  map_file:="$PWD/../../tmp/e11-manual/map.yaml" gui:=true rviz:=true
+```
+
+这条 M0 链只证明 SLAM、地图和定位流程。由于平面适配器绕过了腿部动力学，不能据此宣称
+完成 M1 腿式状态估计或 E15 PPO-Gazebo 控制。M1 仍需使用 IMU、关节/接触或腿式里程计
+及扫描匹配替代仿真真值来源。
+
 ## 路径和温控
 
 - 项目路径由脚本自身位置推导，不再写死用户主目录。
@@ -157,6 +197,7 @@ rosbag play runs/P01/e10_sensors/20261013/evidence/bags/sensor_check.bag
 - `WORKSPACE_TMP` 默认指向工作区顶层的 `tmp/`，Torch 扩展、Matplotlib 和 Python 缓存均写入其中。
 - E09 的 catkin build/devel、ROS/Gazebo 日志和生成 URDF 也全部写入 `WORKSPACE_TMP`，不在仓库 `ros_ws/` 生成 build/devel。
 - E10 的 catkin build/devel、ROS/Gazebo 日志和 Python 缓存也写入 `WORKSPACE_TMP`；正式 bag、TF 图和验收 JSON 属于阶段证据，写入 `runs/P01/e10_sensors/`。
+- E11 的隔离 catkin、ROS/Gazebo 日志和调试地图写入 `WORKSPACE_TMP`；正式地图、TF 图、轨迹误差和重定位结果写入 `runs/P01/e11_navigation/`。
 - `RUNS_ROOT` 默认按阶段使用 `runs/P01/e06_ablations` 或 `runs/P01/e07_robustness`；实验日志、检查点和证据仍放在这里，不提交大型产物。
 - 默认在 65°C 以下启动任务，82°C 暂停、70°C 恢复。可以通过
   `GPU_COOLDOWN_C`、`GPU_PAUSE_C`、`GPU_RESUME_C` 调整，但正式实验不得静默改变。
