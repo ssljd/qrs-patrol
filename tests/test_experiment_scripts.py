@@ -28,6 +28,7 @@ class ExperimentScriptTest(unittest.TestCase):
             "p01_e11_validate_navigation.sh",
             "p01_e12_validate_patrol_mission.sh",
             "p01_e13_validate_obstacle_avoidance.sh",
+            "p01_e14_validate_anomaly_detection.sh",
         )
         for name in names:
             with self.subTest(name=name):
@@ -47,6 +48,7 @@ class ExperimentScriptTest(unittest.TestCase):
             "p01_e11_validate_navigation.sh",
             "p01_e12_validate_patrol_mission.sh",
             "p01_e13_validate_obstacle_avoidance.sh",
+            "p01_e14_validate_anomaly_detection.sh",
         ):
             with self.subTest(name=name):
                 result = subprocess.run(

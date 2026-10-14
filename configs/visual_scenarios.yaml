@@ -1,0 +1,91 @@
+schema_version: 1
+scenarios:
+  model:
+    title: ANYmal C 模型
+    description: 在 Gazebo 平地中显示模型、关节和控制器。
+    package: qrs_patrol_bringup
+    launch: e09_minimal_world.launch
+    arguments:
+      gui: true
+      paused: false
+      verbose: false
+    required_paths: []
+
+  sensors:
+    title: 传感器场景
+    description: 显示 LiDAR、RGB-D、点云和方向标定物。
+    package: qrs_patrol_bringup
+    launch: e10_sensor_validation.launch
+    arguments:
+      gui: true
+      rviz: true
+      paused: false
+    required_paths: []
+
+  mapping:
+    title: SLAM 建图
+    description: 在仓库房间中显示 GMapping、LiDAR 和实时地图。
+    package: qrs_patrol_navigation
+    launch: e11_mapping.launch
+    arguments:
+      gui: true
+      rviz: true
+    required_paths: []
+
+  localization:
+    title: AMCL 定位
+    description: 使用最近一次正式 E11 地图显示定位和 TF。
+    package: qrs_patrol_navigation
+    launch: e11_localization.launch
+    arguments:
+      map_file: ${LATEST_E11_MAP}
+      gui: true
+      rviz: true
+    required_paths:
+      - ${LATEST_E11_MAP}
+
+  patrol:
+    title: 固定路线巡检
+    description: 自动运行四检查点巡检并显示目标、轨迹和任务状态。
+    package: qrs_patrol_navigation
+    launch: e12_patrol.launch
+    arguments:
+      map_file: ${LATEST_E11_MAP}
+      route: ${PROJECT_ROOT}/configs/e12_warehouse_route.yaml
+      progress_file: ${SESSION_DIR}/patrol-progress.json
+      event_log: ${SESSION_DIR}/patrol-events.jsonl
+      summary_file: ${SESSION_DIR}/patrol-summary.json
+      start_mode: start
+      gui: true
+      rviz: true
+    required_paths:
+      - ${LATEST_E11_MAP}
+      - ${PROJECT_ROOT}/configs/e12_warehouse_route.yaml
+
+  obstacle:
+    title: 动态避障
+    description: 自动运行无障碍、静态、窄道、横穿和完全封堵场景。
+    package: qrs_patrol_navigation
+    launch: e13_obstacle_avoidance.launch
+    arguments:
+      map_file: ${LATEST_E11_MAP}
+      protocol: ${PROJECT_ROOT}/configs/e13_obstacle_scenarios.yaml
+      results_file: ${SESSION_DIR}/obstacle-results.json
+      gui: true
+      rviz: true
+    required_paths:
+      - ${LATEST_E11_MAP}
+      - ${PROJECT_ROOT}/configs/e13_obstacle_scenarios.yaml
+
+  anomaly:
+    title: 仿真异常检测
+    description: 循环显示五类视觉状态并发布多帧确认异常事件。
+    package: qrs_patrol_perception
+    launch: anomaly_demo.launch
+    arguments:
+      protocol: ${PROJECT_ROOT}/configs/anomaly_detection.yaml
+      evidence_dir: ${SESSION_DIR}/anomaly-events
+      gui: true
+      rviz: true
+    required_paths:
+      - ${PROJECT_ROOT}/configs/anomaly_detection.yaml

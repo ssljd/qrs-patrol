@@ -1,0 +1,25 @@
+<launch>
+  <arg name="protocol"/>
+  <arg name="evidence_dir"/>
+  <arg name="gui" default="true"/>
+  <arg name="rviz" default="true"/>
+
+  <include file="$(find qrs_patrol_bringup)/launch/e09_minimal_world.launch">
+    <arg name="gui" value="$(arg gui)"/>
+  </include>
+
+  <node name="anomaly_scene_player" pkg="qrs_patrol_perception"
+        type="anomaly_scene_player.py" output="screen">
+    <param name="protocol" value="$(arg protocol)"/>
+    <param name="mode" value="demo"/>
+  </node>
+
+  <node name="anomaly_detector" pkg="qrs_patrol_perception"
+        type="anomaly_detector_node.py" output="screen">
+    <param name="protocol" value="$(arg protocol)"/>
+    <param name="evidence_dir" value="$(arg evidence_dir)"/>
+  </node>
+
+  <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz"
+        args="-d $(find qrs_patrol_bringup)/rviz/e10_sensors.rviz" output="screen"/>
+</launch>

@@ -1,0 +1,16 @@
+<launch>
+  <arg name="protocol"/>
+  <arg name="output_dir"/>
+  <arg name="gui" default="false"/>
+
+  <include file="$(find qrs_patrol_bringup)/launch/e09_minimal_world.launch">
+    <arg name="gui" value="$(arg gui)"/>
+  </include>
+
+  <node name="anomaly_scene_player" pkg="qrs_patrol_perception"
+        type="anomaly_scene_player.py" output="screen">
+    <param name="protocol" value="$(arg protocol)"/>
+    <param name="output_dir" value="$(arg output_dir)"/>
+    <param name="mode" value="capture"/>
+  </node>
+</launch>
