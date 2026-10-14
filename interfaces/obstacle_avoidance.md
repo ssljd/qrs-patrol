@@ -25,7 +25,7 @@ linear and 0.8 rad/s angular speed, with acceleration limits of 0.7 m/s² and
 `configs/e13_obstacle_scenarios.yaml` defines five scenarios, each repeated
 twice: unobstructed baseline, one static obstacle, a narrow passage, a slow
 crossing obstacle, and complete blockage. Every episode records collision,
-minimum signed footprint clearance, stop count, local replanning latency,
+minimum signed safety-envelope clearance, stop count, local replanning latency,
 path length, detour time, final command speed, goal distance and outcome.
 
 Acceptance requires at least 90% completion among traversable episodes, no
@@ -34,9 +34,11 @@ command speed no greater than 0.02 m/s for complete blockage. Normal,
 failure, and recovery records must all be present.
 
 Collision evaluation rotates the same polygon used by `costmap_2d` into the
-Gazebo ground-truth pose and tests it against each injected obstacle. Ground
-truth is used only by this evaluator; it is not connected to AMCL or either
-planner.
+Gazebo ground-truth pose and tests it against each injected obstacle. The
+reported clearance additionally subtracts the frozen 0.02 m evaluation
+margin; a negative value inside that margin is not a physical collision.
+Ground truth is used only by this evaluator; it is not connected to AMCL or
+either planner.
 
 ## Capability boundary
 
