@@ -19,6 +19,7 @@
 | `experiments/p01_e10_validate_tf_sensors.sh` | E10 新增 | 验收 TF 单根无环、传感器频率/方向/时间戳，LZ4 录包后在独立 ROS master 中真实回放复验 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
 | `experiments/p01_e11_validate_navigation.sh` | E11 新增 | 使用明确标注的带噪仿真里程计完成 GMapping、地图保存、AMCL、四类轨迹和重定位 M0 验收 | 否，顺序启动两次 Gazebo server；`--debug` 只写 `tmp/` |
 | `experiments/p01_e12_validate_patrol_mission.sh` | E12 新增 | 执行四检查点固定路线，验收暂停/继续，并重启 ROS 后从持久化检查点恢复 | 否，顺序启动两次 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/p01_e13_validate_obstacle_avoidance.sh` | E13 新增 | 使用 move_base/DWA 重复执行五类障碍场景，验收完成率、碰撞、重规划延迟与封堵停车 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
 
 `_p01_experiment_common.sh` 是批量 Shell 入口共享的内部函数库，不应单独执行。
 它替代了原脚本对个人 `.codex` 目录中监控工具的依赖。
@@ -228,6 +229,35 @@ roslaunch qrs_patrol_navigation e12_patrol.launch \
 E12 仍使用 E11 M0 运动适配器，证明的是任务编排、持久化与恢复，不是腿式动力学控制。
 状态和服务契约见 `interfaces/mission.md`。
 
+## E13 使用顺序
+
+E13 在 E11 的 AMCL 与带噪 M0 里程计上增加 `move_base`、GlobalPlanner、DWA 以及 LiDAR
+障碍/膨胀/清除层。冻结协议包含无障碍基线、单个静态障碍、窄通道、慢速横穿障碍和完全
+封堵五种场景，每种重复两次。自动验收要求可通行场景完成率不低于 90%、碰撞回合占比
+不高于 8%、局部重规划延迟不超过 1 秒，并要求完全封堵时安全停车。
+
+```bash
+scripts/experiments/p01_e13_validate_obstacle_avoidance.sh --dry-run
+scripts/experiments/p01_e13_validate_obstacle_avoidance.sh --debug
+make e13-validate BATCH_ID=20261014 E11_BATCH_ID=20261013
+```
+
+手动可视化时继续把 ROS/Gazebo 日志和结果放到工作区顶层 `tmp/`：
+
+```bash
+source /opt/ros/noetic/setup.bash
+source ../../tmp/e13-formal-20261014/catkin-devel/setup.bash
+export PYTHONPATH="$PWD/src:${PYTHONPATH:-}"
+mkdir -p "$PWD/../../tmp/e13-manual"
+roslaunch qrs_patrol_navigation e13_obstacle_avoidance.launch \
+  map_file:="$PWD/runs/P01/e11_navigation/20261013/evidence/maps/e11_m0.yaml" \
+  protocol:="$PWD/configs/e13_obstacle_scenarios.yaml" \
+  results_file:="$PWD/../../tmp/e13-manual/results.json" gui:=true rviz:=true
+```
+
+RViz 会显示地图、ANYmal C、LiDAR、AMCL 位姿、局部代价地图、全局路径和 DWA 局部路径。
+E13 的真值只用于独立碰撞/路径评估，不进入规划器；该阶段仍不证明腿式动力学或 PPO 控制。
+
 ## 路径和温控
 
 - 项目路径由脚本自身位置推导，不再写死用户主目录。
@@ -237,6 +267,7 @@ E12 仍使用 E11 M0 运动适配器，证明的是任务编排、持久化与�
 - E10 的 catkin build/devel、ROS/Gazebo 日志和 Python 缓存也写入 `WORKSPACE_TMP`；正式 bag、TF 图和验收 JSON 属于阶段证据，写入 `runs/P01/e10_sensors/`。
 - E11 的隔离 catkin、ROS/Gazebo 日志和调试地图写入 `WORKSPACE_TMP`；正式地图、TF 图、轨迹误差和重定位结果写入 `runs/P01/e11_navigation/`。
 - E12 的隔离 catkin、ROS/Gazebo 日志和模型展开文件写入 `WORKSPACE_TMP`；正式路线、任务状态、事件、逐点记录和审计写入 `runs/P01/e12_patrol/`。
+- E13 的隔离 catkin、ROS/Gazebo 日志和 Python 缓存写入 `WORKSPACE_TMP`；正式规划器配置、逐回合避障指标和审计写入 `runs/P01/e13_obstacle_avoidance/`。
 - `RUNS_ROOT` 默认按阶段使用 `runs/P01/e06_ablations` 或 `runs/P01/e07_robustness`；实验日志、检查点和证据仍放在这里，不提交大型产物。
 - 默认在 65°C 以下启动任务，82°C 暂停、70°C 恢复。可以通过
   `GPU_COOLDOWN_C`、`GPU_PAUSE_C`、`GPU_RESUME_C` 调整，但正式实验不得静默改变。

@@ -7,6 +7,7 @@ catkin_package()
 catkin_install_python(PROGRAMS
   scripts/e11_m0_motion_adapter.py
   scripts/e12_patrol_node.py
+  scripts/e13_obstacle_probe.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

@@ -4,7 +4,7 @@ P01 四足巡检独立仓库，覆盖 Isaac Gym 运动训练、Gazebo/ROS1 巡�
 
 ## 当前状态
 
-`E12 M0 completed / patrol recovery passed / locomotion M0 still failed / E13 next`：E01～E12 M0 的 Isaac Gym 训练评测、策略导出、ROS/Gazebo、传感器、导航和固定路线任务链已经贯通。E07 批次 `20261013` 完成 4 阶段 × 3 种子正式训练和 72 次冻结评测，共 176,947,200 训练 timestep、1440 个评测回合；DR2 是当前最佳配置，总体成功率 78.33%、压力场景成功率 74.00%、总体跌倒率 21.67%，但仍未同时达到随机地形成功率 85% 和总体跌倒率不高于 10% 的运动 M0。E08 已生成可独立加载且自带预处理的 FP32 TorchScript 策略；E09～E10 已验证 Gazebo、传感器、TF、时间和 rosbag；E11 M0 已完成 GMapping 与 AMCL；E12 M0 已完成四检查点巡检、暂停/继续及重启恢复。Gazebo 默认模型现为固定上游提交的开源 ANYmal C，primitive 模型保留为回退。下一步是 E13 局部避障与重规划；E11 M1 腿式状态估计、异常检测、PPO-Gazebo 控制接入和完整系统仍未实现。
+`E13 implementation ready / formal run pending / locomotion M0 still failed`：E01～E12 M0 的 Isaac Gym 训练评测、策略导出、ROS/Gazebo、传感器、导航和固定路线任务链已经贯通，E13 的 move_base、GlobalPlanner、DWA、动态障碍注入和独立审计器已经实现并完成调试场景验证，尚待干净提交上的正式批次。E07 批次 `20261013` 完成 4 阶段 × 3 种子正式训练和 72 次冻结评测，共 176,947,200 训练 timestep、1440 个评测回合；DR2 是当前最佳配置，总体成功率 78.33%、压力场景成功率 74.00%、总体跌倒率 21.67%，但仍未同时达到随机地形成功率 85% 和总体跌倒率不高于 10% 的运动 M0。E08 已生成可独立加载且自带预处理的 FP32 TorchScript 策略；E11 M0 已完成 GMapping 与 AMCL；E12 M0 已完成四检查点巡检、暂停/继续及重启恢复。Gazebo 默认模型现为固定上游提交的开源 ANYmal C，primitive 模型保留为回退。E11 M1 腿式状态估计、异常检测、PPO-Gazebo 控制接入和完整系统仍未实现。
 
 ## 固定环境
 
@@ -47,6 +47,7 @@ make e09-preflight BATCH_ID=20261013
 make e10-validate BATCH_ID=20261013
 make e11-validate BATCH_ID=20261013
 make e12-validate BATCH_ID=20261013 E11_BATCH_ID=20261013
+make e13-validate BATCH_ID=20261014 E11_BATCH_ID=20261013
 make viewer LOG_ROOT=<RUN_DIR>/evidence/training LOAD_RUN=<TRAINING_SUBDIR> CHECKPOINT=5
 make system
 make fault

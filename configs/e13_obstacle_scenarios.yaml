@@ -1,0 +1,68 @@
+experiment_id: P01-E13-M0
+frame_id: map
+repetitions: 2
+robot:
+  footprint:
+    - [-0.42, -0.25]
+    - [-0.42, 0.25]
+    - [0.42, 0.25]
+    - [0.42, -0.25]
+  safety_margin_m: 0.02
+thresholds:
+  route_completion_rate_min: 0.90
+  collision_episode_ratio_max: 0.08
+  replanning_latency_seconds_max: 1.00
+  safe_stop_speed_mps_max: 0.02
+scenarios:
+  - id: no_obstacle_baseline
+    record_class: normal
+    expected_outcome: succeeded
+    goal: [2.50, 0.00, 0.00]
+    timeout_seconds: 20.0
+    requires_replanning: false
+    obstacles: []
+  - id: single_static_obstacle
+    record_class: recovery
+    expected_outcome: succeeded
+    goal: [2.50, 0.00, 0.00]
+    timeout_seconds: 30.0
+    requires_replanning: true
+    obstacles:
+      - id: static_box
+        pose: [1.25, 0.00]
+        size: [0.34, 0.36, 0.90]
+  - id: narrow_passage
+    record_class: recovery
+    expected_outcome: succeeded
+    goal: [2.50, 0.00, 0.00]
+    timeout_seconds: 30.0
+    requires_replanning: false
+    obstacles:
+      - id: narrow_left
+        pose: [1.25, 0.78]
+        size: [0.45, 0.50, 0.90]
+      - id: narrow_right
+        pose: [1.25, -0.78]
+        size: [0.45, 0.50, 0.90]
+  - id: slow_crossing_obstacle
+    record_class: recovery
+    expected_outcome: succeeded
+    goal: [2.50, 0.00, 0.00]
+    timeout_seconds: 35.0
+    requires_replanning: true
+    obstacles:
+      - id: crossing_box
+        pose: [1.50, -0.65]
+        size: [0.32, 0.32, 0.90]
+        velocity: [0.00, 0.25]
+        motion_delay_seconds: 0.50
+  - id: complete_blockage
+    record_class: failure
+    expected_outcome: safe_stop
+    goal: [2.50, 0.00, 0.00]
+    timeout_seconds: 12.0
+    requires_replanning: false
+    obstacles:
+      - id: blocking_wall
+        pose: [1.25, 0.00]
+        size: [0.35, 7.30, 0.90]

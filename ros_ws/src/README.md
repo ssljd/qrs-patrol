@@ -11,7 +11,9 @@ E09 establishes three ROS Noetic packages:
 E11 adds `qrs_patrol_navigation` with a GMapping/AMCL M0 baseline, a mapping
 room and an explicitly bounded noisy simulator-odometry adapter. E12 extends
 the same package with a fixed-route patrol state machine, persistent progress,
-pause/resume services and restart recovery. E10 adds a landmark world, a reference path, staged RViz displays, complete TF
+pause/resume services and restart recovery. E13 adds move_base, a DWA local
+planner, LiDAR obstacle/inflation layers, frozen obstacle scenarios and an
+RViz planner view. E10 adds a landmark world, a reference path, staged RViz displays, complete TF
 and timestamp checks, and live-to-rosbag-to-replay validation. It does not add
 the `map -> odom -> base_link` localization chain; that remains E11 work.
 
@@ -22,6 +24,7 @@ make e09-preflight BATCH_ID=20261013
 make e10-validate BATCH_ID=20261013
 make e11-validate BATCH_ID=20261013
 make e12-validate BATCH_ID=20261013 E11_BATCH_ID=20261013
+make e13-validate BATCH_ID=20261014 E11_BATCH_ID=20261013
 ```
 
 After a successful run, display the robot and live sensors with:
@@ -45,6 +48,11 @@ For E12, launch `e12_patrol.launch` with explicit map, route, progress, event
 log and summary paths. Select `start_mode:=start` for a new task or
 `start_mode:=resume` for a route-hash-checked checkpoint recovery; see
 `interfaces/mission.md`.
+
+For E13, launch `e13_obstacle_avoidance.launch` with explicit map, protocol
+and results paths. It starts AMCL, move_base/DWA, the scenario probe and,
+optionally, `e13_obstacle_avoidance.rviz`; see
+`interfaces/obstacle_avoidance.md`.
 
 The relative `tmp` path above assumes the command runs from `ros_ws/src`; from
 the repository root use `../../tmp/e09-formal-20261013/catkin-devel/setup.bash`.
