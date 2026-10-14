@@ -154,7 +154,6 @@ if ((finished != 1)); then
 fi
 rosnode list >"$evidence/rosnode-list.txt"
 rostopic list >"$evidence/rostopic-list.txt"
-timeout 5s rostopic echo -n 1 /p01/anomaly_scene >"$evidence/final-scene-state.txt" 2>/dev/null || true
 "$ros_python" -c 'import json,sys; p=json.load(open(sys.argv[1])); assert p["status"] == "complete" and p["samples"] == 105; print("FINISHED")' \
   "$dataset/COMPLETE.json" >"$evidence/final-state.txt"
 
