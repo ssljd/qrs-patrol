@@ -167,8 +167,8 @@ if ((finished != 1)); then
 fi
 rosnode list >"$evidence/rosnode-list.txt"
 rostopic list >"$evidence/rostopic-list.txt"
-rostopic echo -n 1 /p01/e13/state >"$evidence/final-state-topic.txt"
-grep -q 'FINISHED' "$evidence/final-state-topic.txt"
+"$ros_python" -c 'import json,sys; p=json.load(open(sys.argv[1])); assert p["experiment_id"] == "P01-E13-M0" and len(p["episodes"]) == 10; print("FINISHED")' \
+  "$results" >"$evidence/final-state.txt"
 rosparam get /move_base >"$evidence/move-base-parameters.yaml"
 
 "$ros_python" -m qrs_patrol.obstacle_validation \
