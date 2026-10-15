@@ -13,7 +13,7 @@ from gazebo_msgs.msg import LinkStates, ModelStates
 from geometry_msgs.msg import Twist
 import rospy
 from sensor_msgs.msg import JointState
-from std_msgs.msg import String
+from std_msgs.msg import Float64MultiArray, String
 
 from qrs_patrol.locomotion_integration import ordered_joint_state
 from qrs_patrol.terrain_validation import TERRAIN_SCENARIOS, load_terrain_protocol
@@ -56,10 +56,18 @@ class TerrainProbe:
         self.safety_reasons = set()
         self.latencies = []
         self.samples = []
+        self.record_observations = False
+        self.estimated_velocities = []
         self.publisher = rospy.Publisher("/p01/cmd_vel_nav", Twist, queue_size=1)
         rospy.Subscriber("/gazebo/model_states", ModelStates, self.model_callback, queue_size=1)
         rospy.Subscriber("/gazebo/link_states", LinkStates, self.link_callback, queue_size=1)
         rospy.Subscriber("/p01/locomotion/status", String, self.status_callback, queue_size=10)
+        rospy.Subscriber(
+            "/p01/locomotion/raw_observation",
+            Float64MultiArray,
+            self.observation_callback,
+            queue_size=10,
+        )
         rospy.Subscriber("/qrs_anymal/joint_states", JointState, self.joint_callback, queue_size=10)
 
     def model_callback(self, message):
@@ -96,6 +104,13 @@ class TerrainProbe:
             return
         with self.lock:
             self.foot_heights = heights
+
+    def observation_callback(self, message):
+        if len(message.data) < 3:
+            return
+        with self.lock:
+            if self.record_observations:
+                self.estimated_velocities.append(tuple(float(value) for value in message.data[:3]))
 
     def joint_callback(self, message):
         try:
@@ -194,6 +209,8 @@ class TerrainProbe:
         command = tuple(float(value) for value in specification["command"])
         duration = float(specification["duration_seconds"])
         started = rospy.get_time()
+        with self.lock:
+            self.record_observations = True
         deadline = time.monotonic() + max(45.0, duration * 5.0)
         while not rospy.is_shutdown() and rospy.get_time() - started < duration:
             if time.monotonic() > deadline:
@@ -202,6 +219,8 @@ class TerrainProbe:
             self.snapshot()
             time.sleep(0.05)
         final = self.snapshot()
+        with self.lock:
+            self.record_observations = False
         self.publish((0.0, 0.0, 0.0))
 
         dx = final["position"][0] - initial["position"][0]
@@ -210,8 +229,20 @@ class TerrainProbe:
         local_dx = math.cos(heading) * dx + math.sin(heading) * dy
         local_dy = -math.sin(heading) * dx + math.cos(heading) * dy
         terrain_elevation_gain = self.terrain_elevation_gain(initial, local_dx)
+        elapsed = max(1.0e-9, final["simulation_time"] - initial["simulation_time"])
         with self.lock:
             status = dict(self.status or {})
+            estimated_velocities = tuple(self.estimated_velocities)
+        if estimated_velocities:
+            mean_estimated_velocity = [
+                sum(values[index] for values in estimated_velocities)
+                / len(estimated_velocities)
+                for index in range(3)
+            ]
+            velocity_error_x = mean_estimated_velocity[0] - local_dx / elapsed
+        else:
+            mean_estimated_velocity = None
+            velocity_error_x = None
         return {
             "schema_version": 1,
             "experiment_id": self.protocol["experiment_id"],
@@ -223,6 +254,9 @@ class TerrainProbe:
             "final_pose": final,
             "local_displacement_x_m": local_dx,
             "local_displacement_y_m": local_dy,
+            "ground_truth_mean_velocity_x_mps": local_dx / elapsed,
+            "estimated_mean_velocity_xyz_mps": mean_estimated_velocity,
+            "velocity_estimation_error_x_mps": velocity_error_x,
             "yaw_change_rad": wrapped_angle(final["yaw"] - initial["yaw"]),
             "height_gain_m": final["position"][2] - initial["position"][2],
             "maximum_height_gain_m": max(

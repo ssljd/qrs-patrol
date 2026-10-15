@@ -118,6 +118,8 @@ policy input.
 - stale state, unavailable IMU TF, and invalid output latch a safe stop;
 - joint target, target slew, torque, joint velocity, tilt, and estimated base
   height are bounded;
+- disabled and safe-stop states request the default stance in every fresh-state
+  controller mode; stale effort-state input produces zero torque;
 - `/p01/locomotion/enable`, `/p01/locomotion/reset`, and `/p01/safe_stop`
   provide explicit lifecycle control;
 - `/p01/locomotion/status` reports state, reason, input ages, controller mode,

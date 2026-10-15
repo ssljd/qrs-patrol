@@ -463,7 +463,7 @@ class LocomotionPolicyNode:
         if self.lower_level_controller == "position":
             efforts = (0.0,) * 12
             commands = self.joint_targets if state_fresh else positions
-        elif not state_fresh or not self.enabled or self.safe_stop_active:
+        elif not state_fresh:
             efforts = (0.0,) * 12
             commands = efforts
         elif self.lower_level_controller == "pd":
