@@ -53,6 +53,7 @@ class TerrainProbe:
         self.joint_state_received = False
         self.maximum_joint_velocity = 0.0
         self.maximum_joint_velocities = {name: 0.0 for name in JOINT_NAMES}
+        self.minimum_estimated_base_height = float("inf")
         self.safe_stop_seen = False
         self.safety_reasons = set()
         self.latencies = []
@@ -95,6 +96,11 @@ class TerrainProbe:
             reason = str(status.get("safety_reason", ""))
             if reason:
                 self.safety_reasons.add(reason)
+            estimated_height = status.get("estimated_base_height_m")
+            if estimated_height is not None:
+                self.minimum_estimated_base_height = min(
+                    self.minimum_estimated_base_height, float(estimated_height)
+                )
             if int(status.get("inference_count", 0)) >= 20:
                 self.latencies.append(float(status.get("policy_latency_p95_ms", 0.0)))
 
@@ -276,6 +282,11 @@ class TerrainProbe:
             "maximum_tilt_rad": max(sample["tilt"] for sample in self.samples),
             "minimum_contact_feet": min(sample["contact_feet"] for sample in self.samples),
             "maximum_joint_velocity_radps": self.maximum_joint_velocity,
+            "minimum_estimated_base_height_m": (
+                self.minimum_estimated_base_height
+                if math.isfinite(self.minimum_estimated_base_height)
+                else None
+            ),
             "maximum_joint_velocity_by_name_radps": dict(
                 maximum_joint_velocities
             ),

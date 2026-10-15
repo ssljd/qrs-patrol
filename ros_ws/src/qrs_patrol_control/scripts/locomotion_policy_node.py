@@ -160,6 +160,7 @@ class LocomotionPolicyNode:
         self.torque_clip_count = 0
         self.invalid_input_count = 0
         self.contact_count = 0
+        self.estimated_base_height = None
         self.command_reason = "command_timeout"
         self.policy_mode = "stand"
         self.last_error = ""
@@ -374,10 +375,12 @@ class LocomotionPolicyNode:
         ]
         if contacted_heights:
             estimated_height = sum(contacted_heights) / len(contacted_heights)
+            self.estimated_base_height = estimated_height
             self.update_safety_condition(
                 "base_height_limit", estimated_height < self.minimum_base_height
             )
         else:
+            self.estimated_base_height = None
             self.update_safety_condition("base_height_limit", False)
         try:
             observation = raw_observation(
@@ -597,6 +600,7 @@ class LocomotionPolicyNode:
                 "joint_state_age_seconds": (now - self.joint_stamp).to_sec() if self.joint_state is not None else None,
                 "imu_age_seconds": (now - self.imu_stamp).to_sec() if self.imu is not None else None,
                 "contact_feet": self.contact_count,
+                "estimated_base_height_m": self.estimated_base_height,
                 "command_reason": self.command_reason,
                 "policy_mode": self.policy_mode,
                 "target_clip_count": self.target_clip_count,

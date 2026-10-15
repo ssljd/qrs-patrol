@@ -57,6 +57,7 @@ class Probe:
         self.positions = None
         self.targets = None
         self.maximum_joint_velocity = 0.0
+        self.minimum_estimated_base_height = float("inf")
         self.samples = []
         self.target_errors = []
         self.frequencies = []
@@ -100,6 +101,11 @@ class Probe:
             reason = str(status.get("safety_reason", ""))
             if reason:
                 self.safety_reasons.add(reason)
+            estimated_height = status.get("estimated_base_height_m")
+            if estimated_height is not None:
+                self.minimum_estimated_base_height = min(
+                    self.minimum_estimated_base_height, float(estimated_height)
+                )
             if int(status.get("inference_count", 0)) >= 20:
                 frequency = float(status.get("policy_frequency_hz", 0.0))
                 if frequency > 0.0:
@@ -239,6 +245,11 @@ class Probe:
                 sum(self.target_errors) / len(self.target_errors) if self.target_errors else float("inf")
             ),
             "maximum_joint_velocity_radps": self.maximum_joint_velocity,
+            "minimum_estimated_base_height_m": (
+                self.minimum_estimated_base_height
+                if math.isfinite(self.minimum_estimated_base_height)
+                else None
+            ),
             "joint_targets_within_limits": targets_within_limits,
             "safe_stop_seen": self.safe_stop_seen,
             "safety_reason": ",".join(sorted(self.safety_reasons)),
