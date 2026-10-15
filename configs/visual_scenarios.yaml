@@ -89,3 +89,22 @@ scenarios:
       rviz: true
     required_paths:
       - ${PROJECT_ROOT}/configs/anomaly_detection.yaml
+
+  locomotion:
+    title: PPO 四足运动
+    description: 使用冻结 E08 策略循环显示站立、前后、侧移和转向动作。
+    package: qrs_patrol_control
+    launch: e15_locomotion_policy.launch
+    arguments:
+      policy: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
+      manifest: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
+      config: ${PROJECT_ROOT}/configs/e15_locomotion.yaml
+      gui: true
+      auto_enable: true
+      demo: true
+    required_paths:
+      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
+      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
+      - ${PROJECT_ROOT}/configs/e15_locomotion.yaml

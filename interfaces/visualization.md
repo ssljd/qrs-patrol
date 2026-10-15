@@ -1,7 +1,7 @@
 # QRS visual-scenario contract
 
 The visual launcher is a demonstration layer and does not alter the frozen
-E09--E14 acceptance scripts. Its default registry is
+E09--E15 acceptance scripts. Its default registry is
 `configs/visual_scenarios.yaml`; every scenario resolves to one ROS1 launch
 file and a declared set of launch arguments.
 
@@ -14,6 +14,7 @@ file and a declared set of launch arguments.
 - `patrol`: automatic E12 fixed-route patrol.
 - `obstacle`: automatic E13 obstacle sequence.
 - `anomaly`: E14 controlled visual proxies plus confirmed event publication.
+- `locomotion`: E15 frozen PPO with a repeating low-speed command sequence.
 
 GUI-capable scenarios default to `gui:=true`; scenarios with an RViz profile
 also default to `rviz:=true`. Runtime logs, generated mission files and
@@ -65,5 +66,7 @@ Registry values may use `${PROJECT_ROOT}`, `${WORKSPACE_ROOT}`,
 NAME=VALUE` may override a launch argument already declared by the selected
 scenario. The launcher never evaluates registry content as a shell command.
 
-This layer displays existing capabilities; it does not upgrade the E11--E14
-M0 kinematic adapter to legged dynamics or PPO control.
+The `locomotion` scenario is the E15 dynamic path. Set `demo=false` to stop its
+automatic sequence and publish a custom `/p01/cmd_vel_nav` command or attach a
+new navigation node. Earlier navigation/patrol scenarios remain on the E11 M0
+kinematic adapter until E15 M1 connects `move_base` and the full route.

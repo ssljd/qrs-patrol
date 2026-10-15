@@ -87,3 +87,53 @@ the next Gazebo/ROS integration stage.
 
 The generated `manifest.json` is the machine-readable source of truth for the
 same interface, hashes, source checkpoint, and acceptance thresholds.
+
+## E15 ROS/Gazebo implementation
+
+`qrs_patrol_control/locomotion_policy_node.py` is the only ROS adapter around
+the frozen policy. At 50 Hz it reorders joint state, rotates IMU values into
+`base`, estimates linear velocity from contacted feet, limits the navigation
+command, assembles the 48 raw values, runs TorchScript, and bounds/slew-limits
+the 12 targets.
+
+The default low-level path sends targets to Gazebo's native 1 kHz
+`effort_controllers/JointPositionController` instances. Python PD effort
+control and the upstream ANYdrive LSTM are explicit comparison modes, not the
+default claim. A command below the stand threshold requests the known default
+stance because the frozen actor produces a non-zero action at zero command.
+
+The policy node deliberately has no `/gazebo/model_states` subscription. Its
+runtime inputs are `/p01/cmd_vel_nav`, joint state, IMU, four foot-contact
+topics, TF, and previous action. Gazebo truth is consumed only by the
+independent `e15_locomotion_probe.py` evaluator.
+
+## Safety and observability
+
+- velocity and acceleration limits precede policy inference;
+- stale state, unavailable IMU TF, and invalid output latch a safe stop;
+- joint target, target slew, torque, joint velocity, tilt, and estimated base
+  height are bounded;
+- `/p01/locomotion/enable`, `/p01/locomotion/reset`, and `/p01/safe_stop`
+  provide explicit lifecycle control;
+- `/p01/locomotion/status` reports state, reason, input ages, controller mode,
+  contacts, frequency, P95 latency, and clip/error counters.
+
+The suspended calibration world has zero gravity and no ground. The flat-world
+launch uses a deterministic paused-spawn-unpause sequence and explicit URDF
+position limits. The upstream Isaac Gym asset omits these limits because its
+loader supplies them separately; without the vendored bounds Gazebo converts
+each actuator to a zero-travel joint.
+
+## Verification and replacement boundary
+
+`make e15-validate` runs independent CPU replay and clean suspended, stand,
+forward, reverse, lateral, and yaw Gazebo instances. Intermediates go to the
+workspace-level `tmp/`; formal JSON evidence goes to
+`runs/P01/e15_policy_integration/<BATCH_ID>/evidence/`. The audit recomputes
+each threshold instead of trusting a probe status.
+
+To optimize locomotion, replace `policy.pt` together with its manifest and
+update only the declared policy/interface configuration. Do not put navigation,
+patrol, Gazebo truth, or evaluation logic inside the policy adapter. E15 M0
+covers manual low-speed commands through step 4 of the execution manual;
+terrain, `move_base`, and the full patrol route remain E15 M1 work.

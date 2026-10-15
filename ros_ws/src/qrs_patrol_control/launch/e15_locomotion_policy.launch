@@ -1,0 +1,38 @@
+<launch>
+  <arg name="policy"/>
+  <arg name="manifest"/>
+  <arg name="actuator_model"/>
+  <arg name="config"/>
+  <arg name="gui" default="false"/>
+  <arg name="fixed_base" default="false"/>
+  <arg name="auto_enable" default="true"/>
+  <arg name="demo" default="false"/>
+  <arg name="world_name" default="$(find qrs_patrol_bringup)/worlds/e09_flat.world"/>
+  <arg name="controller_config"
+       default="$(find qrs_patrol_control)/config/e15_position_controllers.yaml"/>
+  <arg name="controller_names"
+       default="joint_state_controller LF_HAA_position_controller LF_HFE_position_controller LF_KFE_position_controller LH_HAA_position_controller LH_HFE_position_controller LH_KFE_position_controller RF_HAA_position_controller RF_HFE_position_controller RF_KFE_position_controller RH_HAA_position_controller RH_HFE_position_controller RH_KFE_position_controller"/>
+
+  <include file="$(find qrs_patrol_bringup)/launch/e09_minimal_world.launch">
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="paused" value="true"/>
+    <arg name="world_name" value="$(arg world_name)"/>
+    <arg name="robot_description_args" value="fixed_base:=$(arg fixed_base)"/>
+    <arg name="spawn_z" value="0.52"/>
+    <arg name="spawn_unpause" value="-unpause"/>
+    <arg name="controller_config" value="$(arg controller_config)"/>
+    <arg name="controller_names" value="$(arg controller_names)"/>
+  </include>
+
+  <node name="locomotion_policy" pkg="qrs_patrol_control"
+        type="locomotion_policy_node.py" output="screen">
+    <param name="policy" value="$(arg policy)"/>
+    <param name="manifest" value="$(arg manifest)"/>
+    <param name="actuator_model" value="$(arg actuator_model)"/>
+    <param name="config" value="$(arg config)"/>
+    <param name="auto_enable" value="$(arg auto_enable)"/>
+  </node>
+
+  <node if="$(arg demo)" name="e15_demo_command" pkg="qrs_patrol_control"
+        type="e15_demo_command_node.py" output="screen"/>
+</launch>

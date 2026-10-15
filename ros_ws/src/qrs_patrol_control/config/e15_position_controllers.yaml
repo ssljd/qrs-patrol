@@ -1,0 +1,41 @@
+joint_state_controller:
+  type: joint_state_controller/JointStateController
+  publish_rate: 100
+
+LF_HAA_position_controller: &position_controller
+  type: effort_controllers/JointPositionController
+  joint: LF_HAA
+  pid: {p: 80.0, i: 0.0, d: 4.0, i_clamp: 0.0}
+LF_HFE_position_controller:
+  <<: *position_controller
+  joint: LF_HFE
+LF_KFE_position_controller:
+  <<: *position_controller
+  joint: LF_KFE
+LH_HAA_position_controller:
+  <<: *position_controller
+  joint: LH_HAA
+LH_HFE_position_controller:
+  <<: *position_controller
+  joint: LH_HFE
+LH_KFE_position_controller:
+  <<: *position_controller
+  joint: LH_KFE
+RF_HAA_position_controller:
+  <<: *position_controller
+  joint: RF_HAA
+RF_HFE_position_controller:
+  <<: *position_controller
+  joint: RF_HFE
+RF_KFE_position_controller:
+  <<: *position_controller
+  joint: RF_KFE
+RH_HAA_position_controller:
+  <<: *position_controller
+  joint: RH_HAA
+RH_HFE_position_controller:
+  <<: *position_controller
+  joint: RH_HFE
+RH_KFE_position_controller:
+  <<: *position_controller
+  joint: RH_KFE

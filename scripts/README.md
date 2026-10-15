@@ -21,7 +21,8 @@
 | `experiments/p01_e12_validate_patrol_mission.sh` | E12 新增 | 执行四检查点固定路线，验收暂停/继续，并重启 ROS 后从持久化检查点恢复 | 否，顺序启动两次 Gazebo server；`--debug` 只写 `tmp/` |
 | `experiments/p01_e13_validate_obstacle_avoidance.sh` | E13 新增 | 使用 move_base/DWA 重复执行五类障碍场景，验收完成率、碰撞、重规划延迟与封堵停车 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
 | `experiments/p01_e14_validate_anomaly_detection.sh` | E14 新增 | 采集五类受控视觉数据，运行轻量基线并审计数据隔离、逐类指标和 Macro-F1 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
-| `p01_visualize_scenarios.sh` | 可视化入口 | 列出或启动模型、传感器、SLAM、定位、巡检、避障和异常检测 GUI 场景 | 是；运行产物只写工作区顶层 `tmp/visual-demo/` |
+| `experiments/p01_e15_validate_policy_integration.sh` | E15 新增 | 独立回放冻结策略并在六个全新 Gazebo 实例中验收悬空、站立和四向低速运动 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
+| `p01_visualize_scenarios.sh` | 可视化入口 | 列出或启动模型、传感器、SLAM、定位、巡检、避障、异常检测和 PPO 运动 GUI 场景 | 是；运行产物只写工作区顶层 `tmp/visual-demo/` |
 
 `_p01_experiment_common.sh` 是批量 Shell 入口共享的内部函数库，不应单独执行。
 它替代了原脚本对个人 `.codex` 目录中监控工具的依赖。
@@ -279,6 +280,26 @@ make visualize SCENARIO=anomaly
 稳定。彩色物体仅是可控仿真代理，不证明真实烟火、仪表或工业异常检测能力。接口字段和
 替换边界见 `interfaces/anomaly_detection.md`。
 
+## E15 使用顺序
+
+E15 M0 把 E08 的 48→12 FP32 TorchScript 策略接入 Gazebo ANYmal C。正式入口先在独立
+CPU 进程复验固定样本，再为悬空标定、零速站立、前进、后退、侧移和转向各启动一个全新
+Gazebo 实例。策略节点只读取 IMU、关节、接触、TF、上一动作和限幅后的导航命令；真值
+`/gazebo/model_states` 只允许独立探针读取。
+
+```bash
+scripts/experiments/p01_e15_validate_policy_integration.sh --dry-run
+scripts/experiments/p01_e15_validate_policy_integration.sh --debug
+scripts/experiments/p01_e15_validate_policy_integration.sh --debug-scenario reverse
+make e15-validate BATCH_ID=20261015
+make visualize SCENARIO=locomotion
+```
+
+`--debug-scenario` 只用于定位单个场景，不生成整体验收结论；正式模式无法跳过场景。默认
+低层执行器是 Gazebo 原生 1 kHz 位置控制器，Python PD 和 ANYdrive LSTM 只保留为对照。
+速度/加速度限幅、输入超时、关节目标/步长/速度、倾角、估计高度及 safe-stop 均在 ROS
+适配层。E15 M0 不包含坡道/台阶/低摩擦、`move_base` 和完整巡检路线，这三项属于 M1。
+
 ## 路径和温控
 
 - 项目路径由脚本自身位置推导，不再写死用户主目录。
@@ -290,6 +311,7 @@ make visualize SCENARIO=anomaly
 - E12 的隔离 catkin、ROS/Gazebo 日志和模型展开文件写入 `WORKSPACE_TMP`；正式路线、任务状态、事件、逐点记录和审计写入 `runs/P01/e12_patrol/`。
 - E13 的隔离 catkin、ROS/Gazebo 日志和 Python 缓存写入 `WORKSPACE_TMP`；正式规划器配置、逐回合避障指标和审计写入 `runs/P01/e13_obstacle_avoidance/`。
 - E14 的隔离 catkin、ROS/Gazebo 日志和 Python 缓存写入 `WORKSPACE_TMP`；正式数据集、预测、事件、错误库和审计写入 `runs/P01/e14_anomaly_detection/`。
+- E15 的隔离 catkin、六组 ROS/Gazebo 日志和 Python 缓存写入 `WORKSPACE_TMP`；正式离线回放、逐场景指标和独立审计写入 `runs/P01/e15_policy_integration/`。
 - `RUNS_ROOT` 默认按阶段使用 `runs/P01/e06_ablations` 或 `runs/P01/e07_robustness`；实验日志、检查点和证据仍放在这里，不提交大型产物。
 - 默认在 65°C 以下启动任务，82°C 暂停、70°C 恢复。可以通过
   `GPU_COOLDOWN_C`、`GPU_PAUSE_C`、`GPU_RESUME_C` 调整，但正式实验不得静默改变。

@@ -31,7 +31,16 @@ class VisualDemoTest(unittest.TestCase):
 
         self.assertEqual(
             set(registry["scenarios"]),
-            {"model", "sensors", "mapping", "localization", "patrol", "obstacle", "anomaly"},
+            {
+                "model",
+                "sensors",
+                "mapping",
+                "localization",
+                "patrol",
+                "obstacle",
+                "anomaly",
+                "locomotion",
+            },
         )
         self.assertTrue(
             all(item["arguments"].get("gui") == "true" for item in registry["scenarios"].values())

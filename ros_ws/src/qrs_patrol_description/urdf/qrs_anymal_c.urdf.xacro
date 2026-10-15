@@ -1,5 +1,6 @@
 <?xml version="1.0"?>
 <robot name="qrs_anymal_c" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:arg name="fixed_base" default="false"/>
   <!--
     The mechanical model and meshes come from the ANYmal C asset shipped by
     legged_gym at the revision recorded in models/anymal_c/UPSTREAM.md.
@@ -8,6 +9,12 @@
   -->
   <material name="orange"><color rgba="1.0 0.4235294118 0.0392156863 1"/></material>
   <xacro:include filename="$(find qrs_patrol_description)/models/anymal_c/urdf/anymal_c.urdf"/>
+
+  <!-- Keep the foot links in SDF so each contact sensor retains an exact collision. -->
+  <gazebo reference="LF_shank_fixed_LF_FOOT"><preserveFixedJoint>true</preserveFixedJoint></gazebo>
+  <gazebo reference="LH_shank_fixed_LH_FOOT"><preserveFixedJoint>true</preserveFixedJoint></gazebo>
+  <gazebo reference="RF_shank_fixed_RF_FOOT"><preserveFixedJoint>true</preserveFixedJoint></gazebo>
+  <gazebo reference="RH_shank_fixed_RH_FOOT"><preserveFixedJoint>true</preserveFixedJoint></gazebo>
 
   <xacro:macro name="effort_transmission" params="joint_name">
     <transmission name="${joint_name}_transmission">
@@ -35,6 +42,16 @@
     <child link="base"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
   </joint>
+
+  <!-- E15 calibration may pin only the floating base while leaving all legs actuated. -->
+  <xacro:if value="$(arg fixed_base)">
+    <link name="world"/>
+    <joint name="e15_world_fixed_base" type="fixed">
+      <parent link="world"/>
+      <child link="base_footprint"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
 
   <link name="lidar_link"/>
   <joint name="qrs_lidar_alias_joint" type="fixed">
@@ -74,6 +91,24 @@
   <gazebo reference="LH_FOOT"><mu1>1.1</mu1><mu2>1.1</mu2><kp>1000000</kp><kd>10</kd></gazebo>
   <gazebo reference="RF_FOOT"><mu1>1.1</mu1><mu2>1.1</mu2><kp>1000000</kp><kd>10</kd></gazebo>
   <gazebo reference="RH_FOOT"><mu1>1.1</mu1><mu2>1.1</mu2><kp>1000000</kp><kd>10</kd></gazebo>
+
+  <xacro:macro name="foot_contact_sensor" params="prefix">
+    <gazebo reference="${prefix}_FOOT">
+      <sensor name="${prefix}_contact_sensor" type="contact">
+        <always_on>true</always_on><update_rate>200</update_rate><visualize>false</visualize>
+        <contact><collision>${prefix}_FOOT_collision</collision></contact>
+        <plugin name="${prefix}_contact_plugin" filename="libgazebo_ros_bumper.so">
+          <robotNamespace>/qrs_anymal</robotNamespace>
+          <bumperTopicName>contacts/${prefix}</bumperTopicName>
+          <frameName>${prefix}_FOOT</frameName>
+        </plugin>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+  <xacro:foot_contact_sensor prefix="LF"/>
+  <xacro:foot_contact_sensor prefix="LH"/>
+  <xacro:foot_contact_sensor prefix="RF"/>
+  <xacro:foot_contact_sensor prefix="RH"/>
 
   <gazebo reference="imu_link">
     <sensor name="imu_sensor" type="imu">
