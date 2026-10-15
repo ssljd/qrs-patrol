@@ -15,6 +15,9 @@ file and a declared set of launch arguments.
 - `obstacle`: automatic E13 obstacle sequence.
 - `anomaly`: E14 controlled visual proxies plus confirmed event publication.
 - `locomotion`: E15 frozen PPO with a repeating low-speed command sequence.
+- `terrain_slope`: the same PPO in the accepted 5-degree slope world.
+- `terrain_stairs`: the three-step world; only the first 1 cm step is accepted.
+- `terrain_low_friction`: μ=0.7 failure reproduction, including safe-stop.
 
 GUI-capable scenarios default to `gui:=true`; scenarios with an RViz profile
 also default to `rviz:=true`. Runtime logs, generated mission files and
@@ -70,3 +73,7 @@ The `locomotion` scenario is the E15 dynamic path. Set `demo=false` to stop its
 automatic sequence and publish a custom `/p01/cmd_vel_nav` command or attach a
 new navigation node. Earlier navigation/patrol scenarios remain on the E11 M0
 kinematic adapter until E15 M1 connects `move_base` and the full route.
+
+The terrain scenes are visual demonstrations, not substitutes for
+`make e15-terrain-validate`. In particular, `terrain_low_friction` is expected
+to expose the current failure rather than present a successful capability.

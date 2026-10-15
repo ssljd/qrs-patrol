@@ -108,3 +108,69 @@ scenarios:
       - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
       - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       - ${PROJECT_ROOT}/configs/e15_locomotion.yaml
+
+  terrain_slope:
+    title: PPO 5° 坡道
+    description: 在 5° 上坡世界中显示冻结策略；正式上坡验收已通过。
+    package: qrs_patrol_control
+    launch: e15_locomotion_policy.launch
+    arguments:
+      policy: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
+      manifest: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
+      config: ${PROJECT_ROOT}/configs/e15_locomotion.yaml
+      world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_slope.world
+      spawn_z: 0.6075
+      spawn_pitch: -0.0872664626
+      gui: true
+      auto_enable: true
+      demo: true
+    required_paths:
+      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
+      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
+      - ${PROJECT_ROOT}/configs/e15_locomotion.yaml
+      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_slope.world
+
+  terrain_stairs:
+    title: PPO 低台阶
+    description: 显示三阶低台阶；正式结果只证明首个 1 cm 台阶。
+    package: qrs_patrol_control
+    launch: e15_locomotion_policy.launch
+    arguments:
+      policy: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
+      manifest: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
+      config: ${PROJECT_ROOT}/configs/e15_locomotion.yaml
+      world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_stairs.world
+      spawn_x: -0.20
+      gui: true
+      auto_enable: true
+      demo: true
+    required_paths:
+      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
+      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
+      - ${PROJECT_ROOT}/configs/e15_locomotion.yaml
+      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_stairs.world
+
+  terrain_low_friction:
+    title: PPO 低摩擦失败复现
+    description: 在 μ=0.7 地面显示当前反向滑移和高度保护边界。
+    package: qrs_patrol_control
+    launch: e15_locomotion_policy.launch
+    arguments:
+      policy: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
+      manifest: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
+      config: ${PROJECT_ROOT}/configs/e15_locomotion.yaml
+      world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_low_friction.world
+      gui: true
+      auto_enable: true
+      demo: true
+    required_paths:
+      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
+      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
+      - ${PROJECT_ROOT}/configs/e15_locomotion.yaml
+      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_low_friction.world

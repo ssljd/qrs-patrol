@@ -40,11 +40,26 @@ class VisualDemoTest(unittest.TestCase):
                 "obstacle",
                 "anomaly",
                 "locomotion",
+                "terrain_slope",
+                "terrain_stairs",
+                "terrain_low_friction",
             },
         )
         self.assertTrue(
             all(item["arguments"].get("gui") == "true" for item in registry["scenarios"].values())
         )
+
+    def test_terrain_scenes_pin_world_and_spawn_pose(self):
+        registry = load_registry(PROJECT_ROOT / "configs" / "visual_scenarios.yaml")
+        with tempfile.TemporaryDirectory() as temporary:
+            temporary_path = Path(temporary)
+            context = expansion_context(PROJECT_ROOT, temporary_path, temporary_path / "session")
+            slope = prepare_scenario(registry, "terrain_slope", context)
+            stairs = prepare_scenario(registry, "terrain_stairs", context)
+
+        self.assertIn("spawn_pitch:=-0.0872664626", slope["command"])
+        self.assertIn("spawn_x:=-0.2", stairs["command"])
+        self.assertTrue(any("e15_slope.world" in item for item in slope["command"]))
 
     def test_obstacle_scenario_expands_paths_and_builds_roslaunch_command(self):
         registry = load_registry(PROJECT_ROOT / "configs" / "visual_scenarios.yaml")

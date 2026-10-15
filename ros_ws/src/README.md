@@ -25,6 +25,8 @@ make e10-validate BATCH_ID=20261013
 make e11-validate BATCH_ID=20261013
 make e12-validate BATCH_ID=20261013 E11_BATCH_ID=20261013
 make e13-validate BATCH_ID=20261014 E11_BATCH_ID=20261013
+make e15-validate BATCH_ID=20261015
+make e15-terrain-validate BATCH_ID=20261015 M0_BATCH_ID=20261015
 ```
 
 After a successful run, display the robot and live sensors with:

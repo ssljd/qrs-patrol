@@ -107,6 +107,11 @@ runtime inputs are `/p01/cmd_vel_nav`, joint state, IMU, four foot-contact
 topics, TF, and previous action. Gazebo truth is consumed only by the
 independent `e15_locomotion_probe.py` evaluator.
 
+E15 M1 terrain trials additionally use `e15_terrain_probe.py`. Only that
+independent probe reads `/gazebo/model_states` and `/gazebo/link_states` to
+measure body progress, audited terrain rise, and foot lift. Neither topic is a
+policy input.
+
 ## Safety and observability
 
 - velocity and acceleration limits precede policy inference;
@@ -137,3 +142,10 @@ update only the declared policy/interface configuration. Do not put navigation,
 patrol, Gazebo truth, or evaluation logic inside the policy adapter. E15 M0
 covers manual low-speed commands through step 4 of the execution manual;
 terrain, `move_base`, and the full patrol route remain E15 M1 work.
+
+`make e15-terrain-validate` freezes three fresh-instance trials: a 5-degree
+slope, a three-step world whose first required step is 1 cm, and a μ=0.7
+floor. The 20261015 formal batch passed slope and first-step checks but failed
+low-friction progress and safe-stop checks. This is a policy/control quality
+boundary, not an interface failure; replacing the policy must preserve this
+contract and rerun both M0 and terrain audits.
