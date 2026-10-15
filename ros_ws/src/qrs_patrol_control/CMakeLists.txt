@@ -7,6 +7,7 @@ catkin_package()
 catkin_install_python(PROGRAMS
   scripts/e15_demo_command_node.py
   scripts/e15_locomotion_probe.py
+  scripts/e15_terrain_probe.py
   scripts/locomotion_policy_node.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )

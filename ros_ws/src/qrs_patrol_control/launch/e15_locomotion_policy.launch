@@ -8,6 +8,13 @@
   <arg name="auto_enable" default="true"/>
   <arg name="demo" default="false"/>
   <arg name="world_name" default="$(find qrs_patrol_bringup)/worlds/e09_flat.world"/>
+  <arg name="spawn_x" default="0.0"/>
+  <arg name="spawn_y" default="0.0"/>
+  <arg name="spawn_z" default="0.52"/>
+  <arg name="spawn_roll" default="0.0"/>
+  <arg name="spawn_pitch" default="0.0"/>
+  <arg name="spawn_yaw" default="0.0"/>
+  <arg name="lower_level_controller" default="position"/>
   <arg name="controller_config"
        default="$(find qrs_patrol_control)/config/e15_position_controllers.yaml"/>
   <arg name="controller_names"
@@ -18,7 +25,12 @@
     <arg name="paused" value="true"/>
     <arg name="world_name" value="$(arg world_name)"/>
     <arg name="robot_description_args" value="fixed_base:=$(arg fixed_base)"/>
-    <arg name="spawn_z" value="0.52"/>
+    <arg name="spawn_x" value="$(arg spawn_x)"/>
+    <arg name="spawn_y" value="$(arg spawn_y)"/>
+    <arg name="spawn_z" value="$(arg spawn_z)"/>
+    <arg name="spawn_roll" value="$(arg spawn_roll)"/>
+    <arg name="spawn_pitch" value="$(arg spawn_pitch)"/>
+    <arg name="spawn_yaw" value="$(arg spawn_yaw)"/>
     <arg name="spawn_unpause" value="-unpause"/>
     <arg name="controller_config" value="$(arg controller_config)"/>
     <arg name="controller_names" value="$(arg controller_names)"/>
@@ -31,6 +43,7 @@
     <param name="actuator_model" value="$(arg actuator_model)"/>
     <param name="config" value="$(arg config)"/>
     <param name="auto_enable" value="$(arg auto_enable)"/>
+    <param name="lower_level_controller" value="$(arg lower_level_controller)"/>
   </node>
 
   <node if="$(arg demo)" name="e15_demo_command" pkg="qrs_patrol_control"

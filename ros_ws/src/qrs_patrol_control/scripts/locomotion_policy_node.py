@@ -104,7 +104,10 @@ class LocomotionPolicyNode:
         self.lower_limits = tuple(float(value) for value in self.config["safety"]["joint_lower_rad"])
         self.upper_limits = tuple(float(value) for value in self.config["safety"]["joint_upper_rad"])
         self.lower_level_controller = str(
-            self.config["policy"].get("lower_level_controller", "pd")
+            rospy.get_param(
+                "~lower_level_controller",
+                self.config["policy"].get("lower_level_controller", "pd"),
+            )
         )
         if self.lower_level_controller not in ("position", "pd", "actuator_network"):
             raise ValueError(
@@ -212,8 +215,10 @@ class LocomotionPolicyNode:
         self.policy_mode = "stand"
         self.limiter.reset()
         self.velocity_estimator.reset()
-        self.actuator_hidden.zero_()
-        self.actuator_cell.zero_()
+        # Inference-mode recurrent outputs cannot be modified in place later.
+        # Recreate ordinary state tensors whenever the controller is reset.
+        self.actuator_hidden = self.torch.zeros(2, 12, 8, dtype=self.torch.float32)
+        self.actuator_cell = self.torch.zeros(2, 12, 8, dtype=self.torch.float32)
         for name in self.safety_counts:
             self.safety_counts[name] = 0
         self.policy_timestamps.clear()
@@ -458,7 +463,7 @@ class LocomotionPolicyNode:
         if self.lower_level_controller == "position":
             efforts = (0.0,) * 12
             commands = self.joint_targets if state_fresh else positions
-        elif not state_fresh or self.safe_stop_active:
+        elif not state_fresh or not self.enabled or self.safe_stop_active:
             efforts = (0.0,) * 12
             commands = efforts
         elif self.lower_level_controller == "pd":
