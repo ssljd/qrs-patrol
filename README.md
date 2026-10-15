@@ -4,7 +4,7 @@ P01 四足巡检独立仓库，覆盖 Isaac Gym 运动训练、Gazebo/ROS1 巡�
 
 ## 当前状态
 
-`E14 M0 completed / visual anomaly baseline passed / locomotion M0 still failed / E15 next`：E01～E14 M0 的 Isaac Gym 训练评测、策略导出、ROS/Gazebo、传感器、导航、固定路线、局部避障和仿真异常检测链已经贯通。E14 已在七个独立采集批次中生成 105 张图像，30 张未见测试图像的五类 Macro-F1 为 1.0。E07 批次 `20261013` 完成 4 阶段 × 3 种子正式训练和 72 次冻结评测，共 176,947,200 训练 timestep、1440 个评测回合；DR2 是当前最佳配置，总体成功率 78.33%、压力场景成功率 74.00%、总体跌倒率 21.67%，但仍未同时达到随机地形成功率 85% 和总体跌倒率不高于 10% 的运动 M0。E08 已生成可独立加载且自带预处理的 FP32 TorchScript 策略；E11 M0 已完成 GMapping 与 AMCL；E12 M0 已完成四检查点巡检、暂停/继续及重启恢复。Gazebo 默认模型现为固定上游提交的开源 ANYmal C，primitive 模型保留为回退。下一阶段是 E15 PPO 策略接入 Gazebo；E11 M1 腿式状态估计、PPO-Gazebo 控制接入和最终统一交付仍未实现。
+`E15 M0 completed / frozen PPO drives Gazebo ANYmal C at 50 Hz / E15 M1 next`：E01～E15 M0 的 Isaac Gym 训练评测、策略导出、ROS/Gazebo、传感器、导航、固定路线、局部避障、仿真异常检测和 PPO 低速闭环已经贯通。E14 的 30 张未见测试图像五类 Macro-F1 为 1.0；E15 的离线一致性、悬空标定、零速站立、前进、后退、侧移和转向共 43 项检查全部通过。E07 批次 `20261013` 完成 4 阶段 × 3 种子正式训练和 72 次冻结评测，共 176,947,200 训练 timestep、1440 个评测回合；DR2 总体成功率 78.33%、压力场景成功率 74.00%、总体跌倒率 21.67%，所以 Isaac Gym 随机地形运动质量 M0 仍未通过。Gazebo 默认模型为固定上游提交的开源 ANYmal C，primitive 模型保留为回退。下一阶段是 E15 M1：坡道/台阶/低摩擦、`move_base` 限速接入和完整 PPO 巡检路线；最终统一交付仍需完成。
 
 ## 固定环境
 
@@ -233,7 +233,29 @@ OpenCV 4.5.5 和 ANYmal C 完成。七个独立采集批次覆盖正面/偏轴�
 不证明真实烟火、仪表或工业异常泛化能力。算法边界与稳定事件接口见
 [`interfaces/anomaly_detection.md`](interfaces/anomaly_detection.md)。
 
-E04/E06～E14 的批量训练、评测、导出、仿真预检、温控与结果审计脚本位于 `scripts/experiments/`，并采用 `p01_e<阶段>_<动作>_<对象>` 命名。脚本不写死工作区路径或依赖个人 `.codex` 工具目录；完整参数、执行顺序、续跑规则和温控阈值见 [`scripts/README.md`](scripts/README.md)。`tmp/` 只保留调试、构建、容量测试等中间产物，不作为正式入口。
+## E15 M0 正式结果
+
+E15 M0 批次 `20261015` 在提交 `6a1a2f3` 上使用 ROS Noetic、Gazebo 11.15.1、系统
+Python 3.8.10、PyTorch 1.9.0+cu102 和冻结 E08 DR2 seed-2 策略完成。离线回放、rosdep、
+隔离 catkin 编译、六个独立 Gazebo 场景及最终审计均成功，43 项检查全部通过。
+
+- 64 个冻结样本的最大动作误差为 `5.5134e-7`，最大关节目标误差为 `2.9802e-7`；
+  推理进程未加载 Isaac Gym、`legged_gym` 或 `rsl_rl`。
+- 悬空标定平均关节目标误差为 `0.01650 rad`，目标均在显式关节范围内。
+- 零速站立 8 秒的最大水平漂移为 `0.000154 m`，最大倾角为 `0.01471 rad`，四足接触。
+- 独立低速场景的前进、后退和侧向位移分别为 `0.1722 m`、`-0.1311 m` 和
+  `0.2839 m`；正向转角为 `0.1537 rad`。
+- 六个场景的稳态策略频率均为 `50 Hz`，最大 P95 推理延迟为 `2.279 ms`；未出现
+  safe-stop，正式场景最大关节速度为 `7.670 rad/s`。
+- 策略节点不订阅 Gazebo 真值；机体线速度来自接触足腿式估计，`model_states` 仅由独立
+  验收探针读取。默认低层为 Gazebo 原生 1 kHz 位置环，PD 和 ANYdrive LSTM 仅作对照。
+
+正式配置、离线回放、逐场景 JSON、话题清单、日志和审计位于
+`runs/P01/e15_policy_integration/20261015/evidence/`；隔离构建与运行缓存位于工作区
+`tmp/e15-formal-20261015/`。E15 M0 严格对应执行手册第 1～4 步，不表示坡道/台阶/低摩擦、
+`move_base` 或完整 PPO 巡检路线已经完成；这些属于 E15 M1。
+
+E04/E06～E15 的批量训练、评测、导出、仿真预检、温控与结果审计脚本位于 `scripts/experiments/`，并采用 `p01_e<阶段>_<动作>_<对象>` 命名。脚本不写死工作区路径或依赖个人 `.codex` 工具目录；完整参数、执行顺序、续跑规则和温控阈值见 [`scripts/README.md`](scripts/README.md)。`tmp/` 只保留调试、构建、容量测试等中间产物，不作为正式入口。
 
 ## 可视化场景入口
 
