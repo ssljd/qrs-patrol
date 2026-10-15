@@ -4,7 +4,9 @@ policy:
   actuator_frequency_hz: 200.0
   startup_hold_seconds: 2.0
   lower_level_controller: position
-  expected_policy_sha256: 3047a80937c96ab0039f528c4fdcc6338bf108dcf55cb2b9ce74ba2b4463523c
+  expected_policy_source_phase: dr2
+  expected_policy_source_seed: 0
+  expected_checkpoint_sha256: 79b829faf384e77ba51f8378eb1cd7098f90c7797a19af4780ff74b8faea8786
   expected_actuator_sha256: 21e596737788d7328f28513643e88775a62ef60bf31bdbd0b8fc796928bdb135
   pd_stiffness_nm_per_rad: [80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0]
   pd_damping_nm_per_radps: [8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0]

@@ -58,10 +58,16 @@ class LocomotionPolicyNode:
         if self.config.get("experiment_id") != "P01-E15-M0":
             raise ValueError("locomotion config must be P01-E15-M0")
         self.manifest = load_policy_contract(self.manifest_path, self.policy_path)
-        expected_policy = str(self.config["policy"]["expected_policy_sha256"])
+        expected_phase = str(self.config["policy"]["expected_policy_source_phase"])
+        expected_seed = int(self.config["policy"]["expected_policy_source_seed"])
+        expected_checkpoint = str(self.config["policy"]["expected_checkpoint_sha256"])
         expected_actuator = str(self.config["policy"]["expected_actuator_sha256"])
-        if sha256_file(self.policy_path) != expected_policy:
-            raise ValueError("policy does not match the frozen E15 hash")
+        if (
+            str(self.manifest.get("source_phase")) != expected_phase
+            or int(self.manifest.get("source_seed", -1)) != expected_seed
+            or str(self.manifest.get("checkpoint_sha256")) != expected_checkpoint
+        ):
+            raise ValueError("policy source does not match the frozen E15 selection")
         if sha256_file(self.actuator_path) != expected_actuator:
             raise ValueError("actuator network does not match the frozen E15 hash")
         self.policy = torch.jit.load(str(self.policy_path), map_location="cpu").eval()

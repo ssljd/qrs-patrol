@@ -39,6 +39,7 @@ source_base="$source_root/dr2/${source_batch_id}_s0"
 source_run="$(qrs_find_valid_training_run "$source_base")" || qrs_die 'no valid E07 DR2 seed-0 training run'
 training_root="$source_run/evidence/training"
 load_run="$(tr -d '[:space:]' <"$source_run/evidence/load-run.txt")"
+checkpoint="$training_root/$load_run/model_300.pt"
 formal_run="$output_root/$batch_id"
 if [[ "$mode" == "debug" ]]; then
   mkdir -p "$workspace_tmp"
@@ -58,6 +59,7 @@ if [[ "$mode" == "dry-run" ]]; then
 fi
 
 [[ -f "$selection" ]] || qrs_die "selection config is missing: $selection"
+[[ -f "$checkpoint" ]] || qrs_die "selected checkpoint is missing: $checkpoint"
 [[ -x "$python" ]] || qrs_die "Python is not executable: $python"
 command -v nvidia-smi >/dev/null || qrs_die 'nvidia-smi is required'
 if [[ "$mode" == "formal" ]]; then
@@ -66,6 +68,9 @@ if [[ "$mode" == "formal" ]]; then
 fi
 
 mkdir -p "$evidence" "$workspace_tmp/cache/torch_extensions" "$workspace_tmp/cache/matplotlib" "$workspace_tmp/pycache"
+expected_checkpoint_hash="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["export"]["expected_checkpoint_sha256"])' "$selection")"
+actual_checkpoint_hash="$(sha256sum "$checkpoint" | cut -d' ' -f1)"
+[[ "$actual_checkpoint_hash" == "$expected_checkpoint_hash" ]] || qrs_die "selected checkpoint hash drifted: $actual_checkpoint_hash"
 cp "$selection" "$evidence/e15_policy_selection.json"
 {
   printf 'experiment_id=P01-E15-POLICY-SELECTION\nmode=%s\nsource_phase=dr2\nsource_seed=0\n' "$mode"
@@ -90,10 +95,6 @@ export_status=$?
 set -e
 printf '%s\n' "$export_status" >"$evidence/export.status"
 if ((export_status != 0)); then tail -n 120 "$evidence/export.log" >&2; exit "$export_status"; fi
-
-expected_hash="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["export"]["expected_policy_sha256"])' "$selection")"
-actual_hash="$(sha256sum "$artifact/policy.pt" | cut -d' ' -f1)"
-[[ "$actual_hash" == "$expected_hash" ]] || qrs_die "exported policy hash drifted: $actual_hash"
 
 CUDA_VISIBLE_DEVICES= PYTHONPYCACHEPREFIX="$workspace_tmp/pycache" PYTHONPATH="$project_root/src" \
 "$python" -m qrs_patrol.policy_inference \

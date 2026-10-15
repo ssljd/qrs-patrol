@@ -31,7 +31,7 @@ class ExportProtocolTest(unittest.TestCase):
         config = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(config["downstream_gate"]["selected_seed"], 0)
         self.assertEqual(config["source"]["phase"], "dr2")
-        self.assertEqual(config["export"]["expected_policy_sha256"], "3047a80937c96ab0039f528c4fdcc6338bf108dcf55cb2b9ce74ba2b4463523c")
+        self.assertEqual(config["export"]["expected_checkpoint_sha256"], "79b829faf384e77ba51f8378eb1cd7098f90c7797a19af4780ff74b8faea8786")
         self.assertEqual(EXPORT_SEED, 2)
 
     def test_export_budget_and_source_are_frozen(self):
