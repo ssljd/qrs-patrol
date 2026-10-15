@@ -38,6 +38,7 @@ def split_export_arguments(argv: Sequence[str]) -> Tuple[argparse.Namespace, Seq
     parser.add_argument("--source-phase", required=True)
     parser.add_argument("--source-seed", required=True, type=int)
     parser.add_argument("--sample-count", required=True, type=int)
+    parser.add_argument("--e15-candidate", action="store_true")
     known, passthrough = parser.parse_known_args(list(argv))
     return known, passthrough
 
@@ -108,16 +109,33 @@ def run(argv: Sequence[str]) -> Dict[str, Any]:
 
     qrs_args, passthrough = split_export_arguments(argv)
     gym_args = _legged_gym_arguments(passthrough)
-    validate_export_arguments(
-        gym_args.task,
-        qrs_args.source_phase,
-        qrs_args.source_seed,
-        gym_args.checkpoint,
-        gym_args.seed,
-        gym_args.num_envs,
-        qrs_args.sample_count,
-        gym_args.headless,
-    )
+    if qrs_args.e15_candidate:
+        candidate_arguments_valid = (
+            gym_args.task == "anymal_c_flat"
+            and qrs_args.source_phase == "dr2"
+            and qrs_args.source_seed in (0, 1, 2)
+            and gym_args.checkpoint == 300
+            and gym_args.seed == 42
+            and gym_args.num_envs == 4
+            and qrs_args.sample_count == 64
+            and gym_args.headless
+        )
+        if not candidate_arguments_valid:
+            raise ValueError(
+                "E15 candidate export requires anymal_c_flat, DR2 seed 0/1/2 "
+                "model_300.pt, capture seed 42, 4 headless environments, and 64 samples"
+            )
+    else:
+        validate_export_arguments(
+            gym_args.task,
+            qrs_args.source_phase,
+            qrs_args.source_seed,
+            gym_args.checkpoint,
+            gym_args.seed,
+            gym_args.num_envs,
+            qrs_args.sample_count,
+            gym_args.headless,
+        )
     if gym_args.load_run is None:
         raise ValueError("E08 requires --load_run")
     checkpoint = (
@@ -145,6 +163,7 @@ def run(argv: Sequence[str]) -> Dict[str, Any]:
         "training_updates": False,
         "optimizer_state_loaded": False,
         "headless": gym_args.headless,
+        "e15_candidate": qrs_args.e15_candidate,
     }
     write_json(output / "protocol.json", protocol)
 
@@ -294,7 +313,11 @@ def run(argv: Sequence[str]) -> Dict[str, Any]:
             "torch_version": torch.__version__,
             "source_phase": qrs_args.source_phase,
             "source_seed": qrs_args.source_seed,
-            "checkpoint_selection": "median frozen E07 overall success rate",
+            "checkpoint_selection": (
+                "E15 downstream terrain candidate; not the frozen E08 selection"
+                if qrs_args.e15_candidate
+                else "median frozen E07 overall success rate"
+            ),
             "interface": contract_record(
                 env.dof_names, default_positions.tolist()
             ),

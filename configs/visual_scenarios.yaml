@@ -96,16 +96,16 @@ scenarios:
     package: qrs_patrol_control
     launch: e15_locomotion_policy.launch
     arguments:
-      policy: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
-      manifest: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      policy: ${LATEST_E15_POLICY_ROOT}/policy.pt
+      manifest: ${LATEST_E15_POLICY_ROOT}/manifest.json
       actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       config: ${PROJECT_ROOT}/configs/e15_locomotion.yaml
       gui: true
       auto_enable: true
       demo: true
     required_paths:
-      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
-      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      - ${LATEST_E15_POLICY_ROOT}/policy.pt
+      - ${LATEST_E15_POLICY_ROOT}/manifest.json
       - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       - ${PROJECT_ROOT}/configs/e15_locomotion.yaml
 
@@ -115,8 +115,8 @@ scenarios:
     package: qrs_patrol_control
     launch: e15_locomotion_policy.launch
     arguments:
-      policy: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
-      manifest: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      policy: ${LATEST_E15_POLICY_ROOT}/policy.pt
+      manifest: ${LATEST_E15_POLICY_ROOT}/manifest.json
       actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       config: ${PROJECT_ROOT}/configs/e15_locomotion.yaml
       world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_slope.world
@@ -126,8 +126,8 @@ scenarios:
       auto_enable: true
       demo: true
     required_paths:
-      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
-      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      - ${LATEST_E15_POLICY_ROOT}/policy.pt
+      - ${LATEST_E15_POLICY_ROOT}/manifest.json
       - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       - ${PROJECT_ROOT}/configs/e15_locomotion.yaml
       - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_slope.world
@@ -138,8 +138,8 @@ scenarios:
     package: qrs_patrol_control
     launch: e15_locomotion_policy.launch
     arguments:
-      policy: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
-      manifest: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      policy: ${LATEST_E15_POLICY_ROOT}/policy.pt
+      manifest: ${LATEST_E15_POLICY_ROOT}/manifest.json
       actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       config: ${PROJECT_ROOT}/configs/e15_locomotion.yaml
       world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_stairs.world
@@ -148,8 +148,8 @@ scenarios:
       auto_enable: true
       demo: true
     required_paths:
-      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
-      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      - ${LATEST_E15_POLICY_ROOT}/policy.pt
+      - ${LATEST_E15_POLICY_ROOT}/manifest.json
       - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       - ${PROJECT_ROOT}/configs/e15_locomotion.yaml
       - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_stairs.world
@@ -160,8 +160,8 @@ scenarios:
     package: qrs_patrol_control
     launch: e15_locomotion_policy.launch
     arguments:
-      policy: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
-      manifest: ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      policy: ${LATEST_E15_POLICY_ROOT}/policy.pt
+      manifest: ${LATEST_E15_POLICY_ROOT}/manifest.json
       actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       config: ${PROJECT_ROOT}/configs/e15_locomotion.yaml
       world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_low_friction.world
@@ -169,8 +169,8 @@ scenarios:
       auto_enable: true
       demo: true
     required_paths:
-      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/policy.pt
-      - ${PROJECT_ROOT}/runs/P01/e08_policy/20261013/artifact/manifest.json
+      - ${LATEST_E15_POLICY_ROOT}/policy.pt
+      - ${LATEST_E15_POLICY_ROOT}/manifest.json
       - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       - ${PROJECT_ROOT}/configs/e15_locomotion.yaml
       - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_low_friction.world

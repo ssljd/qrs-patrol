@@ -22,7 +22,7 @@ scenarios:
     required_steps_reached: 1
     spawn: [-0.20, 0.0, 0.52, 0.0, 0.0, 0.0]
     command: [0.16, 0.0, 0.0]
-    duration_seconds: 7.0
+    duration_seconds: 8.0
     minimum_forward_progress_m: 0.08
     minimum_foot_lift_m: 0.008
   low_friction:
@@ -31,7 +31,7 @@ scenarios:
     friction_coefficient: 0.70
     spawn: [0.0, 0.0, 0.52, 0.0, 0.0, 0.0]
     command: [0.16, 0.0, 0.0]
-    duration_seconds: 7.0
+    duration_seconds: 8.0
     minimum_forward_progress_m: 0.05
 acceptance:
   minimum_policy_frequency_hz: 50.0

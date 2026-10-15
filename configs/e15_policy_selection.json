@@ -1,0 +1,32 @@
+{
+  "experiment_id": "P01-E15-POLICY-SELECTION",
+  "source": {
+    "e07_batch_id": "20261013",
+    "phase": "dr2",
+    "checkpoint": 300,
+    "eligible_seeds": [0, 1, 2]
+  },
+  "prefilter": {
+    "minimum_flat_success_rate": 1.0,
+    "minimum_slope_success_rate": 1.0,
+    "minimum_low_friction_success_rate": 1.0,
+    "candidate_metrics": {
+      "0": {"flat": 1.0, "slope": 1.0, "stairs": 0.4, "random_terrain": 0.6, "low_friction": 1.0},
+      "1": {"flat": 1.0, "slope": 1.0, "stairs": 0.45, "random_terrain": 0.4, "low_friction": 0.35},
+      "2": {"flat": 1.0, "slope": 1.0, "stairs": 0.35, "random_terrain": 0.6, "low_friction": 1.0}
+    }
+  },
+  "downstream_gate": {
+    "required": ["e15_m0", "e15_terrain"],
+    "selection_rule": "highest stairs success among candidates passing the prefilter, followed by both Gazebo gates",
+    "selected_seed": 0
+  },
+  "export": {
+    "task": "anymal_c_flat",
+    "capture_seed": 42,
+    "environments": 4,
+    "samples": 64,
+    "headless": true,
+    "expected_policy_sha256": "3047a80937c96ab0039f528c4fdcc6338bf108dcf55cb2b9ce74ba2b4463523c"
+  }
+}

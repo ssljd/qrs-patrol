@@ -15,7 +15,7 @@ import rospy
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray, String
 
-from qrs_patrol.locomotion_integration import ordered_joint_state
+from qrs_patrol.locomotion_integration import JOINT_NAMES, ordered_joint_state
 from qrs_patrol.terrain_validation import TERRAIN_SCENARIOS, load_terrain_protocol
 
 
@@ -52,6 +52,7 @@ class TerrainProbe:
         self.status = None
         self.joint_state_received = False
         self.maximum_joint_velocity = 0.0
+        self.maximum_joint_velocities = {name: 0.0 for name in JOINT_NAMES}
         self.safe_stop_seen = False
         self.safety_reasons = set()
         self.latencies = []
@@ -122,6 +123,10 @@ class TerrainProbe:
             self.maximum_joint_velocity = max(
                 self.maximum_joint_velocity, max(abs(value) for value in velocities)
             )
+            for name, velocity in zip(JOINT_NAMES, velocities):
+                self.maximum_joint_velocities[name] = max(
+                    self.maximum_joint_velocities[name], abs(velocity)
+                )
 
     def ready(self):
         with self.lock:
@@ -205,6 +210,8 @@ class TerrainProbe:
         initial = self.snapshot()
         with self.lock:
             self.initial_foot_heights = tuple(self.foot_heights or ())
+            self.maximum_joint_velocity = 0.0
+            self.maximum_joint_velocities = {name: 0.0 for name in JOINT_NAMES}
         specification = self.protocol["scenarios"][self.scenario]
         command = tuple(float(value) for value in specification["command"])
         duration = float(specification["duration_seconds"])
@@ -233,6 +240,7 @@ class TerrainProbe:
         with self.lock:
             status = dict(self.status or {})
             estimated_velocities = tuple(self.estimated_velocities)
+            maximum_joint_velocities = dict(self.maximum_joint_velocities)
         if estimated_velocities:
             mean_estimated_velocity = [
                 sum(values[index] for values in estimated_velocities)
@@ -268,6 +276,9 @@ class TerrainProbe:
             "maximum_tilt_rad": max(sample["tilt"] for sample in self.samples),
             "minimum_contact_feet": min(sample["contact_feet"] for sample in self.samples),
             "maximum_joint_velocity_radps": self.maximum_joint_velocity,
+            "maximum_joint_velocity_by_name_radps": dict(
+                maximum_joint_velocities
+            ),
             "steady_state_policy_frequency_hz": float(status.get("policy_frequency_hz", 0.0)),
             "maximum_policy_p95_latency_ms": max(self.latencies) if self.latencies else float("inf"),
             "safe_stop_seen": self.safe_stop_seen,

@@ -5,7 +5,7 @@ WORKSPACE_TMP ?= $(abspath ../../tmp)
 export PYTHONPYCACHEPREFIX := $(WORKSPACE_TMP)/pycache
 LEGACY_ENV := PATH=$(PYTHON_BIN_DIR):$(PATH) TORCH_EXTENSIONS_DIR=$(WORKSPACE_TMP)/cache/torch_extensions MPLCONFIGDIR=$(WORKSPACE_TMP)/cache/matplotlib PYTHONPYCACHEPREFIX=$(WORKSPACE_TMP)/pycache
 
-.PHONY: smoke preflight train scale baseline ablation robust-debug robust-scale robust robustness-report export-policy verify-policy viewer metrics eval eval-suite ablation-report e06-train-batch e06-eval-batch e06-audit e07-train-batch e07-eval-batch e08-export e09-preflight e10-validate e11-validate e12-validate e13-validate e14-validate e15-validate e15-terrain-validate visualize-list visualize-dry-run visualize system fault report test
+.PHONY: smoke preflight train scale baseline ablation robust-debug robust-scale robust robustness-report export-policy verify-policy viewer metrics eval eval-suite ablation-report e06-train-batch e06-eval-batch e06-audit e07-train-batch e07-eval-batch e08-export e09-preflight e10-validate e11-validate e12-validate e13-validate e14-validate e15-select-policy e15-validate e15-terrain-validate visualize-list visualize-dry-run visualize system fault report test
 
 smoke:
 	$(QRS) smoke
@@ -127,6 +127,8 @@ e13-validate:
 	WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) $(if $(E11_BATCH_ID),E11_BATCH_ID="$(E11_BATCH_ID)",) scripts/experiments/p01_e13_validate_obstacle_avoidance.sh
 e14-validate:
 	WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) scripts/experiments/p01_e14_validate_anomaly_detection.sh
+e15-select-policy:
+	PYTHON="$(PYTHON)" WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) scripts/experiments/p01_e15_select_and_export_policy.sh
 e15-validate:
 	WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) scripts/experiments/p01_e15_validate_policy_integration.sh
 e15-terrain-validate:

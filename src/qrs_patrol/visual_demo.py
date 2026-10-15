@@ -94,6 +94,22 @@ def latest_e11_map(project_root: Path) -> Path:
     return candidates[0]
 
 
+def latest_e15_policy_root(project_root: Path) -> Path:
+    candidates = sorted(
+        project_root.glob("runs/P01/e15_policy/*/artifact/manifest.json"),
+        reverse=True,
+    )
+    for manifest in candidates:
+        if (manifest.parent / "policy.pt").is_file():
+            return manifest.parent
+    fallback = project_root / "runs/P01/e08_policy/20261013/artifact"
+    if (fallback / "manifest.json").is_file() and (fallback / "policy.pt").is_file():
+        return fallback
+    raise FileNotFoundError(
+        "no E15 or fallback E08 policy artifact was found; run make e15-select-policy"
+    )
+
+
 def expansion_context(
     project_root: Path, workspace_tmp: Path, session_dir: Path
 ) -> Dict[str, str]:
@@ -105,6 +121,10 @@ def expansion_context(
     }
     try:
         context["LATEST_E11_MAP"] = str(latest_e11_map(project_root))
+    except FileNotFoundError:
+        pass
+    try:
+        context["LATEST_E15_POLICY_ROOT"] = str(latest_e15_policy_root(project_root))
     except FileNotFoundError:
         pass
     return context

@@ -4,6 +4,7 @@ from pathlib import Path
 
 from qrs_patrol.visual_demo import (
     expansion_context,
+    latest_e15_policy_root,
     load_registry,
     parse_overrides,
     prepare_scenario,
@@ -14,6 +15,11 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 class VisualDemoTest(unittest.TestCase):
+    def test_policy_resolver_keeps_a_bootstrap_fallback(self):
+        policy_root = latest_e15_policy_root(PROJECT_ROOT)
+        self.assertTrue((policy_root / "policy.pt").is_file())
+        self.assertTrue((policy_root / "manifest.json").is_file())
+
     def test_ros_wrapper_pins_system_python_path_for_noetic_tools(self):
         wrapper = (PROJECT_ROOT / "scripts" / "p01_visualize_scenarios.sh").read_text(
             encoding="utf-8"

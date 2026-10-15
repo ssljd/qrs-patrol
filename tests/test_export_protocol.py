@@ -15,6 +15,7 @@ from qrs_patrol.export_protocol import (
     select_median_seed,
     validate_export_arguments,
 )
+from qrs_patrol.legacy_export import split_export_arguments
 
 
 class ExportProtocolTest(unittest.TestCase):
@@ -25,6 +26,14 @@ class ExportProtocolTest(unittest.TestCase):
         self.assertEqual(select_median_seed(scores), EXPORT_SEED)
         self.assertEqual(config["source"]["selected_seed"], EXPORT_SEED)
 
+    def test_e15_downstream_selection_is_separate_from_e08(self):
+        path = Path(__file__).resolve().parents[1] / "configs/e15_policy_selection.json"
+        config = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(config["downstream_gate"]["selected_seed"], 0)
+        self.assertEqual(config["source"]["phase"], "dr2")
+        self.assertEqual(config["export"]["expected_policy_sha256"], "3047a80937c96ab0039f528c4fdcc6338bf108dcf55cb2b9ce74ba2b4463523c")
+        self.assertEqual(EXPORT_SEED, 2)
+
     def test_export_budget_and_source_are_frozen(self):
         validate_export_arguments(
             "anymal_c_flat", "dr2", 2, 300, 42, 4, 64, True
@@ -33,6 +42,23 @@ class ExportProtocolTest(unittest.TestCase):
             validate_export_arguments(
                 "anymal_c_flat", "dr3", 2, 300, 42, 4, 64, True
             )
+
+    def test_e15_candidate_flag_is_explicit_and_not_forwarded(self):
+        arguments, passthrough = split_export_arguments(
+            [
+                "--training-log-root", "/tmp/training",
+                "--output", "/tmp/output",
+                "--fixed-samples", "/tmp/samples.json",
+                "--source-phase", "dr2",
+                "--source-seed", "0",
+                "--sample-count", "64",
+                "--e15-candidate",
+                "--task", "anymal_c_flat",
+            ]
+        )
+        self.assertTrue(arguments.e15_candidate)
+        self.assertEqual(arguments.source_seed, 0)
+        self.assertEqual(passthrough, ["--task", "anymal_c_flat"])
 
     def test_contract_has_complete_vectors_and_order(self):
         self.assertEqual(len(observation_scale_vector()), OBSERVATION_COUNT)

@@ -8,6 +8,7 @@ from qrs_patrol.locomotion_integration import (
     LegVelocityEstimator,
     VelocityLimiter,
     clamp_joint_targets,
+    command_target_step_limit,
     load_policy_contract,
     ordered_joint_state,
     projected_gravity,
@@ -78,6 +79,13 @@ class LocomotionIntegrationTest(unittest.TestCase):
         targets, count = clamp_joint_targets([2.0] * 12, [-1.0] * 12, [1.0] * 12)
         self.assertEqual(targets, (1.0,) * 12)
         self.assertEqual(count, 12)
+
+    def test_in_place_turn_uses_gentler_target_step_limit(self):
+        self.assertEqual(command_target_step_limit((0.2, 0.0, 0.3), 0.08, 0.04, 0.03), 0.08)
+        self.assertEqual(command_target_step_limit((0.0, 0.0, 0.3), 0.08, 0.04, 0.03), 0.04)
+        self.assertEqual(command_target_step_limit((0.0, 0.0, 0.0), 0.08, 0.04, 0.03), 0.08)
+        with self.assertRaisesRegex(ValueError, "cannot exceed"):
+            command_target_step_limit((0.0, 0.0, 0.3), 0.04, 0.08, 0.03)
 
     def test_e15_audit_recomputes_all_acceptance_checks(self):
         import yaml

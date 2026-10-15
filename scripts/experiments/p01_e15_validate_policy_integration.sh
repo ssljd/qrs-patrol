@@ -7,7 +7,7 @@ workspace_root="${WORKSPACE_ROOT:-$(cd "$project_root/../.." && pwd)}"
 workspace_tmp="${WORKSPACE_TMP:-$workspace_root/tmp}"
 batch_id="${BATCH_ID:-$(date +%Y%m%d)}"
 ros_python="${ROS_PYTHON:-/usr/bin/python3}"
-policy_root="${POLICY_ROOT:-$project_root/runs/P01/e08_policy/20261013/artifact}"
+policy_root="${POLICY_ROOT:-$project_root/runs/P01/e15_policy/20261015-r2/artifact}"
 actuator_model="${ACTUATOR_MODEL:-$workspace_root/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt}"
 mode="formal"
 debug_scenario=""
@@ -37,7 +37,7 @@ case "${1:-}" in
   "") ;;
   *) printf 'ERROR: unknown argument: %s\n' "$1" >&2; exit 64 ;;
 esac
-[[ "$batch_id" =~ ^[0-9]{8}$ ]] || { printf 'ERROR: BATCH_ID must use YYYYMMDD\n' >&2; exit 64; }
+[[ "$batch_id" =~ ^[0-9]{8}(-r[0-9]+)?$ ]] || { printf 'ERROR: BATCH_ID must use YYYYMMDD or YYYYMMDD-rN\n' >&2; exit 64; }
 
 config="$project_root/configs/e15_locomotion.yaml"
 policy="$policy_root/policy.pt"

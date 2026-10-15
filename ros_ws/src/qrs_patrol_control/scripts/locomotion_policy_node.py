@@ -23,6 +23,7 @@ from qrs_patrol.locomotion_integration import (
     LegVelocityEstimator,
     VelocityLimiter,
     clamp_joint_targets,
+    command_target_step_limit,
     load_policy_contract,
     ordered_joint_state,
     projected_gravity,
@@ -82,6 +83,9 @@ class LocomotionPolicyNode:
         self.state_timeout = float(self.config["state"]["timeout_seconds"])
         self.maximum_torque = float(self.config["safety"]["maximum_torque_nm"])
         self.maximum_target_step = float(self.config["safety"]["maximum_target_step_rad"])
+        self.maximum_turn_target_step = float(
+            self.config["safety"]["maximum_turn_target_step_rad"]
+        )
         self.maximum_joint_velocity = float(
             self.config["safety"]["maximum_joint_velocity_radps"]
         )
@@ -386,8 +390,14 @@ class LocomotionPolicyNode:
             bounded, clipped = clamp_joint_targets(
                 raw_targets, self.lower_limits, self.upper_limits
             )
+            target_step_limit = command_target_step_limit(
+                limited,
+                self.maximum_target_step,
+                self.maximum_turn_target_step,
+                self.stand_threshold,
+            )
             stepped = tuple(
-                previous + max(-self.maximum_target_step, min(self.maximum_target_step, target - previous))
+                previous + max(-target_step_limit, min(target_step_limit, target - previous))
                 for previous, target in zip(self.joint_targets, bounded)
             )
             stand_requested = max(abs(value) for value in limited) < self.stand_threshold
