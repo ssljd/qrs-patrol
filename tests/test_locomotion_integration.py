@@ -7,8 +7,9 @@ from qrs_patrol.locomotion_integration import (
     JOINT_NAMES,
     LegVelocityEstimator,
     VelocityLimiter,
+    adapt_in_place_turn,
     clamp_joint_targets,
-    command_target_step_limit,
+    command_is_in_place_turn,
     load_policy_contract,
     ordered_joint_state,
     projected_gravity,
@@ -80,12 +81,17 @@ class LocomotionIntegrationTest(unittest.TestCase):
         self.assertEqual(targets, (1.0,) * 12)
         self.assertEqual(count, 12)
 
-    def test_in_place_turn_uses_gentler_target_step_limit(self):
-        self.assertEqual(command_target_step_limit((0.2, 0.0, 0.3), 0.08, 0.04, 0.03), 0.08)
-        self.assertEqual(command_target_step_limit((0.0, 0.0, 0.3), 0.08, 0.04, 0.03), 0.04)
-        self.assertEqual(command_target_step_limit((0.0, 0.0, 0.0), 0.08, 0.04, 0.03), 0.08)
-        with self.assertRaisesRegex(ValueError, "cannot exceed"):
-            command_target_step_limit((0.0, 0.0, 0.3), 0.04, 0.08, 0.03)
+    def test_in_place_turn_is_adapted_to_small_forward_arc(self):
+        self.assertTrue(command_is_in_place_turn((0.0, 0.0, 0.3), 0.03))
+        self.assertFalse(command_is_in_place_turn((0.2, 0.0, 0.3), 0.03))
+        adapted, active = adapt_in_place_turn((0.0, 0.0, 0.3), 0.03, 0.04)
+        self.assertTrue(active)
+        self.assertEqual(adapted, (0.04, 0.0, 0.3))
+        unchanged, active = adapt_in_place_turn((0.2, 0.0, 0.3), 0.03, 0.04)
+        self.assertFalse(active)
+        self.assertEqual(unchanged, (0.2, 0.0, 0.3))
+        with self.assertRaisesRegex(ValueError, "must be finite and positive"):
+            adapt_in_place_turn((0.0, 0.0, 0.3), 0.03, 0.0)
 
     def test_e15_audit_recomputes_all_acceptance_checks(self):
         import yaml

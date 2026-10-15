@@ -271,22 +271,29 @@ def clamp_joint_targets(
     return clipped, sum(value != bounded for value, bounded in zip(values, clipped))
 
 
-def command_target_step_limit(
-    command: Sequence[float],
-    maximum_step_rad: float,
-    turn_step_rad: float,
-    motion_threshold: float,
-) -> float:
-    """Use a gentler action slew limit for in-place turns than translations."""
-
+def command_is_in_place_turn(
+    command: Sequence[float], motion_threshold: float
+) -> bool:
     linear_x, linear_y, angular_z = _finite_vector(command, 3, "command")
-    limits = (float(maximum_step_rad), float(turn_step_rad), float(motion_threshold))
-    if not all(math.isfinite(value) and value > 0.0 for value in limits):
-        raise ValueError("target step limits and motion threshold must be positive")
-    if turn_step_rad > maximum_step_rad:
-        raise ValueError("turn target step limit cannot exceed the translation limit")
-    in_place_turn = (
+    if not math.isfinite(motion_threshold) or motion_threshold <= 0.0:
+        raise ValueError("motion threshold must be positive")
+    return (
         max(abs(linear_x), abs(linear_y)) < motion_threshold
         and abs(angular_z) >= motion_threshold
     )
-    return turn_step_rad if in_place_turn else maximum_step_rad
+
+
+def adapt_in_place_turn(
+    command: Sequence[float],
+    motion_threshold: float,
+    minimum_turning_linear_speed: float,
+) -> Tuple[Tuple[float, float, float], bool]:
+    """Convert an unstable zero-radius turn into a small forward arc."""
+
+    values = _finite_vector(command, 3, "command")
+    speed = float(minimum_turning_linear_speed)
+    if not math.isfinite(speed) or speed <= 0.0:
+        raise ValueError("minimum turning linear speed must be finite and positive")
+    if not command_is_in_place_turn(values, motion_threshold):
+        return values, False
+    return (speed, values[1], values[2]), True
