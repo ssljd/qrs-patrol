@@ -88,7 +88,7 @@ requests.
 Formal E16 validation uses one fresh ROS master and Gazebo instance per fault:
 
 ```bash
-make e16-validate BATCH_ID=20261016-r1 \
+make e16-validate BATCH_ID=20261016-r2 \
   M0_BATCH_ID=20261016-r5 \
   TERRAIN_BATCH_ID=20261016-r5 \
   PATROL_BATCH_ID=20261016-r6

@@ -13,4 +13,3 @@ provenance:
   locomotion_acceptance: runs/P01/e15_policy_integration/20261016-r5/evidence/locomotion-audit.json
   terrain_acceptance: runs/P01/e15_terrain/20261016-r5/evidence/terrain-audit.json
   patrol_acceptance: runs/P01/e15_patrol/20261016-r6/evidence/patrol-audit.json
-  system_acceptance: runs/P01/e16_fault_recovery/20261016-r1/evidence/e16-audit.json

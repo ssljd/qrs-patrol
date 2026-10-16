@@ -339,7 +339,7 @@ make fault FAULT=sensor_interruption
 scripts/experiments/p01_e16_validate_fault_recovery.sh --dry-run
 scripts/experiments/p01_e16_validate_fault_recovery.sh --debug-fault external_push
 scripts/experiments/p01_e16_validate_fault_recovery.sh --debug
-make e16-validate BATCH_ID=20261016-r1 \
+make e16-validate BATCH_ID=20261016-r2 \
   M0_BATCH_ID=20261016-r5 \
   TERRAIN_BATCH_ID=20261016-r5 \
   PATROL_BATCH_ID=20261016-r6
@@ -347,7 +347,8 @@ make e16-validate BATCH_ID=20261016-r1 \
 
 正式模式要求工作树干净、三个 E15 前置审计均通过，并拒绝覆盖已有批次。八种故障各使用
 全新的 ROS master 和 Gazebo；`SAFE_STOP` 必须显式恢复，`WARNING`/`DEGRADED` 在稳定窗口
-后自动恢复。正式批次 `20261016-r1` 的 8/8 场景、资源指标和独立审计全部通过。
+后自动恢复。生产化收敛批次 `20261016-r2` 的 8/8 场景、资源指标和 59/59 项独立审计
+检查全部通过。
 
 ## 路径和温控
 

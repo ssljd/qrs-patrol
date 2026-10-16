@@ -36,7 +36,7 @@ resource supervision, latched safe-stop, bounded recovery, and the formal
 fault campaign. Component-specific values remain in the functional runtime,
 localization, planner and perception files referenced by the root.
 The accepted batches are `20261016-r5` for M0/terrain, `20261016-r6` for
-patrol, and `20261016-r1` for E16 fault recovery. The operational entry is:
+patrol, and `20261016-r2` for production-convergence fault recovery. The operational entry is:
 
 ```bash
 make system
