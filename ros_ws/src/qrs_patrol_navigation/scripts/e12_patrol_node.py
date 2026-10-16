@@ -34,6 +34,17 @@ class PatrolNode:
         self.event_log_path = Path(rospy.get_param("~event_log"))
         self.summary_path = Path(rospy.get_param("~summary_file"))
         start_mode = str(rospy.get_param("~start_mode", "start"))
+        self.navigation_backend = str(
+            rospy.get_param("~navigation_backend", "direct")
+        )
+        if self.navigation_backend not in {"direct", "move_base"}:
+            raise ValueError("navigation_backend must be direct or move_base")
+        self.command_topic = str(
+            rospy.get_param("~command_topic", "/qrs_anymal/cmd_vel_m0")
+        )
+        self.experiment_id = str(
+            rospy.get_param("~experiment_id", "P01-E12-M0")
+        )
         if start_mode not in {"start", "resume"}:
             raise ValueError("start_mode must be start or resume")
         self.route = load_route(route_path)
@@ -52,8 +63,19 @@ class PatrolNode:
         self.summary_written = self.summary_path.exists()
         self.return_started: Optional[float] = None
         self.command_publisher = rospy.Publisher(
-            "/qrs_anymal/cmd_vel_m0", Twist, queue_size=1
+            self.command_topic, Twist, queue_size=1
         )
+        self.move_base_client = None
+        self.move_base_goal_key = None
+        if self.navigation_backend == "move_base":
+            import actionlib
+            from move_base_msgs.msg import MoveBaseAction
+
+            self.move_base_client = actionlib.SimpleActionClient(
+                "/move_base", MoveBaseAction
+            )
+            if not self.move_base_client.wait_for_server(rospy.Duration(60.0)):
+                raise RuntimeError("move_base action server did not become ready")
         self.state_publisher = rospy.Publisher(
             "/p01/patrol/state", String, queue_size=1, latch=True
         )
@@ -166,10 +188,48 @@ class PatrolNode:
         message.angular.z = angular_z
         self.command_publisher.publish(message)
 
+    def _send_move_base_goal(self, waypoint: Mapping[str, Any], key: Any) -> None:
+        import rospy
+        from move_base_msgs.msg import MoveBaseGoal
+
+        if self.move_base_client is None:
+            raise RuntimeError("move_base client is unavailable")
+        if self.move_base_goal_key == key:
+            return
+        goal = MoveBaseGoal()
+        goal.target_pose.header.stamp = rospy.Time.now()
+        goal.target_pose.header.frame_id = "map"
+        goal.target_pose.pose.position.x = float(waypoint["x"])
+        goal.target_pose.pose.position.y = float(waypoint["y"])
+        goal.target_pose.pose.orientation.z = math.sin(float(waypoint["yaw"]) / 2.0)
+        goal.target_pose.pose.orientation.w = math.cos(float(waypoint["yaw"]) / 2.0)
+        self.move_base_client.send_goal(goal)
+        self.move_base_goal_key = key
+
+    def _move_base_outcome(self) -> Optional[str]:
+        from actionlib_msgs.msg import GoalStatus
+
+        if self.move_base_client is None or self.move_base_goal_key is None:
+            return None
+        state = self.move_base_client.get_state()
+        if state == GoalStatus.SUCCEEDED:
+            return "succeeded"
+        if state in {
+            GoalStatus.ABORTED,
+            GoalStatus.REJECTED,
+            GoalStatus.RECALLED,
+            GoalStatus.LOST,
+        }:
+            return "failed"
+        return None
+
     def stop(self) -> None:
         import rospy
 
         try:
+            if self.move_base_client is not None and self.move_base_goal_key is not None:
+                self.move_base_client.cancel_goal()
+                self.move_base_goal_key = None
             self._command(0.0, 0.0)
         except rospy.ROSException:
             pass
@@ -289,7 +349,9 @@ class PatrolNode:
     def _write_summary(self) -> None:
         if self.summary_written:
             return
-        write_json(self.summary_path, build_mission_summary(self.route, self.progress))
+        summary = build_mission_summary(self.route, self.progress)
+        summary["experiment_id"] = self.experiment_id
+        write_json(self.summary_path, summary)
         self.summary_written = True
         self._append_event("summary_written")
 
@@ -346,6 +408,21 @@ class PatrolNode:
             return_id = self.route["return_waypoint_id"]
             waypoint = next(item for item in self.route["waypoints"] if item["id"] == return_id)
             self._publish_target(waypoint)
+            if self.navigation_backend == "move_base":
+                self._send_move_base_goal(waypoint, ("return", return_id))
+                outcome = self._move_base_outcome()
+                if outcome == "succeeded":
+                    self.move_base_goal_key = None
+                    self.stop()
+                    self._transition("SAFE_STOP", "returned after checkpoint failure")
+                elif outcome == "failed":
+                    self.move_base_goal_key = None
+                    self.stop()
+                    self._transition("SAFE_STOP", "move_base return failed")
+                elif self.return_started is not None and time.monotonic() - self.return_started > 120.0:
+                    self.stop()
+                    self._transition("SAFE_STOP", "return timeout")
+                return
             guidance = compute_guidance(self.pose, waypoint, self.route["control"])
             self._command(guidance["linear_x"], guidance["angular_z"])
             if guidance["arrived"]:
@@ -363,6 +440,20 @@ class PatrolNode:
         self._publish_target(waypoint)
         if time.monotonic() - self.waypoint_started > float(waypoint["timeout_seconds"]):
             self._handle_failure("navigation timeout")
+            return
+        if self.navigation_backend == "move_base":
+            index = int(self.progress["current_index"])
+            self._send_move_base_goal(waypoint, ("waypoint", index))
+            outcome = self._move_base_outcome()
+            if outcome == "succeeded":
+                self.arrival_pose = dict(self.pose)
+                self.move_base_goal_key = None
+                self.stop()
+                self._transition("ARRIVED", "move_base goal succeeded")
+            elif outcome == "failed":
+                self.move_base_goal_key = None
+                self.stop()
+                self._handle_failure("move_base goal failed")
             return
         guidance = compute_guidance(self.pose, waypoint, self.route["control"])
         self._command(guidance["linear_x"], guidance["angular_z"])

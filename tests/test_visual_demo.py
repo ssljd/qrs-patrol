@@ -43,6 +43,7 @@ class VisualDemoTest(unittest.TestCase):
                 "mapping",
                 "localization",
                 "patrol",
+                "integrated_patrol",
                 "obstacle",
                 "anomaly",
                 "locomotion",
@@ -54,6 +55,21 @@ class VisualDemoTest(unittest.TestCase):
         self.assertTrue(
             all(item["arguments"].get("gui") == "true" for item in registry["scenarios"].values())
         )
+
+    def test_integrated_patrol_wires_move_base_to_ppo_launch(self):
+        registry = load_registry(PROJECT_ROOT / "configs" / "visual_scenarios.yaml")
+        with tempfile.TemporaryDirectory() as temporary:
+            temporary_path = Path(temporary)
+            context = expansion_context(PROJECT_ROOT, temporary_path, temporary_path / "session")
+            scenario = prepare_scenario(registry, "integrated_patrol", context)
+
+        self.assertEqual(
+            scenario["command"][:3],
+            ["roslaunch", "qrs_patrol_navigation", "e15_integrated_patrol.launch"],
+        )
+        self.assertIn("gui:=true", scenario["command"])
+        self.assertIn("rviz:=true", scenario["command"])
+        self.assertTrue(any(item.endswith("configs/e15_patrol_route.yaml") for item in scenario["required_paths"]))
 
     def test_terrain_scenes_pin_world_and_spawn_pose(self):
         registry = load_registry(PROJECT_ROOT / "configs" / "visual_scenarios.yaml")

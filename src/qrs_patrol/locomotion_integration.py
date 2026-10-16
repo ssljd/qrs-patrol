@@ -91,6 +91,15 @@ def quaternion_rotate(
     )
 
 
+def quaternion_yaw(quaternion_xyzw: Sequence[float]) -> float:
+    x, y, z, w = _finite_vector(quaternion_xyzw, 4, "quaternion")
+    norm = math.sqrt(x * x + y * y + z * z + w * w)
+    if norm < 1.0e-9:
+        raise ValueError("quaternion norm is zero")
+    x, y, z, w = x / norm, y / norm, z / norm, w / norm
+    return math.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+
+
 def projected_gravity(quaternion_xyzw: Sequence[float]) -> Tuple[float, float, float]:
     return quaternion_inverse_rotate(quaternion_xyzw, (0.0, 0.0, -1.0))
 
@@ -297,3 +306,99 @@ def adapt_in_place_turn(
     if not command_is_in_place_turn(values, motion_threshold):
         return values, False
     return (speed, values[1], values[2]), True
+
+
+def prioritize_navigation_turn(
+    command: Sequence[float],
+    activation_speed: float,
+    maximum_turning_linear_speed: float,
+    minimum_turning_angular_speed: float,
+) -> Tuple[Tuple[float, float, float], bool]:
+    """Convert a low-speed mixed DWA command into a stable turning arc."""
+
+    values = _finite_vector(command, 3, "command")
+    activation = float(activation_speed)
+    linear = float(maximum_turning_linear_speed)
+    angular = float(minimum_turning_angular_speed)
+    if not all(math.isfinite(item) and item > 0.0 for item in (activation, linear, angular)):
+        raise ValueError("turn prioritization speeds must be finite and positive")
+    if abs(values[2]) < activation or max(abs(values[0]), abs(values[1])) > 2.0 * linear:
+        return values, False
+    return (linear, 0.0, math.copysign(max(abs(values[2]), angular), values[2])), True
+
+
+def compensate_translation_deadzone(
+    command: Sequence[float],
+    motion_threshold: float,
+    minimum_translation_speed: float,
+) -> Tuple[Tuple[float, float, float], bool]:
+    """Lift small non-zero planar commands above the learned gait deadzone."""
+
+    values = list(_finite_vector(command, 3, "command"))
+    minimum = float(minimum_translation_speed)
+    if not math.isfinite(minimum) or minimum <= motion_threshold:
+        raise ValueError("minimum translation speed must exceed the motion threshold")
+    active = False
+    for index in (0, 1):
+        if motion_threshold <= abs(values[index]) < minimum:
+            values[index] = math.copysign(minimum, values[index])
+            active = True
+    return tuple(values), active
+
+
+def integrate_planar_odometry(
+    pose_xy_yaw: Sequence[float],
+    body_velocity_xyz: Sequence[float],
+    yaw_rate: float,
+    dt_seconds: float,
+) -> Tuple[float, float, float]:
+    """Integrate body-frame leg velocity and IMU yaw rate in the odom frame."""
+
+    x, y, yaw = _finite_vector(pose_xy_yaw, 3, "odometry pose")
+    velocity = _finite_vector(body_velocity_xyz, 3, "body velocity")
+    rate = float(yaw_rate)
+    dt = float(dt_seconds)
+    if not math.isfinite(rate):
+        raise ValueError("yaw rate contains NaN or Inf")
+    if not math.isfinite(dt) or dt < 0.0:
+        raise ValueError("odometry dt must be finite and non-negative")
+    midpoint_yaw = yaw + 0.5 * rate * dt
+    x += (
+        math.cos(midpoint_yaw) * velocity[0]
+        - math.sin(midpoint_yaw) * velocity[1]
+    ) * dt
+    y += (
+        math.sin(midpoint_yaw) * velocity[0]
+        + math.cos(midpoint_yaw) * velocity[1]
+    ) * dt
+    yaw = math.atan2(math.sin(yaw + rate * dt), math.cos(yaw + rate * dt))
+    return x, y, yaw
+
+
+def stabilize_navigation_velocity(
+    estimated_velocity_xyz: Sequence[float],
+    command_xyz: Sequence[float],
+    motion_threshold: float,
+) -> Tuple[float, float, float]:
+    """Reject contact-slip components that contradict a non-holonomic command.
+
+    Contact-foot translation is not observable during a commanded turn when all
+    stance feet slip together. IMU heading remains observable, so translation is
+    held while the odometry integrator applies the measured yaw.
+    """
+
+    velocity = list(_finite_vector(estimated_velocity_xyz, 3, "estimated velocity"))
+    command = _finite_vector(command_xyz, 3, "command")
+    if not math.isfinite(motion_threshold) or motion_threshold <= 0.0:
+        raise ValueError("motion threshold must be positive")
+    # Small DWA steering corrections must still accumulate forward progress.
+    # Freeze only a deliberate turn (four times the general motion deadband).
+    if abs(command[2]) >= 4.0 * motion_threshold:
+        return (0.0, 0.0, 0.0)
+    for index in (0, 1):
+        if abs(command[index]) < motion_threshold:
+            velocity[index] = 0.0
+        elif velocity[index] * command[index] < 0.0:
+            velocity[index] = 0.0
+    velocity[2] = 0.0
+    return tuple(velocity)

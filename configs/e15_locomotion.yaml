@@ -15,7 +15,10 @@ command:
   acceleration: [0.40, 0.40, 1.00]
   timeout_seconds: 0.30
   stand_threshold: 0.03
+  minimum_translation_speed: 0.15
   minimum_turning_linear_speed: 0.04
+  turning_activation_speed: 0.06
+  minimum_turning_angular_speed: 0.30
 state:
   timeout_seconds: 0.10
   velocity_smoothing: 0.25

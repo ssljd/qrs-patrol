@@ -116,6 +116,10 @@ def validate_route_document(document: Mapping[str, Any]) -> Dict[str, Any]:
             control_raw.get("heading_tolerance_rad", 0.18),
             "control.heading_tolerance_rad",
         ),
+        "minimum_transient_base_height_m": _finite_number(
+            control_raw.get("minimum_transient_base_height_m", 0.25),
+            "control.minimum_transient_base_height_m",
+        ),
         "linear_gain": _finite_number(control_raw.get("linear_gain", 0.7), "control.linear_gain"),
         "angular_gain": _finite_number(control_raw.get("angular_gain", 1.4), "control.angular_gain"),
     }

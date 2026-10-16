@@ -1,0 +1,56 @@
+<launch>
+  <arg name="policy"/>
+  <arg name="manifest"/>
+  <arg name="actuator_model"/>
+  <arg name="locomotion_config"/>
+  <arg name="map_file"/>
+  <arg name="route"/>
+  <arg name="progress_file"/>
+  <arg name="event_log"/>
+  <arg name="summary_file"/>
+  <arg name="start_mode" default="start"/>
+  <arg name="gui" default="false"/>
+  <arg name="rviz" default="false"/>
+
+  <include file="$(find qrs_patrol_control)/launch/e15_locomotion_policy.launch">
+    <arg name="policy" value="$(arg policy)"/>
+    <arg name="manifest" value="$(arg manifest)"/>
+    <arg name="actuator_model" value="$(arg actuator_model)"/>
+    <arg name="config" value="$(arg locomotion_config)"/>
+    <arg name="world_name" value="$(find qrs_patrol_bringup)/worlds/e11_mapping_room.world"/>
+    <arg name="gui" value="$(arg gui)"/>
+  </include>
+
+  <node name="map_server" pkg="map_server" type="map_server"
+        args="$(arg map_file)" output="screen"/>
+
+  <node name="amcl" pkg="amcl" type="amcl" output="screen">
+    <rosparam command="load" file="$(find qrs_patrol_navigation)/config/e15_amcl.yaml"/>
+    <remap from="scan" to="/qrs_anymal/scan"/>
+  </node>
+
+  <node name="move_base" pkg="move_base" type="move_base" clear_params="true" output="screen">
+    <rosparam command="load" file="$(find qrs_patrol_navigation)/config/e13_move_base.yaml"/>
+    <rosparam command="load" file="$(find qrs_patrol_navigation)/config/e15_dwa_local_planner.yaml"/>
+    <rosparam command="load" file="$(find qrs_patrol_navigation)/config/e13_costmap_common.yaml" ns="global_costmap"/>
+    <rosparam command="load" file="$(find qrs_patrol_navigation)/config/e13_costmap_common.yaml" ns="local_costmap"/>
+    <rosparam command="load" file="$(find qrs_patrol_navigation)/config/e13_global_costmap.yaml" ns="global_costmap"/>
+    <rosparam command="load" file="$(find qrs_patrol_navigation)/config/e13_local_costmap.yaml" ns="local_costmap"/>
+    <remap from="cmd_vel" to="/p01/cmd_vel_nav"/>
+  </node>
+
+  <node name="e15_patrol" pkg="qrs_patrol_navigation"
+        type="e12_patrol_node.py" ns="qrs_anymal" output="screen">
+    <param name="route" value="$(arg route)"/>
+    <param name="progress_file" value="$(arg progress_file)"/>
+    <param name="event_log" value="$(arg event_log)"/>
+    <param name="summary_file" value="$(arg summary_file)"/>
+    <param name="start_mode" value="$(arg start_mode)"/>
+    <param name="navigation_backend" value="move_base"/>
+    <param name="command_topic" value="/p01/cmd_vel_nav"/>
+    <param name="experiment_id" value="P01-E15-M2-PATROL"/>
+  </node>
+
+  <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz"
+        args="-d $(find qrs_patrol_navigation)/rviz/e13_obstacle_avoidance.rviz" output="screen"/>
+</launch>

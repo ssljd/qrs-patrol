@@ -10,11 +10,16 @@ from qrs_patrol.locomotion_integration import (
     adapt_in_place_turn,
     clamp_joint_targets,
     command_is_in_place_turn,
+    compensate_translation_deadzone,
+    integrate_planar_odometry,
     load_policy_contract,
     ordered_joint_state,
     projected_gravity,
+    prioritize_navigation_turn,
     quaternion_rotate,
+    quaternion_yaw,
     raw_observation,
+    stabilize_navigation_velocity,
 )
 from qrs_patrol.locomotion_validation import (
     REQUIRED_SCENARIOS,
@@ -57,6 +62,7 @@ class LocomotionIntegrationTest(unittest.TestCase):
         self.assertAlmostEqual(vector[0], 0.0, places=7)
         self.assertAlmostEqual(vector[1], 1.0, places=7)
         self.assertAlmostEqual(vector[2], 0.0, places=7)
+        self.assertAlmostEqual(quaternion_yaw((0, 0, half, half)), math.pi / 2.0)
 
     def test_limiter_clamps_acceleration_and_times_out(self):
         limiter = VelocityLimiter(CommandLimits((0.25, 0.15, 0.5), (0.5, 0.5, 1.0), 0.3))
@@ -76,6 +82,24 @@ class LocomotionIntegrationTest(unittest.TestCase):
         self.assertEqual(count, 2)
         self.assertAlmostEqual(velocity[0], 0.1, places=7)
 
+    def test_planar_odometry_rotates_body_velocity_at_midpoint_heading(self):
+        x, y, yaw = integrate_planar_odometry((0, 0, 0), (1, 0, 0), math.pi, 0.5)
+        self.assertAlmostEqual(x, math.sqrt(0.5) / 2.0, places=7)
+        self.assertAlmostEqual(y, math.sqrt(0.5) / 2.0, places=7)
+        self.assertAlmostEqual(yaw, math.pi / 2.0, places=7)
+
+    def test_navigation_velocity_rejects_contact_slip_against_command(self):
+        velocity = stabilize_navigation_velocity((-0.1, 0.2, -0.3), (0.2, 0, 0), 0.03)
+        self.assertEqual(velocity, (0.0, 0.0, 0.0))
+        velocity = stabilize_navigation_velocity((0.1, -0.2, 0.3), (0.2, -0.1, 0), 0.03)
+        self.assertEqual(velocity, (0.1, -0.2, 0.0))
+
+    def test_navigation_velocity_holds_translation_during_commanded_turn(self):
+        velocity = stabilize_navigation_velocity(
+            (0.30, -0.20, 0.0), (0.10, 0.0, 0.15), 0.03
+        )
+        self.assertEqual(velocity, (0.0, 0.0, 0.0))
+
     def test_joint_target_safety_bounds_are_explicit(self):
         targets, count = clamp_joint_targets([2.0] * 12, [-1.0] * 12, [1.0] * 12)
         self.assertEqual(targets, (1.0,) * 12)
@@ -92,6 +116,31 @@ class LocomotionIntegrationTest(unittest.TestCase):
         self.assertEqual(unchanged, (0.2, 0.0, 0.3))
         with self.assertRaisesRegex(ValueError, "must be finite and positive"):
             adapt_in_place_turn((0.0, 0.0, 0.3), 0.03, 0.0)
+
+    def test_low_speed_mixed_navigation_command_prioritizes_turn(self):
+        command, active = prioritize_navigation_turn(
+            (0.04, 0.0, -0.08), 0.06, 0.04, 0.25
+        )
+        self.assertTrue(active)
+        self.assertEqual(command, (0.04, 0.0, -0.25))
+        command, active = prioritize_navigation_turn(
+            (0.12, 0.0, -0.08), 0.06, 0.04, 0.25
+        )
+        self.assertFalse(active)
+        self.assertEqual(command, (0.12, 0.0, -0.08))
+        command, active = prioritize_navigation_turn(
+            (0.0, 0.12, -0.08), 0.06, 0.04, 0.25
+        )
+        self.assertFalse(active)
+        self.assertEqual(command, (0.0, 0.12, -0.08))
+
+    def test_small_translation_is_lifted_above_policy_deadzone(self):
+        adapted, active = compensate_translation_deadzone((0.04, -0.08, 0.2), 0.03, 0.1)
+        self.assertTrue(active)
+        self.assertEqual(adapted, (0.1, -0.1, 0.2))
+        unchanged, active = compensate_translation_deadzone((0.0, 0.12, 0.2), 0.03, 0.1)
+        self.assertFalse(active)
+        self.assertEqual(unchanged, (0.0, 0.12, 0.2))
 
     def test_e15_audit_recomputes_all_acceptance_checks(self):
         import yaml

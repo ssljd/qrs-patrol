@@ -62,6 +62,33 @@ scenarios:
       - ${LATEST_E11_MAP}
       - ${PROJECT_ROOT}/configs/e12_warehouse_route.yaml
 
+  integrated_patrol:
+    title: E15 PPO 完整巡检
+    description: 使用腿式里程计、AMCL、全向 move_base 和冻结 PPO 自动运行四航点路线。
+    package: qrs_patrol_navigation
+    launch: e15_integrated_patrol.launch
+    arguments:
+      policy: ${LATEST_E15_POLICY_ROOT}/policy.pt
+      manifest: ${LATEST_E15_POLICY_ROOT}/manifest.json
+      actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
+      locomotion_config: ${PROJECT_ROOT}/configs/e15_locomotion.yaml
+      map_file: ${PROJECT_ROOT}/configs/e15_warehouse_map.yaml
+      route: ${PROJECT_ROOT}/configs/e15_patrol_route.yaml
+      progress_file: ${SESSION_DIR}/patrol-progress.json
+      event_log: ${SESSION_DIR}/patrol-events.jsonl
+      summary_file: ${SESSION_DIR}/patrol-summary.json
+      start_mode: start
+      gui: true
+      rviz: true
+    required_paths:
+      - ${LATEST_E15_POLICY_ROOT}/policy.pt
+      - ${LATEST_E15_POLICY_ROOT}/manifest.json
+      - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
+      - ${PROJECT_ROOT}/configs/e15_locomotion.yaml
+      - ${PROJECT_ROOT}/configs/e15_warehouse_map.yaml
+      - ${PROJECT_ROOT}/configs/e15_patrol_route.yaml
+      - ${PROJECT_ROOT}/runs/P01/e11_navigation/20261013/evidence/maps/e11_m0.pgm
+
   obstacle:
     title: 动态避障
     description: 自动运行无障碍、静态、窄道、横穿和完全封堵场景。

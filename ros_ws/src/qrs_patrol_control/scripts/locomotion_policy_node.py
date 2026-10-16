@@ -9,7 +9,8 @@ import time
 from collections import deque
 
 from gazebo_msgs.msg import ContactsState
-from geometry_msgs.msg import Twist
+from geometry_msgs.msg import TransformStamped, Twist
+from nav_msgs.msg import Odometry
 import rospy
 from sensor_msgs.msg import Imu, JointState
 from std_msgs.msg import Float64, Float64MultiArray, String
@@ -24,11 +25,16 @@ from qrs_patrol.locomotion_integration import (
     VelocityLimiter,
     adapt_in_place_turn,
     clamp_joint_targets,
+    compensate_translation_deadzone,
+    integrate_planar_odometry,
     load_policy_contract,
     ordered_joint_state,
     projected_gravity,
+    prioritize_navigation_turn,
     quaternion_rotate,
+    quaternion_yaw,
     raw_observation,
+    stabilize_navigation_velocity,
 )
 
 
@@ -92,8 +98,25 @@ class LocomotionPolicyNode:
         self.minimum_turning_linear_speed = float(
             self.config["command"]["minimum_turning_linear_speed"]
         )
+        self.minimum_translation_speed = float(
+            self.config["command"]["minimum_translation_speed"]
+        )
+        self.turning_activation_speed = float(
+            self.config["command"]["turning_activation_speed"]
+        )
+        self.minimum_turning_angular_speed = float(
+            self.config["command"]["minimum_turning_angular_speed"]
+        )
         if self.minimum_turning_linear_speed > float(self.config["command"]["maximum"][0]):
             raise ValueError("minimum turning linear speed exceeds the forward speed limit")
+        if self.minimum_translation_speed > min(
+            float(value) for value in self.config["command"]["maximum"][:2]
+        ):
+            raise ValueError("minimum translation speed exceeds a planar speed limit")
+        if self.minimum_turning_angular_speed > float(
+            self.config["command"]["maximum"][2]
+        ):
+            raise ValueError("minimum turning angular speed exceeds the yaw speed limit")
         self.maximum_joint_velocity = float(
             self.config["safety"]["maximum_joint_velocity_radps"]
         )
@@ -166,12 +189,18 @@ class LocomotionPolicyNode:
         self.last_error = ""
         self.safety_reason = ""
         self.latest_efforts = (0.0,) * 12
+        self.odometry_x = 0.0
+        self.odometry_y = 0.0
+        self.odometry_yaw = 0.0
+        self.odometry_last_time = None
+        self.initial_imu_yaw = None
 
         self.actuator_input = torch.zeros(12, 1, 2, dtype=torch.float32)
         self.actuator_hidden = torch.zeros(2, 12, 8, dtype=torch.float32)
         self.actuator_cell = torch.zeros(2, 12, 8, dtype=torch.float32)
         self.tf_buffer = tf2_ros.Buffer(cache_time=rospy.Duration(2.0))
         self.tf_listener = tf2_ros.TransformListener(self.tf_buffer)
+        self.odometry_tf_broadcaster = tf2_ros.TransformBroadcaster()
 
         controller_suffix = (
             "position_controller"
@@ -188,6 +217,9 @@ class LocomotionPolicyNode:
         ]
         self.limited_command_publisher = rospy.Publisher(
             "/p01/cmd_vel_limited", Twist, queue_size=1
+        )
+        self.odometry_publisher = rospy.Publisher(
+            "/qrs_anymal/odom", Odometry, queue_size=10
         )
         self.status_publisher = rospy.Publisher(
             "/p01/locomotion/status", String, queue_size=1, latch=True
@@ -309,6 +341,66 @@ class LocomotionPolicyNode:
         message.linear.x, message.linear.y, message.angular.z = values
         self.limited_command_publisher.publish(message)
 
+    def publish_leg_odometry(
+        self, stamp, base_velocity, angular_velocity, sensor_orientation
+    ):
+        sensor_yaw = quaternion_yaw(sensor_orientation)
+        if self.initial_imu_yaw is None:
+            self.initial_imu_yaw = sensor_yaw
+        absolute_yaw = math.atan2(
+            math.sin(sensor_yaw - self.initial_imu_yaw),
+            math.cos(sensor_yaw - self.initial_imu_yaw),
+        )
+        if self.odometry_last_time is None:
+            self.odometry_last_time = stamp
+            self.odometry_yaw = absolute_yaw
+        else:
+            dt = max(0.0, min(0.1, (stamp - self.odometry_last_time).to_sec()))
+            yaw_delta = math.atan2(
+                math.sin(absolute_yaw - self.odometry_yaw),
+                math.cos(absolute_yaw - self.odometry_yaw),
+            )
+            self.odometry_x, self.odometry_y, self.odometry_yaw = (
+                integrate_planar_odometry(
+                    (self.odometry_x, self.odometry_y, self.odometry_yaw),
+                    base_velocity,
+                    yaw_delta / dt if dt > 0.0 else 0.0,
+                    dt,
+                )
+            )
+            self.odometry_yaw = absolute_yaw
+            self.odometry_last_time = stamp
+
+        odometry = Odometry()
+        odometry.header.stamp = stamp
+        odometry.header.frame_id = "odom"
+        odometry.child_frame_id = "base_footprint"
+        odometry.pose.pose.position.x = self.odometry_x
+        odometry.pose.pose.position.y = self.odometry_y
+        odometry.pose.pose.orientation.z = math.sin(self.odometry_yaw / 2.0)
+        odometry.pose.pose.orientation.w = math.cos(self.odometry_yaw / 2.0)
+        odometry.pose.covariance[0] = 0.04
+        odometry.pose.covariance[7] = 0.04
+        odometry.pose.covariance[35] = 0.03
+        odometry.twist.twist.linear.x = base_velocity[0]
+        odometry.twist.twist.linear.y = base_velocity[1]
+        odometry.twist.twist.linear.z = base_velocity[2]
+        odometry.twist.twist.angular.x = angular_velocity[0]
+        odometry.twist.twist.angular.y = angular_velocity[1]
+        odometry.twist.twist.angular.z = angular_velocity[2]
+        odometry.twist.covariance[0] = 0.04
+        odometry.twist.covariance[7] = 0.04
+        odometry.twist.covariance[35] = 0.03
+        self.odometry_publisher.publish(odometry)
+
+        transform = TransformStamped()
+        transform.header = odometry.header
+        transform.child_frame_id = odometry.child_frame_id
+        transform.transform.translation.x = self.odometry_x
+        transform.transform.translation.y = self.odometry_y
+        transform.transform.rotation = odometry.pose.pose.orientation
+        self.odometry_tf_broadcaster.sendTransform(transform)
+
     def imu_measurements_in_base(self, imu):
         sensor_frame = imu.header.frame_id or "imu_link"
         transform = self.tf_buffer.lookup_transform(
@@ -356,17 +448,49 @@ class LocomotionPolicyNode:
         if not self.enabled or self.safe_stop_active:
             limited = (0.0, 0.0, 0.0)
             self.limiter.reset()
-        limited, turn_arc_active = adapt_in_place_turn(
+        limited, turn_priority_active = prioritize_navigation_turn(
             limited,
-            self.stand_threshold,
+            self.turning_activation_speed,
             self.minimum_turning_linear_speed,
+            self.minimum_turning_angular_speed,
         )
-        if turn_arc_active and self.command_reason == "active":
+        translation_deadzone_active = False
+        turn_arc_active = False
+        if not turn_priority_active:
+            limited, translation_deadzone_active = compensate_translation_deadzone(
+                limited,
+                self.stand_threshold,
+                self.minimum_translation_speed,
+            )
+            limited, turn_arc_active = adapt_in_place_turn(
+                limited,
+                self.stand_threshold,
+                self.minimum_turning_linear_speed,
+            )
+        if turn_priority_active and self.command_reason == "active":
+            self.command_reason = "active_turn_priority"
+        elif turn_arc_active and self.command_reason == "active":
             self.command_reason = "active_turn_arc"
+        elif translation_deadzone_active and self.command_reason == "active":
+            self.command_reason = "active_translation_deadzone"
         self.publish_limited_command(limited)
         feet = self.foot_positions()
         base_velocity, self.contact_count = self.velocity_estimator.update(
             now.to_sec(), feet, self.contacts, angular_velocity
+        )
+        odometry_velocity = stabilize_navigation_velocity(
+            base_velocity, limited, self.stand_threshold
+        )
+        self.publish_leg_odometry(
+            now,
+            odometry_velocity,
+            angular_velocity,
+            (
+                imu.orientation.x,
+                imu.orientation.y,
+                imu.orientation.z,
+                imu.orientation.w,
+            ),
         )
         contacted_heights = [
             -feet[name][2]
@@ -601,6 +725,9 @@ class LocomotionPolicyNode:
                 "imu_age_seconds": (now - self.imu_stamp).to_sec() if self.imu is not None else None,
                 "contact_feet": self.contact_count,
                 "estimated_base_height_m": self.estimated_base_height,
+                "odometry_x_m": self.odometry_x,
+                "odometry_y_m": self.odometry_y,
+                "odometry_yaw_rad": self.odometry_yaw,
                 "command_reason": self.command_reason,
                 "policy_mode": self.policy_mode,
                 "target_clip_count": self.target_clip_count,

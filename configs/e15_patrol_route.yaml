@@ -1,0 +1,49 @@
+route_id: warehouse_route_e15_ppo
+frame_id: map
+return_waypoint_id: checkpoint_01
+control:
+  rate_hz: 10.0
+  maximum_linear_speed_mps: 0.25
+  maximum_angular_speed_radps: 0.50
+  position_tolerance_m: 0.25
+  heading_tolerance_rad: 0.20
+  linear_gain: 0.8
+  angular_gain: 1.5
+  minimum_transient_base_height_m: 0.22
+waypoints:
+  - id: checkpoint_01
+    x: 0.50
+    y: 0.00
+    yaw: 0.00
+    inspect_seconds: 0.50
+    required: true
+    max_retries: 1
+    timeout_seconds: 90.0
+    on_failure: safe_stop
+  - id: checkpoint_02
+    x: 0.50
+    y: 0.50
+    yaw: 0.00
+    inspect_seconds: 0.50
+    required: true
+    max_retries: 1
+    timeout_seconds: 120.0
+    on_failure: safe_stop
+  - id: checkpoint_03
+    x: 0.00
+    y: 0.50
+    yaw: 0.00
+    inspect_seconds: 0.50
+    required: true
+    max_retries: 1
+    timeout_seconds: 120.0
+    on_failure: return
+  - id: checkpoint_04
+    x: 0.00
+    y: 0.00
+    yaw: 0.00
+    inspect_seconds: 0.50
+    required: true
+    max_retries: 1
+    timeout_seconds: 150.0
+    on_failure: safe_stop
