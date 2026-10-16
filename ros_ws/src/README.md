@@ -17,6 +17,11 @@ RViz planner view. E10 adds a landmark world, a reference path, staged RViz disp
 and timestamp checks, and live-to-rosbag-to-replay validation. It does not add
 the `map -> odom -> base_link` localization chain; that remains E11 work.
 
+E16 adds `qrs_patrol_system`. Its launch file is the final composition layer:
+it wraps the accepted E15 runtime with typed raw/guarded I/O, health and
+resource supervision, latched safe-stop, bounded explicit recovery, and
+opt-in fault injection. Algorithm parameters remain in their owning packages.
+
 Use the repository entry point for a reproducible headless build and test:
 
 ```bash
@@ -28,6 +33,7 @@ make e13-validate BATCH_ID=20261014 E11_BATCH_ID=20261013
 make e15-validate BATCH_ID=20261016-r5
 make e15-terrain-validate BATCH_ID=20261016-r5 M0_BATCH_ID=20261016-r5
 make e15-patrol-validate BATCH_ID=20261016-r6 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5
+make e16-validate BATCH_ID=20261016-r1 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5 PATROL_BATCH_ID=20261016-r6
 ```
 
 After a successful run, display the robot and live sensors with:
@@ -57,15 +63,17 @@ and results paths. It starts AMCL, move_base/DWA, the scenario probe and,
 optionally, `e13_obstacle_avoidance.rviz`; see
 `interfaces/obstacle_avoidance.md`.
 
-For the final E15 program, use the repository-level one-command launcher:
+For the final E16 program, use the repository-level one-command launcher:
 
 ```bash
-make visualize SCENARIO=integrated_patrol
+make system
 ```
 
 It starts ANYmal C, the PPO controller, contact-foot odometry, AMCL,
-move_base/DWA, the four-checkpoint mission, Gazebo and RViz. Runtime output is
-kept under the workspace-level `tmp/visual-demo/` directory.
+move_base/DWA, the four-checkpoint mission, anomaly detection, guarded I/O,
+health supervision, Gazebo and RViz. Runtime output is kept under the
+workspace-level `tmp/system/` directory. Use
+`make visualize SCENARIO=integrated_patrol` only for the E15 regression view.
 
 The relative `tmp` path above assumes the command runs from `ros_ws/src`; from
 the repository root use `../../tmp/e09-formal-20261013/catkin-devel/setup.bash`.

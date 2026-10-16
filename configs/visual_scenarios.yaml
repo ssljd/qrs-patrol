@@ -182,8 +182,8 @@ scenarios:
       - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_stairs.world
 
   terrain_low_friction:
-    title: PPO 低摩擦失败复现
-    description: 在 μ=0.7 地面显示当前反向滑移和高度保护边界。
+    title: PPO 低摩擦验收场景
+    description: 在已通过正式验收的 μ=0.7 地面显示冻结 PPO 步态。
     package: qrs_patrol_control
     launch: e15_locomotion_policy.launch
     arguments:

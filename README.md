@@ -4,7 +4,13 @@ P01 四足巡检独立仓库，覆盖 Isaac Gym 运动训练、Gazebo/ROS1 巡�
 
 ## 当前状态
 
-`E15 complete`：E01～E15 的训练评测、策略导出、ROS/Gazebo、导航、巡检、避障、异常检测和 PPO 动力学闭环已经贯通。最终链路为 `move_base/DWA → 速度限幅/步态适配 → 冻结 PPO → ros_control 关节位置环`，状态估计使用接触足腿式里程计、IMU 航向和 AMCL 扫描修正；策略与规划器均不读取 Gazebo 真值。正式批次 `20261016-r5` 已通过 M0 六场景和坡道/台阶/低摩擦验收，正式巡检批次 `20261016-r6` 完成 4/4 检查点。Gazebo 默认模型为固定上游提交的开源 ANYmal C。后续工作可以集中在策略、状态估计、导航和异常检测算法优化，不再新增阶段式旁路。
+`E16 complete`：E01～E16 已收敛为一个可运行系统。唯一组合配置是
+[`configs/p01_system.yaml`](configs/p01_system.yaml)，一键入口 `make system` 同时启动 Gazebo、
+ANYmal C、传感器隔离层、冻结 PPO、腿式里程计、AMCL、move_base/DWA、巡检、异常检测、
+健康监督和 RViz。算法参数仍由各自组件文件拥有，组合配置只引用它们，避免阶段配置复制和
+漂移。正式批次 `20261016-r1` 的 8 类故障隔离验收全部通过；临界故障锁定 safe-stop，
+只能在问题清除后显式、有次数上限地恢复。后续可直接替换策略、定位、规划或检测算法，
+无需再新增阶段式旁路。
 
 ## 固定环境
 
@@ -52,6 +58,7 @@ make e14-validate BATCH_ID=20261014
 make e15-validate BATCH_ID=20261016-r5
 make e15-terrain-validate BATCH_ID=20261016-r5 M0_BATCH_ID=20261016-r5
 make e15-patrol-validate BATCH_ID=20261016-r6 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5
+make e16-validate BATCH_ID=20261016-r1 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5 PATROL_BATCH_ID=20261016-r6
 make visualize-list
 make visualize-dry-run SCENARIO=obstacle
 make visualize SCENARIO=locomotion
@@ -61,12 +68,13 @@ make visualize SCENARIO=terrain_low_friction
 make visualize SCENARIO=integrated_patrol
 make viewer LOG_ROOT=<RUN_DIR>/evidence/training LOAD_RUN=<TRAINING_SUBDIR> CHECKPOINT=5
 make system
-make fault
+make system ALLOW_FAULT_INJECTION=1
+make fault FAULT=sensor_interruption
 make report
 make test
 ```
 
-`preflight` 采集 P01 E01 证据。`train` 固定执行 E02 的 64 环境短训练；`scale` 执行 E03 容量阶梯；`baseline` 只接受 E04 的三个种子并固定执行 2048 环境、300 迭代；`ablation` 同样冻结三个种子和训练预算，并只接受 E06 声明的单变量奖励变体；`robust-debug`、`robust-scale`、`robust` 分别执行 E07 调试、容量和正式预算。`metrics` 从完整控制台日志提取最终/最佳训练回报、FPS、timestep 和训练耗时。训练输出直接写入 `LOG_ROOT`。`eval-suite` 使用 E05 的独立评测器依次运行平地、坡道、台阶、随机地形、外力推动和低摩擦场景，不执行训练更新；`ablation-report` 和 `robustness-report` 分别审计 E06/E07 的训练状态、检查点、评估协议、回合数和失败轨迹；`e08-export` 导出自带预处理和动作缩放的 FP32 TorchScript 策略，并在独立 CPU 进程复验；`e09-preflight` 在隔离临时目录编译 catkin 工作区并自动验收 ROS/Gazebo、模型、控制器、传感器、静态稳定性和实时率；`e10-validate` 验证 TF、传感器频率/方向/时间戳，并实际录制和回放 rosbag；`e12-validate` 执行固定路线、暂停/继续和检查点重启恢复；`e14-validate` 采集受控视觉数据并独立验收异常检测；`e15-validate` 复验冻结策略并在六个独立 Gazebo 场景中验收低速 PPO 闭环；`e15-terrain-validate` 验证 5° 坡道、三阶低台阶中的首阶能力和 μ=0.7 地面；`e15-patrol-validate` 验证 `move_base` 限速输出、PPO、AMCL 和四检查点任务的统一闭环；`viewer` 加载 Isaac Gym 检查点并显示机器人。`system`、`fault`、`report` 仍为脚手架。
+`preflight` 采集 P01 E01 证据。`train` 固定执行 E02 的 64 环境短训练；`scale` 执行 E03 容量阶梯；`baseline` 只接受 E04 的三个种子并固定执行 2048 环境、300 迭代；`ablation` 同样冻结三个种子和训练预算，并只接受 E06 声明的单变量奖励变体；`robust-debug`、`robust-scale`、`robust` 分别执行 E07 调试、容量和正式预算。`metrics` 从完整控制台日志提取最终/最佳训练回报、FPS、timestep 和训练耗时。训练输出直接写入 `LOG_ROOT`。`eval-suite` 使用 E05 的独立评测器依次运行六类场景，不执行训练更新；`ablation-report` 和 `robustness-report` 分别审计 E06/E07；`e08-export` 导出并复验 FP32 TorchScript 策略；`e09-preflight`～`e15-patrol-validate` 依次验收 ROS/Gazebo、传感器、导航、任务、避障、异常检测和 PPO 巡检闭环；`e16-validate` 在八个全新 ROS master/Gazebo 实例中验证监控、分级响应、safe-stop 和有限恢复。`system` 是最终一键可视化入口；`fault` 只在启动时显式允许注入后生效；`report` 仍为预留入口。
 
 E02 要求种子 0、1 连续各成功一次。Viewer 默认运行 600 个仿真步；它证明图形窗口和检查点加载链路可用，不证明机器人已学会稳定行走。
 
@@ -261,7 +269,28 @@ M0 和地形正式批次为 `20261016-r5`，提交 `f090114`；巡检正式批�
 `runs/P01/e15_terrain/20261016-r5/evidence/` 和
 `runs/P01/e15_patrol/20261016-r6/evidence/`。构建、ROS/Gazebo 日志和调试中间产物均位于工作区顶层 `tmp/`。
 
-E04/E06～E15 的批量训练、评测、导出、仿真预检、温控与结果审计脚本位于 `scripts/experiments/`，并采用 `p01_e<阶段>_<动作>_<对象>` 命名。脚本不写死工作区路径或依赖个人 `.codex` 工具目录；完整参数、执行顺序、续跑规则和温控阈值见 [`scripts/README.md`](scripts/README.md)。`tmp/` 只保留调试、构建、容量测试等中间产物，不作为正式入口。
+## E16 正式结果
+
+E16 正式批次 `20261016-r1` 基于提交 `fe5bac4`，独立审计为 `passed`，失败检查为空。
+八个场景分别在全新的 ROS master 与 Gazebo 实例中运行，健康节点不订阅 Gazebo 真值。
+
+| 故障 | 最高状态 | 检测延迟 | safe-stop 响应 | 恢复 |
+|---|---|---:|---:|---|
+| 传感器中断 | `SAFE_STOP` | 0.399 s | 0.251 s | 1 次显式恢复 |
+| 消息延迟 | `SAFE_STOP` | 0.384 s | 0.251 s | 1 次显式恢复 |
+| 数据冻结 | `DEGRADED` | 0.654 s | 不触发 | 自动恢复 |
+| 定位跳变 | `SAFE_STOP` | 0.158 s | 0.251 s | 1 次显式恢复 |
+| 道路阻塞 | `DEGRADED` | 0.799 s | 不触发 | 自动恢复 |
+| 动作延迟 | `SAFE_STOP` | 0.390 s | 0.451 s | 1 次显式恢复 |
+| 外力推撞 | `WARNING` | 0.089 s | 不触发 | 自动恢复 |
+| 推理停止 | `SAFE_STOP` | 0.402 s | 0.451 s | 1 次显式恢复 |
+
+所有检测均低于 1 秒，所有 safe-stop 响应低于 1.25 秒；CPU、内存、GPU、磁盘指标完整。
+正式审计位于 `runs/P01/e16_fault_recovery/20261016-r1/evidence/e16-audit.json`。统一配置、
+I/O 边界、状态机和可替换算法位置见
+[`interfaces/system_safety.md`](interfaces/system_safety.md)。
+
+E04/E06～E16 的批量训练、评测、导出、仿真预检、温控与结果审计脚本位于 `scripts/experiments/`，并采用 `p01_e<阶段>_<动作>_<对象>` 命名。脚本不写死工作区路径或依赖个人 `.codex` 工具目录；完整参数、执行顺序、续跑规则和温控阈值见 [`scripts/README.md`](scripts/README.md)。`tmp/` 只保留调试、构建、容量测试等中间产物，不作为正式证据。
 
 ## 可视化场景入口
 
@@ -275,13 +304,13 @@ E04/E06～E15 的批量训练、评测、导出、仿真预检、温控与结果
 场景不是硬编码在启动器中的。新增 ROS 功能时，可以编写一个组合 launch 并通过自定义
 YAML 注册，无需修改 Python；注册格式、可用路径变量和示例见
 [`interfaces/visualization.md`](interfaces/visualization.md)。除 `locomotion` 外的导航/巡检
-`integrated_patrol` 是最终交付入口：Gazebo 中的 ANYmal C 由 `move_base/DWA` 生成速度命令，
-通过冻结 PPO 和 12 个关节控制器完成四检查点巡检，RViz 显示地图、AMCL、路径和局部规划。
-早期 `patrol`/`obstacle` 场景仍保留为 E12/E13 回归基线，不是最终动力学入口。
+最终交付入口是 `make system`：它在 `integrated_patrol` 动力学闭环外增加统一 I/O、健康
+监督、异常检测和安全恢复。`integrated_patrol` 以及更早的 `patrol`/`obstacle` 场景继续
+保留为 E15、E12/E13 回归基线，不再承担最终系统配置。
 
 ## 目录
 
-- `configs/`：PPO、Gazebo、路线和接口配置。
+- `configs/p01_system.yaml`：最终组合根；`configs/` 其余文件由具体算法或场景拥有。
 - `interfaces/`：观测、动作、ROS Topic/TF 契约。
 - `fixed_samples/`：离线接口回归样本。
 - `scripts/`：版本化实验编排、资源监控和只读审计入口。

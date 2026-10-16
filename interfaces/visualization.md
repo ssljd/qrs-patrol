@@ -1,7 +1,7 @@
 # QRS visual-scenario contract
 
 The visual launcher is a demonstration layer and does not alter the frozen
-E09--E15 acceptance scripts. Its default registry is
+E09--E16 acceptance scripts. Its default registry is
 `configs/visual_scenarios.yaml`; every scenario resolves to one ROS1 launch
 file and a declared set of launch arguments.
 
@@ -18,7 +18,7 @@ file and a declared set of launch arguments.
 - `terrain_slope`: the same PPO in the accepted 5-degree slope world.
 - `terrain_stairs`: the three-step world; only the first 1 cm step is accepted.
 - `terrain_low_friction`: accepted μ=0.7 locomotion scene.
-- `integrated_patrol`: final move_base/DWA → PPO four-checkpoint patrol with Gazebo and RViz.
+- `integrated_patrol`: accepted E15 move_base/DWA → PPO patrol regression.
 
 GUI-capable scenarios default to `gui:=true`; scenarios with an RViz profile
 also default to `rviz:=true`. Runtime logs, generated mission files and
@@ -72,10 +72,11 @@ scenario. The launcher never evaluates registry content as a shell command.
 
 The `locomotion` scenario is the E15 manual-command dynamic path. Set `demo=false` to stop its
 automatic sequence and publish a custom `/p01/cmd_vel_nav` command or attach a
-new navigation node. `integrated_patrol` is the final one-command program: it
-starts Gazebo, ANYmal C, the frozen PPO adapter, leg odometry, map_server,
-AMCL, move_base/DWA, the route state machine and RViz. Earlier `patrol` and
-`obstacle` scenarios remain available as E12/E13 kinematic regressions.
+new navigation node. `integrated_patrol` preserves the E15 accepted chain.
+The final E16 program is `make system`; it additionally starts guarded I/O,
+health supervision, safe-stop/recovery and anomaly detection from the single
+`configs/p01_system.yaml` composition root. Earlier `patrol` and `obstacle`
+scenarios remain available as E12/E13 kinematic regressions.
 
 The terrain scenes are visual demonstrations, not substitutes for
 `make e15-terrain-validate`. All three terrain scenarios pass the final
