@@ -1,0 +1,154 @@
+schema_version: 1
+project: P01
+runtime_id: p01-production
+
+stack:
+  isaac_gym_preview: 4
+  python: "3.8"
+  pytorch: 1.10.0+cu113
+  torch_cuda_runtime: "11.3"
+  ros_distribution: noetic
+  gazebo_major: 11
+  robot_model: ANYmal C
+
+# This file is the composition root. Algorithm-specific values remain in their
+# owning component file so an algorithm can be replaced without duplicating or
+# silently diverging from the final system configuration.
+components:
+  release: release/production.yaml
+  locomotion: configs/runtime/locomotion.yaml
+  map: configs/runtime/warehouse_map.yaml
+  route: configs/runtime/patrol_route.yaml
+  anomaly_detection: configs/runtime/perception.yaml
+  amcl: ros_ws/src/qrs_patrol_navigation/config/amcl.yaml
+  move_base: ros_ws/src/qrs_patrol_navigation/config/move_base.yaml
+  local_planner: ros_ws/src/qrs_patrol_navigation/config/dwa_local_planner.yaml
+  global_costmap: ros_ws/src/qrs_patrol_navigation/config/global_costmap.yaml
+  local_costmap: ros_ws/src/qrs_patrol_navigation/config/local_costmap.yaml
+
+runtime:
+  world: ros_ws/src/qrs_patrol_bringup/worlds/warehouse.world
+  robot_name: qrs_anymal
+  frame_map: map
+  frame_odom: odom
+  frame_base: base_footprint
+  gui: true
+  rviz: true
+  mission_enabled: true
+  perception_enabled: true
+  fault_injection_enabled: false
+
+topics:
+  raw:
+    imu: /qrs_anymal/imu/data
+    joint_states: /qrs_anymal/joint_states
+    scan: /qrs_anymal/scan
+    camera: /qrs_anymal/front_camera/rgb/image_raw
+    localization: /amcl_pose
+    navigation_command: /p01/raw/cmd_vel_nav
+    policy_status: /p01/locomotion/status
+    policy_action: /p01/locomotion/action
+    local_plan: /move_base/DWAPlannerROS/local_plan
+  guarded:
+    imu: /p01/io/imu
+    joint_states: /p01/io/joint_states
+    scan: /p01/io/scan
+    camera: /p01/io/camera
+    localization: /p01/io/amcl_pose
+    navigation_command: /p01/cmd_vel_nav
+    policy_status: /p01/io/locomotion_status
+    policy_action: /p01/io/locomotion_action
+    local_plan: /p01/io/local_plan
+  system:
+    health: /p01/system/health
+    events: /p01/system/events
+    fault_command: /p01/fault/inject
+    fault_status: /p01/fault/status
+
+health:
+  rate_hz: 10.0
+  startup_grace_seconds: 15.0
+  signals:
+    imu: {timeout_seconds: 0.30, severity: safe_stop}
+    joint_states: {timeout_seconds: 0.30, severity: safe_stop}
+    scan: {timeout_seconds: 0.75, severity: degraded}
+    camera: {timeout_seconds: 0.75, severity: degraded, freeze_seconds: 0.60}
+    localization: {timeout_seconds: 1.00, severity: safe_stop}
+    policy_status: {timeout_seconds: 0.50, severity: safe_stop}
+    local_plan: {timeout_seconds: 0.75, severity: degraded, only_while_navigating: true}
+    navigation_command: {timeout_seconds: 0.35, severity: safe_stop, only_while_navigating: true}
+  rules:
+    maximum_localization_jump_m: 0.75
+    maximum_policy_latency_ms: 20.0
+    # The accepted policy export uses an action clip of 100.0; physical joint
+    # targets are bounded independently before reaching ros_control.
+    maximum_action_absolute: 100.01
+    # External-disturbance thresholds apply while the robot is not navigating;
+    # gait transients are covered by collision, pose and policy safety checks.
+    maximum_imu_angular_speed_radps: 1.50
+    maximum_tf_translation_jump_m: 0.75
+    maximum_localization_covariance_xy: 0.50
+    maximum_linear_acceleration_deviation_mps2: 2.00
+  resources:
+    cpu: {warning_percent: 90.0, degraded_percent: 97.0}
+    memory: {warning_percent: 85.0, degraded_percent: 95.0}
+    gpu: {warning_percent: 90.0, degraded_percent: 98.0, temperature_warning_c: 82.0}
+    disk: {warning_percent: 85.0, degraded_percent: 95.0}
+  recovery:
+    stable_seconds: 1.0
+    maximum_attempts: 2
+
+faults:
+  - id: sensor_interruption
+    mode: drop
+    target: imu
+    duration_seconds: 1.00
+    expected_state: SAFE_STOP
+  - id: message_delay
+    mode: delay
+    target: joint_states
+    delay_seconds: 0.45
+    duration_seconds: 1.00
+    expected_state: SAFE_STOP
+  - id: data_freeze
+    mode: freeze
+    target: camera
+    duration_seconds: 1.25
+    expected_state: DEGRADED
+  - id: localization_jump
+    mode: offset
+    target: localization
+    offset_m: 2.0
+    duration_seconds: 1.00
+    expected_state: SAFE_STOP
+  - id: road_blockage
+    mode: block
+    target: local_plan
+    duration_seconds: 1.50
+    expected_state: DEGRADED
+  - id: action_delay
+    mode: delay
+    target: navigation_command
+    delay_seconds: 0.60
+    duration_seconds: 1.00
+    expected_state: SAFE_STOP
+  - id: external_push
+    mode: wrench
+    target: robot
+    # Calibrated against the Gazebo model: a short 450 N impulse crosses
+    # the stationary IMU limit without the sustained displacement of 0.25 s.
+    force_newton: 450.0
+    duration_seconds: 0.10
+    expected_state: WARNING
+  - id: inference_stop
+    mode: drop
+    target: policy_status
+    duration_seconds: 1.00
+    expected_state: SAFE_STOP
+
+acceptance:
+  maximum_detection_latency_seconds: 1.00
+  maximum_safe_stop_response_seconds: 1.25
+  require_all_faults_recovered: true
+  require_finite_recovery: true
+  required_resource_metrics: [cpu, memory, gpu, disk]

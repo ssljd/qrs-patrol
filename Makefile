@@ -5,10 +5,12 @@ WORKSPACE_TMP ?= $(abspath ../../tmp)
 export PYTHONPYCACHEPREFIX := $(WORKSPACE_TMP)/pycache
 LEGACY_ENV := PATH=$(PYTHON_BIN_DIR):$(PATH) TORCH_EXTENSIONS_DIR=$(WORKSPACE_TMP)/cache/torch_extensions MPLCONFIGDIR=$(WORKSPACE_TMP)/cache/matplotlib PYTHONPYCACHEPREFIX=$(WORKSPACE_TMP)/pycache
 
-.PHONY: smoke preflight train scale baseline ablation robust-debug robust-scale robust robustness-report export-policy verify-policy viewer metrics eval eval-suite ablation-report e06-train-batch e06-eval-batch e06-audit e07-train-batch e07-eval-batch e08-export e09-preflight e10-validate e11-validate e12-validate e13-validate e14-validate e15-select-policy e15-validate e15-terrain-validate e15-patrol-validate e16-validate visualize-list visualize-dry-run visualize system-dry-run system fault report test
+.PHONY: smoke ros-build preflight train scale baseline ablation robust-debug robust-scale robust robustness-report export-policy verify-policy viewer metrics eval eval-suite ablation-report e06-train-batch e06-eval-batch e06-audit e07-train-batch e07-eval-batch e08-export e09-preflight e10-validate e11-validate e12-validate e13-validate e14-validate e15-select-policy e15-validate e15-terrain-validate e15-patrol-validate e16-validate visualize-list visualize-dry-run visualize system-dry-run system fault report test
 
 smoke:
 	$(QRS) smoke
+ros-build:
+	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/build_ros.sh
 preflight:
 	@test -n "$(OUTPUT)" || (echo "OUTPUT is required" >&2; exit 2)
 	@test -n "$(ISAAC_GYM_ROOT)" || (echo "ISAAC_GYM_ROOT is required" >&2; exit 2)
@@ -60,7 +62,7 @@ robustness-report:
 	@test -n "$(BATCH_ID)" || (echo "BATCH_ID is required" >&2; exit 2)
 	@test -n "$(OUTPUT_JSON)" || (echo "OUTPUT_JSON is required" >&2; exit 2)
 	@test -n "$(OUTPUT_MD)" || (echo "OUTPUT_MD is required" >&2; exit 2)
-	PYTHONPATH=src $(PYTHON) -m qrs_patrol.robustness_report --runs-root "$(RUNS_ROOT)" --baseline "$(BASELINE)" --config configs/e07_robustness.json --batch-id "$(BATCH_ID)" --output-json "$(OUTPUT_JSON)" --output-md "$(OUTPUT_MD)"
+	PYTHONPATH=src $(PYTHON) -m qrs_patrol.robustness_report --runs-root "$(RUNS_ROOT)" --baseline "$(BASELINE)" --config configs/experiments/e07_robustness.json --batch-id "$(BATCH_ID)" --output-json "$(OUTPUT_JSON)" --output-md "$(OUTPUT_MD)"
 export-policy:
 	@test -n "$(TRAINING_ROOT)" || (echo "TRAINING_ROOT is required" >&2; exit 2)
 	@test -n "$(LOAD_RUN)" || (echo "LOAD_RUN is required" >&2; exit 2)
@@ -102,7 +104,7 @@ ablation-report:
 	@test -n "$(BASELINE)" || (echo "BASELINE is required" >&2; exit 2)
 	@test -n "$(OUTPUT_JSON)" || (echo "OUTPUT_JSON is required" >&2; exit 2)
 	@test -n "$(OUTPUT_MD)" || (echo "OUTPUT_MD is required" >&2; exit 2)
-	PYTHONPATH=src $(PYTHON) -m qrs_patrol.ablation_report --runs-root "$(RUNS_ROOT)" --baseline "$(BASELINE)" --config configs/e06_ablations.json --output-json "$(OUTPUT_JSON)" --output-md "$(OUTPUT_MD)" $(if $(BATCH_ID),--batch-id "$(BATCH_ID)",)
+	PYTHONPATH=src $(PYTHON) -m qrs_patrol.ablation_report --runs-root "$(RUNS_ROOT)" --baseline "$(BASELINE)" --config configs/experiments/e06_ablations.json --output-json "$(OUTPUT_JSON)" --output-md "$(OUTPUT_MD)" $(if $(BATCH_ID),--batch-id "$(BATCH_ID)",)
 e06-train-batch:
 	PYTHON="$(PYTHON)" WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) scripts/experiments/p01_e06_train_reward_ablations.sh
 e06-eval-batch:
@@ -138,20 +140,20 @@ e15-patrol-validate:
 e16-validate:
 	WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) $(if $(M0_BATCH_ID),M0_BATCH_ID="$(M0_BATCH_ID)",) $(if $(TERRAIN_BATCH_ID),TERRAIN_BATCH_ID="$(TERRAIN_BATCH_ID)",) $(if $(PATROL_BATCH_ID),PATROL_BATCH_ID="$(PATROL_BATCH_ID)",) scripts/experiments/p01_e16_validate_fault_recovery.sh
 visualize-list:
-	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/p01_visualize_scenarios.sh --list
+	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/visualize.sh --list
 visualize-dry-run:
 	@test -n "$(SCENARIO)" || (echo "SCENARIO is required" >&2; exit 2)
-	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/p01_visualize_scenarios.sh "$(SCENARIO)" --dry-run
+	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/visualize.sh "$(SCENARIO)" --dry-run
 visualize:
 	@test -n "$(SCENARIO)" || (echo "SCENARIO is required" >&2; exit 2)
-	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/p01_visualize_scenarios.sh "$(SCENARIO)"
+	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/visualize.sh "$(SCENARIO)"
 system:
-	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/p01_run_system.sh $(if $(HEADLESS),--headless,) $(if $(ALLOW_FAULT_INJECTION),--allow-fault-injection,)
+	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/run_system.sh $(if $(HEADLESS),--headless,) $(if $(ALLOW_FAULT_INJECTION),--allow-fault-injection,)
 system-dry-run:
-	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/p01_run_system.sh --dry-run $(if $(HEADLESS),--headless,) $(if $(ALLOW_FAULT_INJECTION),--allow-fault-injection,)
+	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/run_system.sh --dry-run $(if $(HEADLESS),--headless,) $(if $(ALLOW_FAULT_INJECTION),--allow-fault-injection,)
 fault:
 	@test -n "$(FAULT)" || (echo "FAULT is required" >&2; exit 2)
-	scripts/p01_inject_fault.sh "$(FAULT)"
+	scripts/inject_fault.sh "$(FAULT)"
 report:
 	$(QRS) report
 test:

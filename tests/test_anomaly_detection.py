@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class AnomalyDetectionTest(unittest.TestCase):
     def setUp(self):
-        self.protocol = load_protocol(ROOT / "configs" / "anomaly_detection.yaml")
+        self.protocol = load_protocol(ROOT / "configs/runtime/perception.yaml")
 
     def test_protocol_covers_classes_splits_and_generalization_conditions(self):
         self.assertEqual(tuple(self.protocol["classes"]), ANOMALY_CLASSES)

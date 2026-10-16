@@ -34,7 +34,7 @@ new node. For example:
 <launch>
   <arg name="gui" default="true"/>
   <arg name="rviz" default="true"/>
-  <include file="$(find qrs_patrol_navigation)/launch/e11_mapping.launch">
+  <include file="$(find qrs_patrol_navigation)/launch/mapping.launch">
     <arg name="gui" value="$(arg gui)"/>
     <arg name="rviz" value="$(arg rviz)"/>
   </include>
@@ -62,20 +62,20 @@ scenarios:
 Launch it without modifying Python:
 
 ```bash
-scripts/p01_visualize_scenarios.sh --registry /path/to/my-scenes.yaml my_feature
+scripts/visualize.sh --registry /path/to/my-scenes.yaml my_feature
 ```
 
 Registry values may use `${PROJECT_ROOT}`, `${WORKSPACE_ROOT}`,
-`${WORKSPACE_TMP}`, `${SESSION_DIR}` and `${LATEST_E11_MAP}`. `--set
+`${WORKSPACE_TMP}`, `${SESSION_DIR}`, `${PRODUCTION_MAP}` and `${POLICY_ARTIFACT_ROOT}`. `--set
 NAME=VALUE` may override a launch argument already declared by the selected
 scenario. The launcher never evaluates registry content as a shell command.
 
 The `locomotion` scenario is the E15 manual-command dynamic path. Set `demo=false` to stop its
 automatic sequence and publish a custom `/p01/cmd_vel_nav` command or attach a
 new navigation node. `integrated_patrol` preserves the E15 accepted chain.
-The final E16 program is `make system`; it additionally starts guarded I/O,
+The production program is `make system`; it additionally starts guarded I/O,
 health supervision, safe-stop/recovery and anomaly detection from the single
-`configs/p01_system.yaml` composition root. Earlier `patrol` and `obstacle`
+`configs/runtime/system.yaml` composition root. Earlier `patrol` and `obstacle`
 scenarios remain available as E12/E13 kinematic regressions.
 
 The terrain scenes are visual demonstrations, not substitutes for

@@ -18,7 +18,7 @@ from qrs_patrol.sensor_validation import (
 class SensorValidationTest(unittest.TestCase):
     def setUp(self):
         self.config = json.loads(
-            (ROOT / "configs/e10_sensor_validation.json").read_text(encoding="utf-8")
+            (ROOT / "configs/experiments/e10_sensor_validation.json").read_text(encoding="utf-8")
         )
 
     def test_timestamp_summary_reports_rate_regression_and_delay_growth(self):
@@ -65,8 +65,8 @@ class SensorValidationTest(unittest.TestCase):
         self.assertGreater(path["maximum_delay_p95_seconds"], 1.0)
 
     def test_rviz_and_world_expose_direction_checks(self):
-        rviz = (ROOT / "ros_ws/src/qrs_patrol_bringup/rviz/e10_sensors.rviz").read_text(encoding="utf-8")
-        world = (ROOT / "ros_ws/src/qrs_patrol_bringup/worlds/e10_sensor_landmarks.world").read_text(encoding="utf-8")
+        rviz = (ROOT / "ros_ws/src/qrs_patrol_bringup/rviz/experiments/e10_sensors.rviz").read_text(encoding="utf-8")
+        world = (ROOT / "ros_ws/src/qrs_patrol_bringup/worlds/experiments/e10_sensor_landmarks.world").read_text(encoding="utf-8")
         for display in ("rviz/RobotModel", "rviz/TF", "rviz/LaserScan", "rviz/PointCloud2", "rviz/Image", "rviz/Path"):
             with self.subTest(display=display):
                 self.assertIn(display, rviz)

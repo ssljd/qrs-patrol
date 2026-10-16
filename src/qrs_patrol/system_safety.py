@@ -1,4 +1,4 @@
-"""Unified P01 system configuration and E16 safety supervision primitives."""
+"""Unified P01 runtime configuration and safety-supervision primitives."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ STATES = ("NORMAL", "WARNING", "DEGRADED", "SAFE_STOP", "RECOVERY", "ABORTED")
 SEVERITY_STATES = {"warning": "WARNING", "degraded": "DEGRADED", "safe_stop": "SAFE_STOP"}
 STATE_RANK = {"NORMAL": 0, "WARNING": 1, "DEGRADED": 2, "SAFE_STOP": 3}
 REQUIRED_COMPONENTS = (
+    "release",
     "locomotion",
-    "terrain",
     "map",
     "route",
     "anomaly_detection",
@@ -46,8 +46,9 @@ def _project_root(config_path: Path, explicit_root: Optional[Path]) -> Path:
     if explicit_root is not None:
         return explicit_root.resolve()
     resolved = config_path.resolve()
-    if resolved.parent.name == "configs":
-        return resolved.parent.parent
+    for parent in resolved.parents:
+        if parent.name == "configs":
+            return parent.parent
     raise ValueError("project_root is required when the system config is outside configs/")
 
 
@@ -80,7 +81,7 @@ def _component_paths(document: Mapping[str, Any], project_root: Path) -> Dict[st
 def load_system_config(
     path: Path, project_root: Optional[Path] = None, validate_paths: bool = True
 ) -> Dict[str, Any]:
-    """Load and validate the P01 composition root used from E16 onward."""
+    """Load and validate the production P01 composition root."""
 
     config_path = path.resolve()
     document = yaml.safe_load(config_path.read_text(encoding="utf-8"))
@@ -88,8 +89,8 @@ def load_system_config(
         raise ValueError("system config root must be a mapping")
     if int(document.get("schema_version", 0)) != 1:
         raise ValueError("system config schema_version must be 1")
-    if document.get("project") != "P01" or document.get("experiment_id") != "P01-E16":
-        raise ValueError("system config must identify P01-E16")
+    if document.get("project") != "P01" or document.get("runtime_id") != "p01-production":
+        raise ValueError("system config must identify the p01-production runtime")
     stack = _require_mapping(document.get("stack"), "stack")
     if int(stack.get("isaac_gym_preview", 0)) != 4:
         raise ValueError("P01 system config must pin Isaac Gym Preview 4")
@@ -134,7 +135,7 @@ def load_system_config(
         raise ValueError("faults must be a list")
     fault_ids = [str(item.get("id")) for item in raw_faults if isinstance(item, Mapping)]
     if sorted(fault_ids) != sorted(REQUIRED_FAULTS) or len(set(fault_ids)) != len(REQUIRED_FAULTS):
-        raise ValueError("fault campaign must contain each required E16 fault exactly once")
+        raise ValueError("fault campaign must contain each required system fault exactly once")
     for item in raw_faults:
         item = _require_mapping(item, "fault entry")
         if str(item.get("expected_state")) not in {"WARNING", "DEGRADED", "SAFE_STOP"}:
@@ -329,7 +330,7 @@ def _write_json(path: Path, payload: Mapping[str, Any]) -> None:
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    parser = argparse.ArgumentParser(description="Validate or audit the unified P01 E16 system")
+    parser = argparse.ArgumentParser(description="Validate or audit the unified P01 system")
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--project-root", type=Path)
     parser.add_argument("--results", type=Path)
@@ -342,7 +343,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 json.dumps(
                     {
                         "status": "ready",
-                        "experiment_id": config["experiment_id"],
+                        "runtime_id": config["runtime_id"],
                         "config_sha256": system_config_fingerprint(config),
                         "faults": [item["id"] for item in config["faults"]],
                     },

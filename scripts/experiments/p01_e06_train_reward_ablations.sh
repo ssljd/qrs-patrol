@@ -79,7 +79,7 @@ for variant in "${variants[@]}"; do
     training_root="$evidence/training"
     training_log="$evidence/training.log"
     mkdir -p "$evidence"
-    cp "$project_root/configs/e06_ablations.json" "$evidence/e06_ablations.json"
+    cp "$project_root/configs/experiments/e06_ablations.json" "$evidence/e06_ablations.json"
     : >"$training_log"
     qrs_cool_gpu "$cooldown_c" 10
     printf 'START variant=%s seed=%s run=%s\n' "$variant" "$seed" "$run_dir"

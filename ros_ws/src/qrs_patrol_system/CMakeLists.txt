@@ -5,9 +5,9 @@ find_package(catkin REQUIRED)
 catkin_package()
 
 catkin_install_python(PROGRAMS
-  scripts/e16_fault_probe.py
   scripts/fault_io_guard_node.py
   scripts/system_health_node.py
+  scripts/experiments/fault_probe.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

@@ -1,0 +1,59 @@
+<launch>
+  <arg name="policy"/>
+  <arg name="manifest"/>
+  <arg name="actuator_model"/>
+  <arg name="config"/>
+  <arg name="gui" default="false"/>
+  <arg name="fixed_base" default="false"/>
+  <arg name="auto_enable" default="true"/>
+  <arg name="demo" default="false"/>
+  <arg name="world_name" default="$(find qrs_patrol_bringup)/worlds/flat.world"/>
+  <arg name="spawn_x" default="0.0"/>
+  <arg name="spawn_y" default="0.0"/>
+  <arg name="spawn_z" default="0.52"/>
+  <arg name="spawn_roll" default="0.0"/>
+  <arg name="spawn_pitch" default="0.0"/>
+  <arg name="spawn_yaw" default="0.0"/>
+  <arg name="lower_level_controller" default="position"/>
+  <arg name="command_topic" default="/p01/cmd_vel_nav"/>
+  <arg name="joint_state_topic" default="/qrs_anymal/joint_states"/>
+  <arg name="imu_topic" default="/qrs_anymal/imu/data"/>
+  <arg name="contact_topic_prefix" default="/qrs_anymal/contacts"/>
+  <arg name="controller_config"
+       default="$(find qrs_patrol_control)/config/position_controllers.yaml"/>
+  <arg name="controller_names"
+       default="joint_state_controller LF_HAA_position_controller LF_HFE_position_controller LF_KFE_position_controller LH_HAA_position_controller LH_HFE_position_controller LH_KFE_position_controller RF_HAA_position_controller RF_HFE_position_controller RF_KFE_position_controller RH_HAA_position_controller RH_HFE_position_controller RH_KFE_position_controller"/>
+
+  <include file="$(find qrs_patrol_bringup)/launch/simulation.launch">
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="paused" value="true"/>
+    <arg name="world_name" value="$(arg world_name)"/>
+    <arg name="robot_description_args" value="fixed_base:=$(arg fixed_base)"/>
+    <arg name="spawn_x" value="$(arg spawn_x)"/>
+    <arg name="spawn_y" value="$(arg spawn_y)"/>
+    <arg name="spawn_z" value="$(arg spawn_z)"/>
+    <arg name="spawn_roll" value="$(arg spawn_roll)"/>
+    <arg name="spawn_pitch" value="$(arg spawn_pitch)"/>
+    <arg name="spawn_yaw" value="$(arg spawn_yaw)"/>
+    <arg name="spawn_unpause" value="-unpause"/>
+    <arg name="controller_config" value="$(arg controller_config)"/>
+    <arg name="controller_names" value="$(arg controller_names)"/>
+  </include>
+
+  <node name="locomotion_policy" pkg="qrs_patrol_control"
+        type="locomotion_policy_node.py" output="screen">
+    <param name="policy" value="$(arg policy)"/>
+    <param name="manifest" value="$(arg manifest)"/>
+    <param name="actuator_model" value="$(arg actuator_model)"/>
+    <param name="config" value="$(arg config)"/>
+    <param name="auto_enable" value="$(arg auto_enable)"/>
+    <param name="lower_level_controller" value="$(arg lower_level_controller)"/>
+    <param name="command_topic" value="$(arg command_topic)"/>
+    <param name="joint_state_topic" value="$(arg joint_state_topic)"/>
+    <param name="imu_topic" value="$(arg imu_topic)"/>
+    <param name="contact_topic_prefix" value="$(arg contact_topic_prefix)"/>
+  </node>
+
+  <node if="$(arg demo)" name="demo_command" pkg="qrs_patrol_control"
+        type="demo_command_node.py" output="screen"/>
+</launch>

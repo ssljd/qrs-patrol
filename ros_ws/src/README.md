@@ -1,5 +1,8 @@
 # P01 catkin source space
 
+Production packages use functional launch and configuration names. Stage-named
+assets are retained only inside package-level `experiments/` directories.
+
 E09 establishes three ROS Noetic packages:
 
 - `qrs_patrol_description`: pinned BSD-3-Clause ANYmal C assets plus a QRS
@@ -41,24 +44,24 @@ After a successful run, display the robot and live sensors with:
 ```bash
 source /opt/ros/noetic/setup.bash
 source ../../../../tmp/e09-formal-20261013/catkin-devel/setup.bash
-roslaunch qrs_patrol_bringup e09_minimal_world.launch gui:=true
+roslaunch qrs_patrol_bringup simulation.launch gui:=true
 ```
 
-For E10, use `e10_sensor_validation.launch gui:=true rviz:=true` and enable the
+For E10, use `sensor_validation.launch gui:=true rviz:=true` and enable the
 numbered RViz displays one at a time. Use `e10_replay_visualization.launch`
 before playing the recorded bag when reviewing replay evidence.
 
-For E11 M0, create and save a map with `e11_mapping.launch`, then load that
-YAML with `e11_localization.launch map_file:=<MAP_YAML>`. Both launch files
+For E11 M0, create and save a map with `mapping.launch`, then load that
+YAML with `localization.launch map_file:=<MAP_YAML>`. Both launch files
 accept `gui:=true rviz:=true`. The kinematic adapter bypasses the legs and is
 not an M1 state estimator or PPO controller; see `interfaces/navigation.md`.
 
-For E12, launch `e12_patrol.launch` with explicit map, route, progress, event
+For E12, launch `kinematic_patrol.launch` with explicit map, route, progress, event
 log and summary paths. Select `start_mode:=start` for a new task or
 `start_mode:=resume` for a route-hash-checked checkpoint recovery; see
 `interfaces/mission.md`.
 
-For E13, launch `e13_obstacle_avoidance.launch` with explicit map, protocol
+For E13, launch `obstacle_validation.launch` with explicit map, protocol
 and results paths. It starts AMCL, move_base/DWA, the scenario probe and,
 optionally, `e13_obstacle_avoidance.rviz`; see
 `interfaces/obstacle_avoidance.md`.

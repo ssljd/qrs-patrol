@@ -12,7 +12,7 @@ batch_id="${BATCH_ID:-20261015-r2}"
 source_batch_id="${SOURCE_BATCH_ID:-20261013}"
 source_root="${SOURCE_ROOT:-$project_root/runs/P01/e07_robustness}"
 output_root="${OUTPUT_ROOT:-$project_root/runs/P01/e15_policy}"
-selection="$project_root/configs/e15_policy_selection.json"
+selection="$project_root/configs/experiments/e15_policy_selection.json"
 mode="formal"
 
 usage() {

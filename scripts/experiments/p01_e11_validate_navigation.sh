@@ -68,7 +68,7 @@ ros_home="$runtime_tmp/ros-home"
 ros_log_dir="$runtime_tmp/ros-log"
 gazebo_log_path="$runtime_tmp/gazebo-log"
 mkdir -p "$evidence" "$map_dir" "$tf_dir" "$catkin_base" "$ros_home" "$ros_log_dir" "$gazebo_log_path"
-cp "$project_root/configs/e11_navigation_m0.json" "$evidence/e11_navigation_m0.json"
+cp "$project_root/configs/experiments/e11_navigation_m0.json" "$evidence/e11_navigation_m0.json"
 printf 'run_dir=%s\nruntime_tmp=%s\n' "$run_dir" "$runtime_tmp"
 
 account_home="$(getent passwd "$(id -u)" | cut -d: -f6)"
@@ -130,7 +130,7 @@ wait_for_mapping() {
   ((ready == 1))
 }
 
-roslaunch qrs_patrol_navigation e11_mapping.launch gui:=false rviz:=false >"$evidence/mapping-roslaunch.log" 2>&1 &
+roslaunch qrs_patrol_navigation mapping.launch gui:=false rviz:=false >"$evidence/mapping-roslaunch.log" 2>&1 &
 launch_pid=$!
 if ! wait_for_mapping; then
   tail -n 180 "$evidence/mapping-roslaunch.log" >&2
@@ -141,7 +141,7 @@ sleep 5
 
 set +e
 PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.navigation_validation \
-  --mode explore --config "$project_root/configs/e11_navigation_m0.json" \
+  --mode explore --config "$project_root/configs/experiments/e11_navigation_m0.json" \
   --output "$evidence/mapping-exploration.json" >"$evidence/mapping-exploration.log" 2>&1
 explore_status=$?
 set -e
@@ -155,7 +155,7 @@ fi
 rosrun map_server map_saver -f "$map_dir/e11_m0" >"$evidence/map-saver.log" 2>&1
 printf '0\n' >"$evidence/map-saver.status"
 PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.navigation_validation \
-  --mode map-audit --config "$project_root/configs/e11_navigation_m0.json" \
+  --mode map-audit --config "$project_root/configs/experiments/e11_navigation_m0.json" \
   --map-yaml "$map_dir/e11_m0.yaml" --output "$evidence/map-audit.json" \
   >"$evidence/map-audit.log" 2>&1
 printf '0\n' >"$evidence/map-audit.status"
@@ -169,7 +169,7 @@ wait "$launch_pid" 2>/dev/null || true
 launch_pid=""
 printf '0\n' >"$evidence/mapping-roslaunch.status"
 
-roslaunch qrs_patrol_navigation e11_localization.launch \
+roslaunch qrs_patrol_navigation localization.launch \
   map_file:="$map_dir/e11_m0.yaml" gui:=false rviz:=false >"$evidence/localization-roslaunch.log" 2>&1 &
 launch_pid=$!
 if ! wait_for_mapping || ! rostopic list 2>/dev/null | grep -qx '/amcl_pose'; then
@@ -183,7 +183,7 @@ rostopic list >"$evidence/rostopic-list.txt"
 
 set +e
 PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.navigation_validation \
-  --mode localize --config "$project_root/configs/e11_navigation_m0.json" \
+  --mode localize --config "$project_root/configs/experiments/e11_navigation_m0.json" \
   --output "$evidence/localization-validation.json" >"$evidence/localization-validation.log" 2>&1
 localization_status=$?
 set -e

@@ -1,0 +1,98 @@
+runtime_profile: p01-perception
+dataset_id: p01-anomaly-gazebo-v1
+proxy_boundary: >-
+  Colored Gazebo targets are controlled visual proxies for foreign objects,
+  state changes, out-of-range gauges, and smoke/fire alarms. They do not prove
+  detection of real industrial hazards.
+classes:
+  - normal
+  - foreign_object
+  - status_change
+  - gauge_out_of_range
+  - smoke_fire_proxy
+frames_per_class_per_batch: 3
+thresholds:
+  macro_f1_min: 0.80
+detector:
+  temporal_window: 5
+  minimum_confirmations: 3
+  release_normal_frames: 3
+  color_rules:
+    - label: foreign_object
+      display_rgb: [0.90, 0.05, 0.90]
+      hsv_ranges:
+        - [138, 168, 110, 255, 70, 255]
+      minimum_pixel_ratio: 0.006
+    - label: status_change
+      display_rgb: [0.95, 0.04, 0.04]
+      hsv_ranges:
+        - [0, 10, 120, 255, 70, 255]
+        - [170, 179, 120, 255, 70, 255]
+      minimum_pixel_ratio: 0.006
+    - label: gauge_out_of_range
+      display_rgb: [0.04, 0.85, 0.85]
+      hsv_ranges:
+        - [82, 102, 100, 255, 70, 255]
+      minimum_pixel_ratio: 0.006
+    - label: smoke_fire_proxy
+      display_rgb: [0.95, 0.75, 0.04]
+      hsv_ranges:
+        - [20, 38, 110, 255, 70, 255]
+      minimum_pixel_ratio: 0.006
+capture_batches:
+  - id: train_front_bright
+    split: train
+    distance_m: 1.50
+    lateral_m: 0.00
+    intensity: 1.00
+    occlusion_fraction: 0.00
+    background_id: concrete
+    background_rgb: [0.30, 0.30, 0.30]
+  - id: train_left_dim
+    split: train
+    distance_m: 1.80
+    lateral_m: 0.25
+    intensity: 0.65
+    occlusion_fraction: 0.00
+    background_id: green_wall
+    background_rgb: [0.12, 0.30, 0.12]
+  - id: train_right_occluded
+    split: train
+    distance_m: 2.00
+    lateral_m: -0.25
+    intensity: 0.85
+    occlusion_fraction: 0.20
+    background_id: brown_wall
+    background_rgb: [0.30, 0.25, 0.22]
+  - id: validation_far_gray
+    split: validation
+    distance_m: 2.20
+    lateral_m: 0.15
+    intensity: 0.75
+    occlusion_fraction: 0.10
+    background_id: dark_gray
+    background_rgb: [0.12, 0.12, 0.12]
+  - id: validation_angle_light
+    split: validation
+    distance_m: 1.70
+    lateral_m: -0.35
+    intensity: 0.90
+    occlusion_fraction: 0.00
+    background_id: light_gray
+    background_rgb: [0.55, 0.55, 0.55]
+  - id: test_unseen_bluegray
+    split: test
+    distance_m: 2.35
+    lateral_m: -0.20
+    intensity: 0.80
+    occlusion_fraction: 0.15
+    background_id: bluegray
+    background_rgb: [0.18, 0.22, 0.25]
+  - id: test_unseen_beige
+    split: test
+    distance_m: 1.90
+    lateral_m: 0.35
+    intensity: 0.60
+    occlusion_fraction: 0.25
+    background_id: beige
+    background_rgb: [0.45, 0.42, 0.36]

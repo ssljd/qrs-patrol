@@ -13,6 +13,8 @@ import sys
 import tempfile
 from typing import Any, Dict, Mapping, Optional, Sequence
 
+import yaml
+
 from .system_safety import load_system_config, system_config_fingerprint
 
 
@@ -39,9 +41,22 @@ def build_system_launch(
 ) -> Dict[str, Any]:
     project_root = Path(str(config["_project_root"]))
     components = {name: Path(value) for name, value in config["_component_paths"].items()}
+    release = yaml.safe_load(components["release"].read_text(encoding="utf-8"))
+    if not isinstance(release, Mapping) or release.get("release_id") != "p01-production":
+        raise ValueError("release manifest must identify p01-production")
+    declared_artifacts = release.get("artifacts")
+    if not isinstance(declared_artifacts, Mapping):
+        raise ValueError("release manifest artifacts must be a mapping")
     artifacts = {
         name: _resolve(project_root, str(value))
-        for name, value in config["artifacts"].items()
+        for name, value in declared_artifacts.items()
+    }
+    declared_provenance = release.get("provenance")
+    if not isinstance(declared_provenance, Mapping):
+        raise ValueError("release manifest provenance must be a mapping")
+    provenance = {
+        "provenance_" + str(name): _resolve(project_root, str(value))
+        for name, value in declared_provenance.items()
     }
     required = {
         "policy": artifacts["policy"],
@@ -51,6 +66,7 @@ def build_system_launch(
         "map": components["map"],
         "route": route_override.resolve() if route_override else components["route"],
         "anomaly_detection": components["anomaly_detection"],
+        **provenance,
     }
     missing = [str(path) for path in required.values() if not path.is_file()]
     if missing:
@@ -60,7 +76,7 @@ def build_system_launch(
     command = [
         "roslaunch",
         "qrs_patrol_system",
-        "p01_system.launch",
+        "system.launch",
         "system_config:=" + str(config["_config_path"]),
         "policy:=" + str(required["policy"]),
         "manifest:=" + str(required["policy_manifest"]),
@@ -112,7 +128,9 @@ def launch(prepared: Mapping[str, Any], session_dir: Path) -> int:
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Launch the unified P01 patrol system")
-    parser.add_argument("--config", type=Path, default=repository_root() / "configs/p01_system.yaml")
+    parser.add_argument(
+        "--config", type=Path, default=repository_root() / "configs/runtime/system.yaml"
+    )
     parser.add_argument("--workspace-tmp", type=Path)
     parser.add_argument("--route", type=Path)
     parser.add_argument("--dry-run", action="store_true")

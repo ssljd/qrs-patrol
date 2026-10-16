@@ -41,8 +41,8 @@ class ColorRule:
 
 
 def validate_protocol(document: Mapping[str, Any]) -> Dict[str, Any]:
-    if document.get("experiment_id") != "P01-E14-M0":
-        raise ValueError("experiment_id must be P01-E14-M0")
+    if document.get("runtime_profile") != "p01-perception":
+        raise ValueError("runtime_profile must be p01-perception")
     if document.get("dataset_id") != "p01-anomaly-gazebo-v1":
         raise ValueError("dataset_id must be p01-anomaly-gazebo-v1")
     classes = tuple(str(item) for item in document.get("classes", []))
@@ -153,6 +153,7 @@ def validate_protocol(document: Mapping[str, Any]) -> Dict[str, Any]:
     if not 0.0 <= macro_f1 <= 1.0:
         raise ValueError("macro_f1_min must be in [0, 1]")
     return {
+        "runtime_profile": "p01-perception",
         "experiment_id": "P01-E14-M0",
         "dataset_id": "p01-anomaly-gazebo-v1",
         "classes": list(ANOMALY_CLASSES),

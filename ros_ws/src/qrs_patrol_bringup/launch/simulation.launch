@@ -1,0 +1,53 @@
+<launch>
+  <arg name="gui" default="false"/>
+  <arg name="paused" default="false"/>
+  <arg name="verbose" default="false"/>
+  <arg name="world_name" default="$(find qrs_patrol_bringup)/worlds/flat.world"/>
+  <arg name="robot_description_file"
+       default="$(find qrs_patrol_description)/urdf/qrs_anymal_c.urdf.xacro"/>
+  <arg name="robot_description_args" default="fixed_base:=false"/>
+  <arg name="spawn_x" default="0.0"/>
+  <arg name="spawn_y" default="0.0"/>
+  <arg name="spawn_z" default="0.52"/>
+  <arg name="spawn_roll" default="0.0"/>
+  <arg name="spawn_pitch" default="0.0"/>
+  <arg name="spawn_yaw" default="0.0"/>
+  <arg name="spawn_unpause" default=""/>
+  <arg name="controller_config"
+       default="$(find qrs_patrol_control)/config/position_controllers.yaml"/>
+  <arg name="controller_names"
+       default="joint_state_controller LF_HAA_position_controller LF_HFE_position_controller LF_KFE_position_controller LH_HAA_position_controller LH_HFE_position_controller LH_KFE_position_controller RF_HAA_position_controller RF_HFE_position_controller RF_KFE_position_controller RH_HAA_position_controller RH_HFE_position_controller RH_KFE_position_controller"/>
+
+  <param name="use_sim_time" value="true"/>
+  <param name="robot_description"
+         command="$(find xacro)/xacro '$(arg robot_description_file)' $(arg robot_description_args)"/>
+
+  <include file="$(find gazebo_ros)/launch/empty_world.launch">
+    <arg name="world_name" value="$(arg world_name)"/>
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="paused" value="$(arg paused)"/>
+    <arg name="use_sim_time" value="true"/>
+    <arg name="headless" value="true"/>
+    <arg name="verbose" value="$(arg verbose)"/>
+  </include>
+
+  <node name="spawn_qrs_anymal" pkg="gazebo_ros" type="spawn_model"
+        output="screen"
+        args="-urdf -param robot_description -model qrs_anymal -x $(arg spawn_x) -y $(arg spawn_y) -z $(arg spawn_z) -R $(arg spawn_roll) -P $(arg spawn_pitch) -Y $(arg spawn_yaw) $(arg spawn_unpause)
+              -J LF_HAA 0.0 -J LF_HFE 0.4 -J LF_KFE -0.8
+              -J LH_HAA 0.0 -J LH_HFE -0.4 -J LH_KFE 0.8
+              -J RF_HAA 0.0 -J RF_HFE 0.4 -J RF_KFE -0.8
+              -J RH_HAA 0.0 -J RH_HFE -0.4 -J RH_KFE 0.8"/>
+
+  <rosparam command="load"
+            file="$(arg controller_config)"
+            ns="qrs_anymal"/>
+  <node name="controller_spawner" pkg="controller_manager" type="spawner"
+        ns="qrs_anymal" output="screen"
+        args="$(arg controller_names)"/>
+
+  <node name="robot_state_publisher" pkg="robot_state_publisher"
+        type="robot_state_publisher" ns="qrs_anymal" output="screen">
+    <param name="publish_frequency" value="100.0"/>
+  </node>
+</launch>

@@ -4,7 +4,7 @@ project(qrs_patrol_bringup)
 find_package(catkin REQUIRED)
 catkin_package()
 
-catkin_install_python(PROGRAMS scripts/e10_reference_path.py
+catkin_install_python(PROGRAMS scripts/experiments/e10_reference_path.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

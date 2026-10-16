@@ -19,7 +19,7 @@ evidence/
 ```
 
 The large binary and run logs remain local and are not committed. A small copy
-of the fixed regression set is versioned in `fixed_samples/`. A release bundle
+of the fixed regression set is versioned in `experiments/fixed_samples/`. A release bundle
 must include the artifact directory, independent-inference report, this
 repository commit, `interfaces/locomotion.md`, dependency versions, and known
 limitations. Verify the SHA-256 values in `manifest.json` before deployment.
@@ -29,11 +29,12 @@ safe robot release: the Gazebo/ROS adapter must also implement joint-name
 mapping, 50 Hz state/history handling, controller gains and limits, input
 freshness, safe stop, and integration tests.
 
-The completed E16 release adds `configs/p01_system.yaml` as the composition
-root, the `qrs_patrol_system` package, raw/guarded topic contracts, health and
+The production release uses `configs/runtime/system.yaml` as the composition
+root and `production.yaml` as the accepted-artifact manifest. The
+`qrs_patrol_system` package adds raw/guarded topic contracts, health and
 resource supervision, latched safe-stop, bounded recovery, and the formal
-fault campaign. Component-specific values remain in the E15 locomotion,
-route, localization, planner and perception files referenced by the root.
+fault campaign. Component-specific values remain in the functional runtime,
+localization, planner and perception files referenced by the root.
 The accepted batches are `20261016-r5` for M0/terrain, `20261016-r6` for
 patrol, and `20261016-r1` for E16 fault recovery. The operational entry is:
 

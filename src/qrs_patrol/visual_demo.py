@@ -82,32 +82,28 @@ def load_registry(path: Path) -> Dict[str, Any]:
     return {"schema_version": 1, "scenarios": scenarios, "source": str(path)}
 
 
-def latest_e11_map(project_root: Path) -> Path:
-    candidates = sorted(
-        project_root.glob("runs/P01/e11_navigation/*/evidence/maps/e11_m0.yaml"),
-        reverse=True,
-    )
-    if not candidates:
-        raise FileNotFoundError(
-            "no formal E11 map was found; run make e11-validate or override map_file"
-        )
-    return candidates[0]
+def production_map(project_root: Path) -> Path:
+    path = project_root / "configs/runtime/warehouse_map.yaml"
+    if not path.is_file():
+        raise FileNotFoundError("production map configuration is missing: " + str(path))
+    return path
 
 
-def latest_e15_policy_root(project_root: Path) -> Path:
-    candidates = sorted(
-        project_root.glob("runs/P01/e15_policy/*/artifact/manifest.json"),
-        reverse=True,
-    )
-    for manifest in candidates:
-        if (manifest.parent / "policy.pt").is_file():
-            return manifest.parent
-    fallback = project_root / "runs/P01/e08_policy/20261013/artifact"
-    if (fallback / "manifest.json").is_file() and (fallback / "policy.pt").is_file():
-        return fallback
-    raise FileNotFoundError(
-        "no E15 or fallback E08 policy artifact was found; run make e15-select-policy"
-    )
+def policy_artifact_root(project_root: Path) -> Path:
+    import yaml
+
+    release_path = project_root / "release/production.yaml"
+    release = yaml.safe_load(release_path.read_text(encoding="utf-8"))
+    if not isinstance(release, Mapping) or release.get("release_id") != "p01-production":
+        raise ValueError("invalid production release manifest: " + str(release_path))
+    artifacts = release.get("artifacts")
+    if not isinstance(artifacts, Mapping):
+        raise ValueError("production release artifacts must be a mapping")
+    policy = (project_root / str(artifacts.get("policy", ""))).resolve()
+    manifest = (project_root / str(artifacts.get("policy_manifest", ""))).resolve()
+    if not policy.is_file() or not manifest.is_file() or policy.parent != manifest.parent:
+        raise FileNotFoundError("production policy artifact is incomplete")
+    return policy.parent
 
 
 def expansion_context(
@@ -120,11 +116,11 @@ def expansion_context(
         "SESSION_DIR": str(session_dir),
     }
     try:
-        context["LATEST_E11_MAP"] = str(latest_e11_map(project_root))
+        context["PRODUCTION_MAP"] = str(production_map(project_root))
     except FileNotFoundError:
         pass
     try:
-        context["LATEST_E15_POLICY_ROOT"] = str(latest_e15_policy_root(project_root))
+        context["POLICY_ARTIFACT_ROOT"] = str(policy_artifact_root(project_root))
     except FileNotFoundError:
         pass
     return context

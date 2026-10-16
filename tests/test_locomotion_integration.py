@@ -162,7 +162,7 @@ class LocomotionIntegrationTest(unittest.TestCase):
     def test_e15_audit_recomputes_all_acceptance_checks(self):
         import yaml
 
-        config = yaml.safe_load((ROOT / "configs" / "e15_locomotion.yaml").read_text())
+        config = yaml.safe_load((ROOT / "configs/runtime/locomotion.yaml").read_text())
         results = {}
         for scenario in REQUIRED_SCENARIOS:
             results[scenario] = {
@@ -196,7 +196,7 @@ class LocomotionIntegrationTest(unittest.TestCase):
     def test_e15_audit_rejects_missing_scenario(self):
         import yaml
 
-        config = yaml.safe_load((ROOT / "configs" / "e15_locomotion.yaml").read_text())
+        config = yaml.safe_load((ROOT / "configs/runtime/locomotion.yaml").read_text())
         with self.assertRaisesRegex(ValueError, "missing E15 probe results"):
             audit_locomotion_results(config, {})
 

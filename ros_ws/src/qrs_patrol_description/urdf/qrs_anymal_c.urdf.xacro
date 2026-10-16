@@ -43,10 +43,10 @@
     <origin xyz="0 0 0" rpy="0 0 0"/>
   </joint>
 
-  <!-- E15 calibration may pin only the floating base while leaving all legs actuated. -->
+  <!-- Calibration may pin only the floating base while leaving all legs actuated. -->
   <xacro:if value="$(arg fixed_base)">
     <link name="world"/>
-    <joint name="e15_world_fixed_base" type="fixed">
+    <joint name="world_fixed_base" type="fixed">
       <parent link="world"/>
       <child link="base_footprint"/>
       <origin xyz="0 0 0" rpy="0 0 0"/>

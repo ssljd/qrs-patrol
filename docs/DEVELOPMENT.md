@@ -1,0 +1,61 @@
+# 算法开发与替换指南
+
+## 开发原则
+
+算法逻辑优先写在 `src/qrs_patrol/algorithms/` 或独立 Python 模块中，ROS 节点只负责消息
+转换、参数读取、发布和服务。这样可以用普通单元测试验证算法，而不必每次启动 Gazebo。
+
+不要新增 `e17_*` 一类生产文件。新算法以功能名命名，并通过现有生产配置选择；一次性
+对比、消融和验收脚本放入 `experiments/`。
+
+## 替换运动策略
+
+1. 保持 48 维观测、12 维动作、关节顺序和 50 Hz 契约，或先版本化接口。
+2. 导出 `policy.pt` 和 manifest，执行独立进程数值/延迟复验。
+3. 更新 `configs/runtime/locomotion.yaml` 中与新策略匹配的哈希和限制。
+4. 在 `release/production.yaml` 选择新产物。
+5. 依次运行运动、地形、完整巡检和故障恢复验收。
+
+关键实现位于 `qrs_patrol_control/scripts/locomotion_policy_node.py`；命令限幅、观测构造、
+里程计和安全逻辑都有单元测试。不要把 Gazebo `/model_states` 反馈给策略。
+
+## 替换定位或规划算法
+
+保持 `map -> odom -> base_footprint` 的单一发布者关系和 `/p01/raw/cmd_vel_nav` 输出边界。
+新定位器应输出与 AMCL 等价的位姿/协方差接口；新规划器应输出 `Twist` 并继续经过 I/O
+guard。配置放在 `qrs_patrol_navigation/config/`，不要写进 system launch。
+
+## 替换异常检测
+
+核心算法位于 `src/qrs_patrol/algorithms/anomaly_detection.py`，ROS 适配位于
+`qrs_patrol_perception`。可以替换 HSV 基线，但应保持类别映射、时间确认、事件 JSON 和
+证据图像接口。真实数据算法不得把受控彩色代理的指标表述为真实场景泛化能力。
+
+## 添加可视化功能
+
+若已有 ROS launch，只需在 `configs/visual_scenarios.yaml` 声明：场景 ID、包、launch、
+允许覆盖的参数和必需文件。验证：
+
+```bash
+make visualize-list
+make visualize-dry-run SCENARIO=<场景ID>
+make visualize SCENARIO=<场景ID>
+```
+
+只有需要新的运行编排行为时才修改 `src/qrs_patrol/visual_demo.py`。
+
+## 测试与构建
+
+```bash
+make test
+make ros-build
+make system-dry-run HEADLESS=1
+```
+
+生产文件名边界由 `tests/test_production_layout.py` 自动检查。所有新临时产物必须进入工作区
+顶层 `tmp/`；正式证据进入 `runs/`，源码目录不存放构建缓存。
+
+## 提交建议
+
+将代码/配置和文档/证据分开提交，便于审计。提交前检查 `git status --short`、完整测试、
+launch 展开和生产 dry-run。不要提交 `tmp/`、ROS 日志、catkin build/devel 或 Python 缓存。

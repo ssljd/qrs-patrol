@@ -29,7 +29,7 @@ esac
 [[ "$batch_id" =~ ^[0-9]{8}$ ]] || { printf 'ERROR: BATCH_ID must use YYYYMMDD\n' >&2; exit 64; }
 
 formal_run="$project_root/runs/P01/e14_anomaly_detection/$batch_id"
-protocol="$project_root/configs/anomaly_detection.yaml"
+protocol="$project_root/configs/runtime/perception.yaml"
 printf 'project_root=%s\nworkspace_tmp=%s\nbatch_id=%s\nmode=%s\n' \
   "$project_root" "$workspace_tmp" "$batch_id" "$mode"
 if [[ "$mode" == "dry-run" ]]; then

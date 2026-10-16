@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Typed I/O guard that applies declared E16 faults without touching raw sensors."""
+"""Typed I/O guard that applies declared faults without touching raw sensors."""
 
 import copy
 from collections import defaultdict, deque
@@ -114,7 +114,7 @@ class FaultIoGuard:
                 if self.active is not None:
                     raise ValueError("another fault is already active")
                 if fault_id not in self.protocols:
-                    raise ValueError("unknown E16 fault: " + fault_id)
+                    raise ValueError("unknown system fault: " + fault_id)
                 protocol = self.protocols[fault_id]
                 now = time.monotonic()
                 self.active = fault_id
@@ -157,7 +157,7 @@ class FaultIoGuard:
                 raise ValueError("Gazebo rejected external wrench: " + response.status_message)
             return None
         except (rospy.ROSException, rospy.ServiceException, ValueError) as exc:
-            rospy.logerr("E16 external push failed: %s", exc)
+            rospy.logerr("External push failed: %s", exc)
             return str(exc)
 
     def forward(self, target, message):
@@ -214,11 +214,11 @@ def main():
     try:
         FaultIoGuard()
         rospy.logwarn(
-            "E16 fault I/O guard is active; injections are accepted only when explicitly enabled."
+            "Fault I/O guard is active; injections are accepted only when explicitly enabled."
         )
         rospy.spin()
     except Exception as exc:
-        rospy.logfatal("E16 fault I/O guard failed: %s", exc)
+        rospy.logfatal("Fault I/O guard failed: %s", exc)
         raise
 
 

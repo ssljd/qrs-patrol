@@ -1,0 +1,256 @@
+<?xml version="1.0"?>
+<!-- Historical primitive fallback model. -->
+<robot name="qrs_anymal" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!--
+    E09 uses primitive geometry so the ROS/Gazebo baseline is redistributable
+    and independent of licensed simulator meshes. Actuated joint names and
+    nominal angles intentionally match the frozen E08 locomotion contract.
+  -->
+  <xacro:property name="upper_length" value="0.25"/>
+  <xacro:property name="lower_length" value="0.25"/>
+  <xacro:property name="leg_radius" value="0.035"/>
+  <xacro:property name="foot_radius" value="0.045"/>
+
+  <material name="qrs_body"><color rgba="0.12 0.22 0.32 1"/></material>
+  <material name="qrs_front"><color rgba="0.15 0.55 0.85 1"/></material>
+  <material name="qrs_rear"><color rgba="0.85 0.45 0.12 1"/></material>
+  <material name="qrs_sensor"><color rgba="0.15 0.15 0.15 1"/></material>
+
+  <xacro:macro name="box_inertial" params="mass x y z">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="${mass}"/>
+      <inertia
+        ixx="${mass * (y * y + z * z) / 12.0}" ixy="0" ixz="0"
+        iyy="${mass * (x * x + z * z) / 12.0}" iyz="0"
+        izz="${mass * (x * x + y * y) / 12.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="cylinder_inertial" params="mass radius length z_offset">
+    <inertial>
+      <origin xyz="0 0 ${z_offset}" rpy="0 0 0"/>
+      <mass value="${mass}"/>
+      <inertia
+        ixx="${mass * (3.0 * radius * radius + length * length) / 12.0}"
+        ixy="0" ixz="0"
+        iyy="${mass * (3.0 * radius * radius + length * length) / 12.0}"
+        iyz="0" izz="${mass * radius * radius / 2.0}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="effort_transmission" params="joint_name">
+    <transmission name="${joint_name}_transmission">
+      <type>transmission_interface/SimpleTransmission</type>
+      <joint name="${joint_name}">
+        <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+      </joint>
+      <actuator name="${joint_name}_motor">
+        <hardwareInterface>hardware_interface/EffortJointInterface</hardwareInterface>
+        <mechanicalReduction>1</mechanicalReduction>
+      </actuator>
+    </transmission>
+  </xacro:macro>
+
+  <xacro:macro name="leg" params="prefix x side material_name">
+    <link name="${prefix}_HIP">
+      <visual>
+        <origin xyz="0 ${side * 0.04} 0" rpy="0 0 0"/>
+        <geometry><box size="0.09 0.10 0.09"/></geometry>
+        <material name="${material_name}"/>
+      </visual>
+      <collision>
+        <origin xyz="0 ${side * 0.04} 0" rpy="0 0 0"/>
+        <geometry><box size="0.09 0.10 0.09"/></geometry>
+      </collision>
+      <xacro:box_inertial mass="0.55" x="0.09" y="0.10" z="0.09"/>
+    </link>
+    <joint name="${prefix}_HAA" type="revolute">
+      <parent link="base_link"/>
+      <child link="${prefix}_HIP"/>
+      <origin xyz="${x} ${side * 0.18} 0" rpy="0 0 0"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="-0.7" upper="0.7" effort="80" velocity="8"/>
+      <dynamics damping="0.8" friction="0.05"/>
+    </joint>
+
+    <link name="${prefix}_THIGH">
+      <visual>
+        <origin xyz="0 0 ${-upper_length / 2.0}" rpy="0 0 0"/>
+        <geometry><cylinder radius="${leg_radius}" length="${upper_length}"/></geometry>
+        <material name="${material_name}"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${-upper_length / 2.0}" rpy="0 0 0"/>
+        <geometry><cylinder radius="${leg_radius}" length="${upper_length}"/></geometry>
+      </collision>
+      <xacro:cylinder_inertial mass="0.9" radius="${leg_radius}" length="${upper_length}" z_offset="${-upper_length / 2.0}"/>
+    </link>
+    <joint name="${prefix}_HFE" type="revolute">
+      <parent link="${prefix}_HIP"/>
+      <child link="${prefix}_THIGH"/>
+      <origin xyz="0 ${side * 0.08} 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-1.6" upper="1.6" effort="80" velocity="8"/>
+      <dynamics damping="0.8" friction="0.05"/>
+    </joint>
+
+    <link name="${prefix}_SHANK">
+      <visual>
+        <origin xyz="0 0 ${-lower_length / 2.0}" rpy="0 0 0"/>
+        <geometry><cylinder radius="${leg_radius * 0.85}" length="${lower_length}"/></geometry>
+        <material name="qrs_sensor"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${-lower_length / 2.0}" rpy="0 0 0"/>
+        <geometry><cylinder radius="${leg_radius * 0.85}" length="${lower_length}"/></geometry>
+      </collision>
+      <xacro:cylinder_inertial mass="0.65" radius="${leg_radius * 0.85}" length="${lower_length}" z_offset="${-lower_length / 2.0}"/>
+    </link>
+    <joint name="${prefix}_KFE" type="revolute">
+      <parent link="${prefix}_THIGH"/>
+      <child link="${prefix}_SHANK"/>
+      <origin xyz="0 0 ${-upper_length}" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-2.7" upper="2.7" effort="80" velocity="8"/>
+      <dynamics damping="0.8" friction="0.05"/>
+    </joint>
+
+    <link name="${prefix}_FOOT">
+      <visual>
+        <geometry><sphere radius="${foot_radius}"/></geometry>
+        <material name="qrs_sensor"/>
+      </visual>
+      <collision><geometry><sphere radius="${foot_radius}"/></geometry></collision>
+      <inertial>
+        <mass value="0.12"/>
+        <inertia ixx="0.0000972" ixy="0" ixz="0" iyy="0.0000972" iyz="0" izz="0.0000972"/>
+      </inertial>
+    </link>
+    <joint name="${prefix}_FOOT_FIXED" type="fixed">
+      <parent link="${prefix}_SHANK"/>
+      <child link="${prefix}_FOOT"/>
+      <origin xyz="0 0 ${-lower_length}" rpy="0 0 0"/>
+    </joint>
+
+    <xacro:effort_transmission joint_name="${prefix}_HAA"/>
+    <xacro:effort_transmission joint_name="${prefix}_HFE"/>
+    <xacro:effort_transmission joint_name="${prefix}_KFE"/>
+
+    <gazebo reference="${prefix}_FOOT">
+      <mu1>1.1</mu1><mu2>1.1</mu2>
+      <kp>1000000</kp><kd>10</kd>
+      <minDepth>0.001</minDepth><maxVel>0.1</maxVel>
+    </gazebo>
+  </xacro:macro>
+
+  <!-- A massless TF root avoids KDL's root-inertia limitation. -->
+  <link name="base_footprint"/>
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+  </joint>
+
+  <link name="base_link">
+    <visual>
+      <geometry><box size="0.70 0.32 0.22"/></geometry>
+      <material name="qrs_body"/>
+    </visual>
+    <collision><geometry><box size="0.70 0.32 0.22"/></geometry></collision>
+    <xacro:box_inertial mass="16.0" x="0.70" y="0.32" z="0.22"/>
+  </link>
+
+  <xacro:leg prefix="LF" x="0.29" side="1" material_name="qrs_front"/>
+  <xacro:leg prefix="LH" x="-0.29" side="1" material_name="qrs_rear"/>
+  <xacro:leg prefix="RF" x="0.29" side="-1" material_name="qrs_front"/>
+  <xacro:leg prefix="RH" x="-0.29" side="-1" material_name="qrs_rear"/>
+
+  <link name="imu_link">
+    <visual><geometry><box size="0.04 0.04 0.02"/></geometry><material name="qrs_sensor"/></visual>
+    <xacro:box_inertial mass="0.02" x="0.04" y="0.04" z="0.02"/>
+  </link>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/><child link="imu_link"/>
+    <origin xyz="0 0 0.12" rpy="0 0 0"/>
+  </joint>
+
+  <link name="lidar_link">
+    <visual><geometry><cylinder radius="0.045" length="0.05"/></geometry><material name="qrs_sensor"/></visual>
+    <xacro:cylinder_inertial mass="0.08" radius="0.045" length="0.05" z_offset="0"/>
+  </link>
+  <joint name="lidar_joint" type="fixed">
+    <parent link="base_link"/><child link="lidar_link"/>
+    <origin xyz="0 0 0.16" rpy="0 0 0"/>
+  </joint>
+
+  <link name="camera_link">
+    <visual><geometry><box size="0.05 0.08 0.05"/></geometry><material name="qrs_sensor"/></visual>
+    <xacro:box_inertial mass="0.08" x="0.05" y="0.08" z="0.05"/>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/><child link="camera_link"/>
+    <origin xyz="0.36 0 0.06" rpy="0 0 0"/>
+  </joint>
+  <link name="camera_depth_optical_frame"/>
+  <joint name="camera_optical_joint" type="fixed">
+    <parent link="camera_link"/><child link="camera_depth_optical_frame"/>
+    <origin xyz="0 0 0" rpy="-1.57079632679 0 -1.57079632679"/>
+  </joint>
+
+  <gazebo reference="base_link"><selfCollide>false</selfCollide></gazebo>
+  <gazebo reference="imu_link">
+    <sensor name="imu_sensor" type="imu">
+      <always_on>true</always_on><update_rate>100</update_rate><visualize>false</visualize>
+      <plugin name="imu_plugin" filename="libgazebo_ros_imu_sensor.so">
+        <robotNamespace>/qrs_anymal</robotNamespace>
+        <topicName>imu/data</topicName><frameName>imu_link</frameName>
+        <updateRateHZ>100.0</updateRateHZ><gaussianNoise>0.0</gaussianNoise>
+        <xyzOffset>0 0 0</xyzOffset><rpyOffset>0 0 0</rpyOffset>
+      </plugin>
+    </sensor>
+  </gazebo>
+  <gazebo reference="lidar_link">
+    <sensor name="lidar_sensor" type="ray">
+      <always_on>true</always_on><update_rate>10</update_rate><visualize>false</visualize>
+      <ray>
+        <scan><horizontal><samples>360</samples><resolution>1</resolution><min_angle>-3.14159265359</min_angle><max_angle>3.14159265359</max_angle></horizontal></scan>
+        <range><min>0.10</min><max>20.0</max><resolution>0.01</resolution></range>
+      </ray>
+      <plugin name="lidar_plugin" filename="libgazebo_ros_laser.so">
+        <robotNamespace>/qrs_anymal</robotNamespace>
+        <topicName>scan</topicName><frameName>lidar_link</frameName>
+      </plugin>
+    </sensor>
+  </gazebo>
+  <gazebo reference="camera_link">
+    <sensor name="depth_camera" type="depth">
+      <always_on>true</always_on><update_rate>15</update_rate><visualize>false</visualize>
+      <camera>
+        <horizontal_fov>1.047</horizontal_fov>
+        <image><width>320</width><height>240</height><format>R8G8B8</format></image>
+        <clip><near>0.10</near><far>12.0</far></clip>
+      </camera>
+      <plugin name="depth_camera_plugin" filename="libgazebo_ros_openni_kinect.so">
+        <robotNamespace>/qrs_anymal</robotNamespace>
+        <cameraName>front_camera</cameraName>
+        <frameName>camera_depth_optical_frame</frameName>
+        <imageTopicName>rgb/image_raw</imageTopicName>
+        <cameraInfoTopicName>rgb/camera_info</cameraInfoTopicName>
+        <depthImageTopicName>depth/image_raw</depthImageTopicName>
+        <depthImageCameraInfoTopicName>depth/camera_info</depthImageCameraInfoTopicName>
+        <pointCloudTopicName>depth/points</pointCloudTopicName>
+        <pointCloudCutoff>0.10</pointCloudCutoff>
+      </plugin>
+    </sensor>
+  </gazebo>
+
+  <gazebo>
+    <plugin name="gazebo_ros_control" filename="libgazebo_ros_control.so">
+      <robotNamespace>/qrs_anymal</robotNamespace>
+      <robotParam>/robot_description</robotParam>
+      <controlPeriod>0.001</controlPeriod>
+      <legacyModeNS>true</legacyModeNS>
+    </plugin>
+  </gazebo>
+</robot>

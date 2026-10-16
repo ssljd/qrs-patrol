@@ -1,0 +1,23 @@
+<launch>
+  <!-- SLAM mapping utility launch. -->
+  <arg name="gui" default="false"/>
+  <arg name="rviz" default="false"/>
+
+  <include file="$(find qrs_patrol_bringup)/launch/simulation.launch">
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="world_name" value="$(find qrs_patrol_bringup)/worlds/warehouse.world"/>
+  </include>
+
+  <node name="e11_m0_motion_adapter" pkg="qrs_patrol_navigation"
+        type="e11_m0_motion_adapter.py" ns="qrs_anymal" output="screen">
+    <rosparam command="load" file="$(find qrs_patrol_navigation)/config/experiments/e11_m0_odometry.yaml"/>
+  </node>
+
+  <node name="slam_gmapping" pkg="gmapping" type="slam_gmapping" output="screen">
+    <rosparam command="load" file="$(find qrs_patrol_navigation)/config/experiments/e11_gmapping.yaml"/>
+    <remap from="scan" to="/qrs_anymal/scan"/>
+  </node>
+
+  <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz"
+        args="-d $(find qrs_patrol_navigation)/rviz/experiments/e11_navigation.rviz" output="screen"/>
+</launch>

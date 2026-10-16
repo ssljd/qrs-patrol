@@ -39,7 +39,7 @@ case "${1:-}" in
 esac
 [[ "$batch_id" =~ ^[0-9]{8}(-r[0-9]+)?$ ]] || { printf 'ERROR: BATCH_ID must use YYYYMMDD or YYYYMMDD-rN\n' >&2; exit 64; }
 
-config="$project_root/configs/e15_locomotion.yaml"
+config="$project_root/configs/runtime/locomotion.yaml"
 policy="$policy_root/policy.pt"
 manifest="$policy_root/manifest.json"
 samples="$policy_root/fixed_samples.json"
@@ -165,11 +165,11 @@ for scenario in "${scenarios[@]}"; do
   done
   export ROS_MASTER_URI="http://127.0.0.1:$ros_port"
   export GAZEBO_MASTER_URI="http://127.0.0.1:$gazebo_port"
-  world="$project_root/ros_ws/src/qrs_patrol_bringup/worlds/e09_flat.world"
+  world="$project_root/ros_ws/src/qrs_patrol_bringup/worlds/flat.world"
   if [[ "$scenario" == "suspended" ]]; then
-    world="$project_root/ros_ws/src/qrs_patrol_bringup/worlds/e15_suspended.world"
+    world="$project_root/ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_suspended.world"
   fi
-  roslaunch qrs_patrol_control e15_locomotion_policy.launch \
+  roslaunch qrs_patrol_control locomotion.launch \
     policy:="$policy" manifest:="$manifest" actuator_model:="$actuator_model" \
     config:="$config" world_name:="$world" gui:=false \
     >"$evidence/$scenario-roslaunch.log" 2>&1 &

@@ -3,7 +3,7 @@
   <arg name="output_dir"/>
   <arg name="gui" default="false"/>
 
-  <include file="$(find qrs_patrol_bringup)/launch/e09_minimal_world.launch">
+  <include file="$(find qrs_patrol_bringup)/launch/simulation.launch">
     <arg name="gui" value="$(arg gui)"/>
   </include>
 

@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class UnifiedSystemConfigTest(unittest.TestCase):
     def test_final_composition_references_all_required_components(self):
-        config = load_system_config(ROOT / "configs/p01_system.yaml", ROOT)
+        config = load_system_config(ROOT / "configs/runtime/system.yaml", ROOT)
         self.assertEqual(config["stack"]["isaac_gym_preview"], 4)
         self.assertEqual(set(item["id"] for item in config["faults"]), set(REQUIRED_FAULTS))
         self.assertEqual(len(system_config_fingerprint(config)), 64)
@@ -26,7 +26,7 @@ class UnifiedSystemConfigTest(unittest.TestCase):
             self.assertTrue(Path(path).is_file())
 
     def test_raw_and_guarded_topics_cannot_alias(self):
-        source = (ROOT / "configs/p01_system.yaml").read_text(encoding="utf-8")
+        source = (ROOT / "configs/runtime/system.yaml").read_text(encoding="utf-8")
         source = source.replace("/p01/io/imu", "/qrs_anymal/imu/data")
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "system.yaml"
@@ -84,7 +84,7 @@ class HealthSupervisorTest(unittest.TestCase):
 
 class FaultCampaignAuditTest(unittest.TestCase):
     def test_complete_campaign_passes_and_missing_detection_fails(self):
-        config = load_system_config(ROOT / "configs/p01_system.yaml", ROOT)
+        config = load_system_config(ROOT / "configs/runtime/system.yaml", ROOT)
         results = []
         for protocol in config["faults"]:
             safe = protocol["expected_state"] == "SAFE_STOP"

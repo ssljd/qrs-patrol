@@ -41,8 +41,8 @@ esac
 [[ "$batch_id" =~ ^[0-9]{8}(-r[0-9]+)?$ ]] || { printf 'ERROR: BATCH_ID must use YYYYMMDD or YYYYMMDD-rN\n' >&2; exit 64; }
 [[ "$m0_batch_id" =~ ^[0-9]{8}(-r[0-9]+)?$ ]] || { printf 'ERROR: M0_BATCH_ID must use YYYYMMDD or YYYYMMDD-rN\n' >&2; exit 64; }
 
-protocol="$project_root/configs/e15_terrain.yaml"
-policy_config="$project_root/configs/e15_locomotion.yaml"
+protocol="$project_root/configs/experiments/e15_terrain.yaml"
+policy_config="$project_root/configs/runtime/locomotion.yaml"
 policy="$policy_root/policy.pt"
 manifest="$policy_root/manifest.json"
 m0_audit="$project_root/runs/P01/e15_policy_integration/$m0_batch_id/evidence/locomotion-audit.json"
@@ -126,10 +126,10 @@ source "$catkin_devel/setup.bash"
 
 lower_level_controller="$("$ros_python" -c 'import sys,yaml; print(yaml.safe_load(open(sys.argv[1]))["lower_level_controller"])' "$protocol")"
 if [[ "$lower_level_controller" == "position" ]]; then
-  controller_config="$project_root/ros_ws/src/qrs_patrol_control/config/e15_position_controllers.yaml"
+  controller_config="$project_root/ros_ws/src/qrs_patrol_control/config/position_controllers.yaml"
   controller_names="joint_state_controller LF_HAA_position_controller LF_HFE_position_controller LF_KFE_position_controller LH_HAA_position_controller LH_HFE_position_controller LH_KFE_position_controller RF_HAA_position_controller RF_HFE_position_controller RF_KFE_position_controller RH_HAA_position_controller RH_HFE_position_controller RH_KFE_position_controller"
 else
-  controller_config="$project_root/ros_ws/src/qrs_patrol_control/config/e15_effort_controllers.yaml"
+  controller_config="$project_root/ros_ws/src/qrs_patrol_control/config/effort_controllers.yaml"
   controller_names="joint_state_controller LF_HAA_effort_controller LF_HFE_effort_controller LF_KFE_effort_controller LH_HAA_effort_controller LH_HFE_effort_controller LH_KFE_effort_controller RF_HAA_effort_controller RF_HFE_effort_controller RF_KFE_effort_controller RH_HAA_effort_controller RH_HFE_effort_controller RH_KFE_effort_controller"
 fi
 
@@ -156,7 +156,7 @@ for scenario in "${scenarios[@]}"; do
   gazebo_port="$($ros_python -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
   export ROS_MASTER_URI="http://127.0.0.1:$ros_port"
   export GAZEBO_MASTER_URI="http://127.0.0.1:$gazebo_port"
-  roslaunch qrs_patrol_control e15_locomotion_policy.launch \
+  roslaunch qrs_patrol_control locomotion.launch \
     policy:="$policy" manifest:="$manifest" actuator_model:="$actuator_model" \
     config:="$policy_config" world_name:="$world" gui:=false \
     lower_level_controller:="$lower_level_controller" \

@@ -1,0 +1,41 @@
+# Production uses leg odometry from a quadruped. Contact slip introduces lateral
+# uncertainty even when move_base requests a non-holonomic trajectory, so the
+# differential-drive motion model used by E11 is not appropriate here.
+odom_model_type: omni-corrected
+odom_alpha1: 0.15
+odom_alpha2: 0.15
+odom_alpha3: 0.25
+odom_alpha4: 0.25
+odom_alpha5: 0.20
+base_frame_id: base_footprint
+odom_frame_id: odom
+global_frame_id: map
+tf_broadcast: true
+transform_tolerance: 0.3
+min_particles: 800
+max_particles: 3000
+kld_err: 0.01
+kld_z: 0.99
+update_min_d: 0.01
+update_min_a: 0.01
+resample_interval: 1
+laser_model_type: likelihood_field
+laser_min_range: 0.10
+laser_max_range: 20.0
+laser_max_beams: 120
+laser_z_hit: 0.97
+laser_z_rand: 0.03
+laser_sigma_hit: 0.12
+laser_likelihood_max_dist: 2.0
+# Keep a well-initialized local filter from injecting global random particles
+# in the nearly rectangular room.
+recovery_alpha_slow: 0.0
+recovery_alpha_fast: 0.0
+gui_publish_rate: 5.0
+save_pose_rate: 0.5
+initial_pose_x: 0.0
+initial_pose_y: 0.0
+initial_pose_a: 0.0
+initial_cov_xx: 0.01
+initial_cov_yy: 0.01
+initial_cov_aa: 0.0076154

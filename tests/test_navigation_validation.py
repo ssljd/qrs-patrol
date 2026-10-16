@@ -21,7 +21,7 @@ from qrs_patrol.navigation_validation import (
 class NavigationValidationTest(unittest.TestCase):
     def setUp(self):
         self.config = json.loads(
-            (ROOT / "configs/e11_navigation_m0.json").read_text(encoding="utf-8")
+            (ROOT / "configs/experiments/e11_navigation_m0.json").read_text(encoding="utf-8")
         )
 
     def test_angle_and_quaternion_round_trip(self):
@@ -87,7 +87,7 @@ class NavigationValidationTest(unittest.TestCase):
     def test_m0_adapter_declares_capability_boundary(self):
         adapter = (
             ROOT
-            / "ros_ws/src/qrs_patrol_navigation/scripts/e11_m0_motion_adapter.py"
+            / "ros_ws/src/qrs_patrol_navigation/scripts/experiments/e11_m0_motion_adapter.py"
         ).read_text(encoding="utf-8")
         metadata = (
             ROOT

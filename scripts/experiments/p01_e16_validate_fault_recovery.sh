@@ -50,11 +50,11 @@ if [[ -n "$debug_fault" ]]; then
 fi
 [[ "$batch_id" =~ ^[0-9]{8}(-r[0-9]+)?$ ]] || { printf 'ERROR: invalid BATCH_ID\n' >&2; exit 64; }
 
-system_config="$project_root/configs/p01_system.yaml"
-locomotion_config="$project_root/configs/e15_locomotion.yaml"
-map_file="$project_root/configs/e15_warehouse_map.yaml"
-route="$project_root/configs/e16_fault_route.yaml"
-anomaly_config="$project_root/configs/anomaly_detection.yaml"
+system_config="$project_root/configs/runtime/system.yaml"
+locomotion_config="$project_root/configs/runtime/locomotion.yaml"
+map_file="$project_root/configs/runtime/warehouse_map.yaml"
+route="$project_root/configs/experiments/e16_fault_route.yaml"
+anomaly_config="$project_root/configs/runtime/perception.yaml"
 policy="$project_root/runs/P01/e15_policy/20261015-r2/artifact/policy.pt"
 manifest="$project_root/runs/P01/e15_policy/20261015-r2/artifact/manifest.json"
 actuator_model="$workspace_root/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt"
@@ -166,7 +166,7 @@ for fault in "${faults[@]}"; do
   mission_enabled=false
   if [[ "$fault" == "road_blockage" || "$fault" == "action_delay" ]]; then mission_enabled=true; fi
 
-  roslaunch qrs_patrol_system p01_system.launch \
+  roslaunch qrs_patrol_system system.launch \
     system_config:="$system_config" policy:="$policy" manifest:="$manifest" \
     actuator_model:="$actuator_model" locomotion_config:="$locomotion_config" \
     map_file:="$map_file" route:="$route" anomaly_config:="$anomaly_config" \
@@ -197,7 +197,7 @@ for fault in "${faults[@]}"; do
     printf 'ERROR: E16 health supervisor subscribes to Gazebo ground truth\n' >&2
     exit 1
   fi
-  if rosrun qrs_patrol_system e16_fault_probe.py \
+  if rosrun qrs_patrol_system fault_probe.py \
       --config "$system_config" --fault "$fault" \
       --output "$scenario_evidence/result.json" --wall-timeout 120 \
       >"$scenario_evidence/probe.log" 2>&1; then

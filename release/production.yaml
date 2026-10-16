@@ -1,0 +1,16 @@
+schema_version: 1
+release_id: p01-production
+
+# Runtime paths are pinned to formally accepted, immutable evidence. Updating an
+# algorithm means producing a new accepted artifact and changing only this file.
+artifacts:
+  policy: runs/P01/e15_policy/20261015-r2/artifact/policy.pt
+  policy_manifest: runs/P01/e15_policy/20261015-r2/artifact/manifest.json
+  actuator_model: ../../legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
+
+provenance:
+  policy_acceptance: runs/P01/e15_policy/20261015-r2/evidence/e15_policy_selection.json
+  locomotion_acceptance: runs/P01/e15_policy_integration/20261016-r5/evidence/locomotion-audit.json
+  terrain_acceptance: runs/P01/e15_terrain/20261016-r5/evidence/terrain-audit.json
+  patrol_acceptance: runs/P01/e15_patrol/20261016-r6/evidence/patrol-audit.json
+  system_acceptance: runs/P01/e16_fault_recovery/20261016-r1/evidence/e16-audit.json

@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class ObstacleAvoidanceTest(unittest.TestCase):
     def setUp(self):
-        self.protocol = load_protocol(ROOT / "configs/e13_obstacle_scenarios.yaml")
+        self.protocol = load_protocol(ROOT / "configs/experiments/e13_obstacle_scenarios.yaml")
 
     def test_protocol_freezes_five_repeated_scenarios_and_required_records(self):
         self.assertEqual(len(self.protocol["scenarios"]), 5)

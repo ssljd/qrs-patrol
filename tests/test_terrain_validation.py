@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class TerrainValidationTest(unittest.TestCase):
     def setUp(self):
-        self.protocol = load_terrain_protocol(ROOT / "configs" / "e15_terrain.yaml")
+        self.protocol = load_terrain_protocol(ROOT / "configs/experiments/e15_terrain.yaml")
 
     def test_protocol_freezes_three_distinct_physical_scenarios(self):
         self.assertEqual(tuple(self.protocol["scenarios"]), TERRAIN_SCENARIOS)

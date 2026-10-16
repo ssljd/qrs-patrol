@@ -2,7 +2,7 @@
 <package format="2">
   <name>qrs_patrol_system</name>
   <version>0.1.0</version>
-  <description>Unified P01 runtime, E16 health supervision, and isolated fault injection.</description>
+  <description>Unified QRS runtime, health supervision, and isolated fault injection.</description>
   <maintainer email="maintainer@example.com">QRS Patrol Maintainers</maintainer>
   <license>BSD-3-Clause</license>
 

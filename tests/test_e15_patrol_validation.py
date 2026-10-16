@@ -1,6 +1,6 @@
 import unittest
 
-from qrs_patrol.e15_patrol_validation import audit_e15_patrol
+from qrs_patrol.experiments.e15_patrol_validation import audit_e15_patrol
 
 
 class E15PatrolValidationTest(unittest.TestCase):

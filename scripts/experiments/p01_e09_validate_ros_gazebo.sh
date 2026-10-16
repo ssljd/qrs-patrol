@@ -65,7 +65,7 @@ ros_log_dir="$runtime_tmp/ros-log"
 gazebo_log_path="$runtime_tmp/gazebo-log"
 
 mkdir -p "$evidence" "$catkin_base" "$ros_home" "$ros_log_dir" "$gazebo_log_path"
-cp "$project_root/configs/e09_gazebo_preflight.json" "$evidence/e09_gazebo_preflight.json"
+cp "$project_root/configs/experiments/e09_gazebo_preflight.json" "$evidence/e09_gazebo_preflight.json"
 printf 'run_dir=%s\nruntime_tmp=%s\n' "$run_dir" "$runtime_tmp"
 
 # rosdep stores downloaded indexes under ROS_HOME. Seed the isolated temporary
@@ -110,7 +110,7 @@ catkin_make -C "$catkin_base" \
 printf '0\n' >"$evidence/catkin-build.status"
 source "$catkin_devel/setup.bash"
 
-xacro "$project_root/ros_ws/src/qrs_patrol_description/urdf/qrs_anymal_e09.urdf.xacro" \
+xacro "$project_root/ros_ws/src/qrs_patrol_description/urdf/experiments/qrs_anymal_e09.urdf.xacro" \
   -o "$runtime_tmp/qrs_anymal_e09.urdf"
 check_urdf "$runtime_tmp/qrs_anymal_e09.urdf" >"$evidence/check-urdf.log" 2>&1
 printf '0\n' >"$evidence/check-urdf.status"
@@ -124,7 +124,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-roslaunch qrs_patrol_bringup e09_minimal_world.launch gui:=false \
+roslaunch qrs_patrol_bringup simulation.launch gui:=false \
   >"$evidence/roslaunch.log" 2>&1 &
 roslaunch_pid=$!
 
@@ -151,7 +151,7 @@ rostopic echo -n 1 /clock >"$evidence/clock-sample.txt"
 
 set +e
 PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.gazebo_preflight \
-  --config "$project_root/configs/e09_gazebo_preflight.json" \
+  --config "$project_root/configs/experiments/e09_gazebo_preflight.json" \
   --output "$evidence/runtime-preflight.json" \
   >"$evidence/runtime-preflight.log" 2>&1
 probe_status=$?

@@ -4,7 +4,7 @@ from pathlib import Path
 
 from qrs_patrol.visual_demo import (
     expansion_context,
-    latest_e15_policy_root,
+    policy_artifact_root,
     load_registry,
     parse_overrides,
     prepare_scenario,
@@ -15,13 +15,13 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 
 class VisualDemoTest(unittest.TestCase):
-    def test_policy_resolver_keeps_a_bootstrap_fallback(self):
-        policy_root = latest_e15_policy_root(PROJECT_ROOT)
+    def test_policy_resolver_uses_the_production_release(self):
+        policy_root = policy_artifact_root(PROJECT_ROOT)
         self.assertTrue((policy_root / "policy.pt").is_file())
         self.assertTrue((policy_root / "manifest.json").is_file())
 
     def test_ros_wrapper_pins_system_python_path_for_noetic_tools(self):
-        wrapper = (PROJECT_ROOT / "scripts" / "p01_visualize_scenarios.sh").read_text(
+        wrapper = (PROJECT_ROOT / "scripts" / "visualize.sh").read_text(
             encoding="utf-8"
         )
 
@@ -65,11 +65,11 @@ class VisualDemoTest(unittest.TestCase):
 
         self.assertEqual(
             scenario["command"][:3],
-            ["roslaunch", "qrs_patrol_navigation", "e15_integrated_patrol.launch"],
+            ["roslaunch", "qrs_patrol_navigation", "integrated_patrol.launch"],
         )
         self.assertIn("gui:=true", scenario["command"])
         self.assertIn("rviz:=true", scenario["command"])
-        self.assertTrue(any(item.endswith("configs/e15_patrol_route.yaml") for item in scenario["required_paths"]))
+        self.assertTrue(any(item.endswith("configs/runtime/patrol_route.yaml") for item in scenario["required_paths"]))
 
     def test_terrain_scenes_pin_world_and_spawn_pose(self):
         registry = load_registry(PROJECT_ROOT / "configs" / "visual_scenarios.yaml")
@@ -90,7 +90,7 @@ class VisualDemoTest(unittest.TestCase):
             context = expansion_context(PROJECT_ROOT, temporary_path, temporary_path / "session")
             scenario = prepare_scenario(registry, "obstacle", context)
 
-        self.assertEqual(scenario["command"][:3], ["roslaunch", "qrs_patrol_navigation", "e13_obstacle_avoidance.launch"])
+        self.assertEqual(scenario["command"][:3], ["roslaunch", "qrs_patrol_navigation", "obstacle_validation.launch"])
         self.assertIn("gui:=true", scenario["command"])
         self.assertIn("rviz:=true", scenario["command"])
         self.assertTrue(

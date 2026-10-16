@@ -1,0 +1,58 @@
+runtime_profile: p01-locomotion
+policy:
+  control_frequency_hz: 50.0
+  actuator_frequency_hz: 200.0
+  startup_hold_seconds: 2.0
+  lower_level_controller: position
+  expected_policy_source_phase: dr2
+  expected_policy_source_seed: 0
+  expected_checkpoint_sha256: 79b829faf384e77ba51f8378eb1cd7098f90c7797a19af4780ff74b8faea8786
+  expected_actuator_sha256: 21e596737788d7328f28513643e88775a62ef60bf31bdbd0b8fc796928bdb135
+  pd_stiffness_nm_per_rad: [80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0, 80.0]
+  pd_damping_nm_per_radps: [8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0, 8.0]
+command:
+  maximum: [0.25, 0.15, 0.50]
+  acceleration: [0.40, 0.40, 1.00]
+  timeout_seconds: 0.30
+  stand_threshold: 0.03
+  minimum_translation_speed: 0.15
+  minimum_turning_linear_speed: 0.04
+  # Preserve small DWA steering corrections.  Only promote an explicit turn;
+  # otherwise a 0.06-0.10 rad/s correction becomes a 0.30 rad/s oscillation.
+  turning_activation_speed: 0.18
+  minimum_turning_angular_speed: 0.30
+state:
+  timeout_seconds: 0.10
+  velocity_smoothing: 0.25
+  minimum_contact_feet: 1
+safety:
+  joint_lower_rad: [-0.70, -1.60, -2.70, -0.70, -1.60, -2.70, -0.70, -1.60, -2.70, -0.70, -1.60, -2.70]
+  joint_upper_rad: [0.70, 1.60, 2.70, 0.70, 1.60, 2.70, 0.70, 1.60, 2.70, 0.70, 1.60, 2.70]
+  maximum_torque_nm: 80.0
+  maximum_target_step_rad: 0.08
+  maximum_joint_velocity_radps: 18.0
+  maximum_tilt_rad: 0.78539816339
+  minimum_base_height_m: 0.25
+  joint_velocity_violation_seconds: 0.10
+  tilt_violation_seconds: 0.25
+  base_height_violation_seconds: 0.25
+acceptance:
+  offline_maximum_action_error: 1.0e-5
+  minimum_policy_frequency_hz: 50.0
+  maximum_policy_p95_latency_ms: 20.0
+  maximum_state_age_seconds: 0.10
+  fixed_joint_mean_error_rad: 0.20
+  standing_duration_seconds: 8.0
+  standing_maximum_xy_drift_m: 0.15
+  standing_maximum_tilt_rad: 0.35
+  motion_command_duration_seconds: 9.0
+  minimum_forward_displacement_m: 0.08
+  minimum_lateral_displacement_m: 0.04
+  minimum_yaw_change_rad: 0.10
+capability_boundary: >-
+  Gazebo ground truth is available only to independent acceptance probes. The PPO
+  node consumes IMU, joint states, foot contacts, previous action, and limited
+  navigation commands; it never subscribes to model states or ground-truth odometry.
+  The default Gazebo low-level loop sends bounded position targets to native
+  1 kHz ros_control controllers. Python-side PD effort tracking and the Isaac
+  Gym ANYdrive LSTM remain selectable only for controlled comparison.

@@ -25,9 +25,9 @@
 | `experiments/p01_e15_validate_terrain.sh` | E15 M1 新增 | 在全新实例中审计 5° 坡道、三阶低台阶首阶和 μ=0.7 地面，不把真值反馈给策略 | 否，顺序启动三个 Gazebo server；`--debug` 只写 `tmp/` |
 | `experiments/p01_e15_validate_patrol.sh` | E15 M2 新增 | 验收 move_base/DWA、AMCL、腿式里程计、PPO 和四检查点任务的完整闭环 | 否，启动一个 Gazebo server；`--debug` 只写 `tmp/` |
 | `experiments/p01_e16_validate_fault_recovery.sh` | E16 新增 | 在八个隔离实例中验收监控、分级响应、safe-stop、有限恢复和资源指标 | 否，顺序启动八个 Gazebo server；`--debug` 只写 `tmp/` |
-| `p01_run_system.sh` | 最终系统入口 | 从唯一组合配置启动 ANYmal C、PPO、导航、巡检、异常检测和安全监督 | 否；运行产物只写工作区顶层 `tmp/system/` |
-| `p01_inject_fault.sh` | E16 手动验收 | 向显式启用注入的仿真发布一个白名单故障 | 否；普通系统启动会拒绝 |
-| `p01_visualize_scenarios.sh` | 可视化入口 | 列出或启动模型、传感器、SLAM、定位、巡检、避障、异常检测和 PPO 运动 GUI 场景 | 是；运行产物只写工作区顶层 `tmp/visual-demo/` |
+| `run_system.sh` | 最终系统入口 | 从唯一组合配置启动 ANYmal C、PPO、导航、巡检、异常检测和安全监督 | 否；运行产物只写工作区顶层 `tmp/system/` |
+| `inject_fault.sh` | 系统手动验收 | 向显式启用注入的仿真发布一个白名单故障 | 否；普通系统启动会拒绝 |
+| `visualize.sh` | 可视化入口 | 列出或启动模型、传感器、SLAM、定位、巡检、避障、异常检测和 PPO 运动 GUI 场景 | 是；运行产物只写工作区顶层 `tmp/visual-demo/` |
 
 `_p01_experiment_common.sh` 是批量 Shell 入口共享的内部函数库，不应单独执行。
 它替代了原脚本对个人 `.codex` 目录中监控工具的依赖。
@@ -153,14 +153,14 @@ export ROS_HOME="$PWD/../../tmp/e10-manual/ros-home"
 export ROS_LOG_DIR="$PWD/../../tmp/e10-manual/ros-log"
 export GAZEBO_LOG_PATH="$PWD/../../tmp/e10-manual/gazebo-log"
 mkdir -p "$ROS_HOME" "$ROS_LOG_DIR" "$GAZEBO_LOG_PATH"
-roslaunch qrs_patrol_bringup e10_sensor_validation.launch gui:=true rviz:=true
+roslaunch qrs_patrol_bringup sensor_validation.launch gui:=true rviz:=true
 ```
 
 正式 bag 回放时，先启动只加载机器人描述和 RViz 的回放 launch，再在另一终端执行
 `rosbag play`。bag 已包含 `/clock`，不要再加 `--clock` 生成第二个时间发布源。
 
 ```bash
-roslaunch qrs_patrol_bringup e10_replay_visualization.launch
+roslaunch qrs_patrol_bringup sensor_replay.launch
 rosbag play runs/P01/e10_sensors/20261013/evidence/bags/sensor_check.bag
 ```
 
@@ -188,14 +188,14 @@ export ROS_HOME="$PWD/../../tmp/e11-manual/ros-home"
 export ROS_LOG_DIR="$PWD/../../tmp/e11-manual/ros-log"
 export GAZEBO_LOG_PATH="$PWD/../../tmp/e11-manual/gazebo-log"
 mkdir -p "$ROS_HOME" "$ROS_LOG_DIR" "$GAZEBO_LOG_PATH"
-roslaunch qrs_patrol_navigation e11_mapping.launch gui:=true rviz:=true
+roslaunch qrs_patrol_navigation mapping.launch gui:=true rviz:=true
 ```
 
 保存地图后可切换定位模式：
 
 ```bash
 rosrun map_server map_saver -f ../../tmp/e11-manual/map
-roslaunch qrs_patrol_navigation e11_localization.launch \
+roslaunch qrs_patrol_navigation localization.launch \
   map_file:="$PWD/../../tmp/e11-manual/map.yaml" gui:=true rviz:=true
 ```
 
@@ -205,7 +205,7 @@ roslaunch qrs_patrol_navigation e11_localization.launch \
 
 ## E12 使用顺序
 
-E12 读取 `configs/e12_warehouse_route.yaml`，通过 AMCL 位姿闭环到达四个必需检查点，
+E12 读取 `configs/experiments/e12_warehouse_route.yaml`，通过 AMCL 位姿闭环到达四个必需检查点，
 逐点执行检查并记录目标/实际位姿、误差、耗时、重试和结果。状态机提供暂停、继续和从头
 开始服务，并把路线哈希、当前索引和既有记录持久化；使用 `start_mode:=resume` 重启时会
 拒绝路线漂移并从当前检查点继续。
@@ -225,9 +225,9 @@ make e12-validate BATCH_ID=20261013 E11_BATCH_ID=20261013
 source /opt/ros/noetic/setup.bash
 source ../../tmp/e12-formal-20261013/catkin-devel/setup.bash
 export PYTHONPATH="$PWD/src:${PYTHONPATH:-}"
-roslaunch qrs_patrol_navigation e12_patrol.launch \
+roslaunch qrs_patrol_navigation kinematic_patrol.launch \
   map_file:="$PWD/runs/P01/e11_navigation/20261013/evidence/maps/e11_m0.yaml" \
-  route:="$PWD/configs/e12_warehouse_route.yaml" \
+  route:="$PWD/configs/experiments/e12_warehouse_route.yaml" \
   progress_file:="$PWD/../../tmp/e12-manual/progress.json" \
   event_log:="$PWD/../../tmp/e12-manual/events.jsonl" \
   summary_file:="$PWD/../../tmp/e12-manual/summary.json" \
@@ -257,9 +257,9 @@ source /opt/ros/noetic/setup.bash
 source ../../tmp/e13-formal-20261014/catkin-devel/setup.bash
 export PYTHONPATH="$PWD/src:${PYTHONPATH:-}"
 mkdir -p "$PWD/../../tmp/e13-manual"
-roslaunch qrs_patrol_navigation e13_obstacle_avoidance.launch \
+roslaunch qrs_patrol_navigation obstacle_validation.launch \
   map_file:="$PWD/runs/P01/e11_navigation/20261013/evidence/maps/e11_m0.yaml" \
-  protocol:="$PWD/configs/e13_obstacle_scenarios.yaml" \
+  protocol:="$PWD/configs/experiments/e13_obstacle_scenarios.yaml" \
   results_file:="$PWD/../../tmp/e13-manual/results.json" gui:=true rviz:=true
 ```
 
@@ -317,7 +317,7 @@ make visualize SCENARIO=integrated_patrol
 
 ## E16 使用顺序
 
-E16 用 `configs/p01_system.yaml` 统一选择 E15 已验收的策略、地图、路线、导航和异常检测
+生产入口用 `configs/runtime/system.yaml` 统一选择已验收的策略、地图、路线、导航和异常检测
 组件，并新增原始/受保护 Topic 边界、健康状态机和有限恢复。日常可视化不启用故障注入：
 
 ```bash

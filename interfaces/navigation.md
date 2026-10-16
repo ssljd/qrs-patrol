@@ -42,7 +42,7 @@ probe.
 
 The E15 DWA configuration is holonomic because the quadruped policy has
 validated forward, reverse and lateral commands. Its output is bounded by
-`configs/e15_locomotion.yaml` before becoming part of the policy observation.
+`configs/runtime/locomotion.yaml` before becoming part of the policy observation.
 Mission arrival is independently checked against the versioned map-frame route
 tolerances, and failed action retries clear move_base costmaps before replanning.
 Formal evidence is under `runs/P01/e15_patrol/20261016-r6/evidence/`.

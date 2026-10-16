@@ -65,7 +65,7 @@ ros_home="$runtime_tmp/ros-home"
 ros_log_dir="$runtime_tmp/ros-log"
 gazebo_log_path="$runtime_tmp/gazebo-log"
 mkdir -p "$evidence" "$bag_dir" "$tf_dir" "$catkin_base" "$ros_home" "$ros_log_dir" "$gazebo_log_path"
-cp "$project_root/configs/e10_sensor_validation.json" "$evidence/e10_sensor_validation.json"
+cp "$project_root/configs/experiments/e10_sensor_validation.json" "$evidence/e10_sensor_validation.json"
 printf 'run_dir=%s\nruntime_tmp=%s\n' "$run_dir" "$runtime_tmp"
 
 account_home="$(getent passwd "$(id -u)" | cut -d: -f6)"
@@ -101,7 +101,7 @@ catkin_make -C "$catkin_base" --source "$project_root/ros_ws/src" --build "$catk
 printf '0\n' >"$evidence/catkin-build.status"
 source "$catkin_devel/setup.bash"
 
-xacro "$project_root/ros_ws/src/qrs_patrol_description/urdf/qrs_anymal_e09.urdf.xacro" -o "$runtime_tmp/qrs_anymal_e09.urdf"
+xacro "$project_root/ros_ws/src/qrs_patrol_description/urdf/experiments/qrs_anymal_e09.urdf.xacro" -o "$runtime_tmp/qrs_anymal_e09.urdf"
 check_urdf "$runtime_tmp/qrs_anymal_e09.urdf" >"$evidence/check-urdf.log" 2>&1
 printf '0\n' >"$evidence/check-urdf.status"
 
@@ -118,7 +118,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-roslaunch qrs_patrol_bringup e10_sensor_validation.launch gui:=false rviz:=false >"$evidence/roslaunch.log" 2>&1 &
+roslaunch qrs_patrol_bringup sensor_validation.launch gui:=false rviz:=false >"$evidence/roslaunch.log" 2>&1 &
 roslaunch_pid=$!
 ready=0
 for _ in $(seq 1 60); do
@@ -156,7 +156,7 @@ sleep 1
 
 set +e
 PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.sensor_validation \
-  --config "$project_root/configs/e10_sensor_validation.json" \
+  --config "$project_root/configs/experiments/e10_sensor_validation.json" \
   --output "$evidence/live-validation.json" --mode live >"$evidence/live-validation.log" 2>&1
 live_status=$?
 set -e
@@ -206,7 +206,7 @@ rosparam set /use_sim_time true
 
 set +e
 PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.sensor_validation \
-  --config "$project_root/configs/e10_sensor_validation.json" \
+  --config "$project_root/configs/experiments/e10_sensor_validation.json" \
   --output "$evidence/replay-validation.json" --mode replay >"$evidence/replay-validation.log" 2>&1 &
 replay_probe_pid=$!
 sleep 1

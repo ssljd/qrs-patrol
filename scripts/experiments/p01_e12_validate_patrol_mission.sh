@@ -32,7 +32,7 @@ esac
 
 formal_run="$project_root/runs/P01/e12_patrol/$batch_id"
 source_map_root="$project_root/runs/P01/e11_navigation/$e11_batch_id/evidence/maps/e11_m0"
-route="$project_root/configs/e12_warehouse_route.yaml"
+route="$project_root/configs/experiments/e12_warehouse_route.yaml"
 printf 'project_root=%s\nworkspace_tmp=%s\nbatch_id=%s\ne11_batch_id=%s\nmode=%s\n' \
   "$project_root" "$workspace_tmp" "$batch_id" "$e11_batch_id" "$mode"
 if [[ "$mode" == "dry-run" ]]; then
@@ -149,7 +149,7 @@ trap cleanup EXIT INT TERM
 launch_patrol() {
   local start_mode="$1"
   local log_path="$2"
-  roslaunch qrs_patrol_navigation e12_patrol.launch \
+  roslaunch qrs_patrol_navigation kinematic_patrol.launch \
     map_file:="$map_dir/e11_m0.yaml" route:="$route" \
     progress_file:="$progress" event_log:="$events" summary_file:="$summary" \
     start_mode:="$start_mode" gui:=false rviz:=false >"$log_path" 2>&1 &

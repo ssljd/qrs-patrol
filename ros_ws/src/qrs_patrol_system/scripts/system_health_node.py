@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""E16 health supervisor for the unified P01 patrol runtime."""
+"""Health supervisor for the unified P01 patrol runtime."""
 
 import json
 import math
@@ -527,7 +527,7 @@ class SystemHealthNode:
             snapshot.update(
                 {
                     "schema_version": 1,
-                    "experiment_id": "P01-E16",
+                    "runtime_id": "p01-production",
                     "startup_grace_active": now - self.started
                     < float(self.health["startup_grace_seconds"]),
                     "patrol_state": self.latest_patrol_state,
@@ -547,7 +547,7 @@ def main():
     try:
         SystemHealthNode()
         rospy.logwarn(
-            "P01 E16 health supervision is active; critical faults request the locomotion safe-stop service."
+            "P01 health supervision is active; critical faults request the locomotion safe-stop service."
         )
         rospy.spin()
     except Exception as exc:

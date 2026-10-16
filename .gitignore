@@ -18,3 +18,4 @@ reports/*
 !reports/README.md
 release/*
 !release/README.md
+!release/production.yaml

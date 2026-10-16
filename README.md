@@ -4,13 +4,27 @@ P01 四足巡检独立仓库，覆盖 Isaac Gym 运动训练、Gazebo/ROS1 巡�
 
 ## 当前状态
 
-`E16 complete`：E01～E16 已收敛为一个可运行系统。唯一组合配置是
-[`configs/p01_system.yaml`](configs/p01_system.yaml)，一键入口 `make system` 同时启动 Gazebo、
-ANYmal C、传感器隔离层、冻结 PPO、腿式里程计、AMCL、move_base/DWA、巡检、异常检测、
-健康监督和 RViz。算法参数仍由各自组件文件拥有，组合配置只引用它们，避免阶段配置复制和
-漂移。正式批次 `20261016-r1` 的 8 类故障隔离验收全部通过；临界故障锁定 safe-stop，
-只能在问题清除后显式、有次数上限地恢复。后续可直接替换策略、定位、规划或检测算法，
-无需再新增阶段式旁路。
+项目已经完成生产化收敛。唯一生产组合根是
+[`configs/runtime/system.yaml`](configs/runtime/system.yaml)，一键入口 `make system` 同时启动
+Gazebo、ANYmal C、PPO 腿式控制、AMCL、move_base/DWA、巡检、异常检测、健康监督和 RViz。
+生产代码和配置均使用功能名；E01～E16 命名只保留在 `experiments/`、`tests/`、文档和
+`runs/` 验收证据中，不再作为生产启动链的一部分。
+
+最常用命令：
+
+```bash
+make smoke                         # 快速检查仓库入口
+make ros-build                     # 在顶层 tmp/ 隔离编译 ROS 包
+make system-dry-run HEADLESS=1     # 查看完整启动命令，不启动仿真
+make system                        # 一键启动 Gazebo + RViz + 完整巡检系统
+make visualize-list                # 列出可单独显示的场景
+make visualize SCENARIO=locomotion # 单独观察四足步态
+make test                          # 运行自动化测试
+```
+
+完整操作说明见[使用手册](docs/USER_MANUAL.md)，代码职责见[架构说明](docs/ARCHITECTURE.md)，
+参数修改见[配置手册](docs/CONFIGURATION.md)，算法替换见[开发指南](docs/DEVELOPMENT.md)，
+历史复现实验见[实验说明](docs/EXPERIMENTS.md)，正式验收记录见[验收说明](docs/ACCEPTANCE.md)。
 
 ## 固定环境
 
@@ -22,7 +36,7 @@ ANYmal C、传感器隔离层、冻结 PPO、腿式里程计、AMCL、move_base/
 
 外部依赖通过环境变量或发布清单定位，不复制到本仓库，也不依赖 P02/P03 工作目录。
 
-## 入口
+## 实验与维护入口
 
 ```bash
 make smoke
@@ -116,7 +130,7 @@ seed 2，并导出最终 `model_300.pt`。正式批次 `20261013` 使用种子 4
   推理频率目标均通过。
 
 本地策略、manifest 和原始证据位于 `runs/P01/e08_policy/20261013/`；版本化固定样本是
-`fixed_samples/e08_dr2_s2_fp32.json`。E08 只证明导出一致性和独立推理，不表示 E07 的
+`experiments/fixed_samples/e08_dr2_s2_fp32.json`。E08 只证明导出一致性和独立推理，不表示 E07 的
 运动质量 M0 已通过，也不表示 PPO 已接入 Gazebo；后者从 E09 预检开始继续实施。
 
 ## E09 正式结果
@@ -310,9 +324,10 @@ YAML 注册，无需修改 Python；注册格式、可用路径变量和示例�
 
 ## 目录
 
-- `configs/p01_system.yaml`：最终组合根；`configs/` 其余文件由具体算法或场景拥有。
+- `configs/runtime/system.yaml`：最终组合根；`configs/runtime/` 其余文件由具体算法拥有。
+- `configs/experiments/`：冻结的阶段实验配置，不属于生产入口。
 - `interfaces/`：观测、动作、ROS Topic/TF 契约。
-- `fixed_samples/`：离线接口回归样本。
+- `experiments/fixed_samples/`：历史实验的离线接口回归样本。
 - `scripts/`：版本化实验编排、资源监控和只读审计入口。
 - `ros_ws/`：P01 独立 catkin 工作区。
 - `runs/`、`reports/`：本地实验与报告，不提交大型产物。

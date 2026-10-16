@@ -1,0 +1,57 @@
+{
+  "experiment_id": "P01-E06",
+  "name": "reward_and_control_ablations",
+  "baseline": "ppo_base",
+  "task": "anymal_c_flat",
+  "training": {
+    "environments": 2048,
+    "learning_iterations": 300,
+    "seeds": [0, 1, 2],
+    "checkpoint": 300,
+    "headless": true
+  },
+  "frozen": [
+    "robot_asset",
+    "plane_terrain_distribution",
+    "observations",
+    "actions",
+    "actor_and_critic_networks",
+    "ppo_optimizer",
+    "rollout_horizon",
+    "training_budget",
+    "evaluation_protocol"
+  ],
+  "variants": {
+    "orientation_x2": {
+      "parameter": "rewards.scales.orientation",
+      "baseline_value": -5.0,
+      "value": -10.0,
+      "prediction": "Stronger posture stabilization should reduce tilt and falls, with a possible tracking or energy cost."
+    },
+    "tracking_lin_vel_x2": {
+      "parameter": "rewards.scales.tracking_lin_vel",
+      "baseline_value": 1.0,
+      "value": 2.0,
+      "prediction": "Stronger linear tracking should reduce velocity RMSE, with a possible energy, slip, or stability cost."
+    },
+    "action_rate_x2": {
+      "parameter": "rewards.scales.action_rate",
+      "baseline_value": -0.01,
+      "value": -0.02,
+      "prediction": "Stronger action smoothing should reduce aggressive motion and energy or slip, with a possible tracking or rough-terrain success cost."
+    }
+  },
+  "evaluation": {
+    "config": "configs/experiments/e05_evaluation.json",
+    "scenarios": [
+      "flat_tracking",
+      "slope",
+      "stairs",
+      "random_terrain",
+      "push",
+      "low_friction"
+    ],
+    "episodes_per_seed_per_scenario": 20,
+    "evaluation_seed": 42
+  }
+}

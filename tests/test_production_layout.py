@@ -1,0 +1,50 @@
+from pathlib import Path
+import re
+import unittest
+
+from qrs_patrol.system_safety import load_system_config
+
+
+ROOT = Path(__file__).resolve().parents[1]
+STAGE_NAME = re.compile(r"(?:^|[_-])e(?:0[1-9]|1[0-6])(?:[_-]|\.|$)", re.IGNORECASE)
+
+
+class ProductionLayoutTest(unittest.TestCase):
+    def test_stage_named_assets_are_isolated_as_experiments_or_evidence(self):
+        allowed_roots = {"docs", "interfaces", "runs", "tests"}
+        leaks = []
+        for path in ROOT.rglob("*"):
+            if not path.is_file() or "__pycache__" in path.parts or ".git" in path.parts:
+                continue
+            relative = path.relative_to(ROOT)
+            if not STAGE_NAME.search(path.name):
+                continue
+            if relative.parts[0] in allowed_roots or "experiments" in relative.parts:
+                continue
+            leaks.append(str(relative))
+        self.assertEqual(leaks, [])
+
+    def test_composition_root_uses_only_neutral_component_paths(self):
+        config = load_system_config(ROOT / "configs/runtime/system.yaml", ROOT)
+        for name, path in config["components"].items():
+            with self.subTest(component=name):
+                self.assertFalse(STAGE_NAME.search(path), path)
+
+    def test_production_entrypoints_have_neutral_names(self):
+        expected = (
+            "configs/runtime/system.yaml",
+            "scripts/run_system.sh",
+            "scripts/inject_fault.sh",
+            "ros_ws/src/qrs_patrol_system/launch/system.launch",
+            "ros_ws/src/qrs_patrol_navigation/launch/integrated_patrol.launch",
+            "ros_ws/src/qrs_patrol_control/launch/locomotion.launch",
+            "ros_ws/src/qrs_patrol_bringup/launch/simulation.launch",
+        )
+        for relative in expected:
+            with self.subTest(path=relative):
+                self.assertTrue((ROOT / relative).is_file())
+                self.assertFalse(STAGE_NAME.search(Path(relative).name))
+
+
+if __name__ == "__main__":
+    unittest.main()

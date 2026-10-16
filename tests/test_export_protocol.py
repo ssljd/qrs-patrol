@@ -20,14 +20,14 @@ from qrs_patrol.legacy_export import split_export_arguments
 
 class ExportProtocolTest(unittest.TestCase):
     def test_frozen_config_selects_median_e07_seed(self):
-        path = Path(__file__).resolve().parents[1] / "configs/e08_policy_export.json"
+        path = Path(__file__).resolve().parents[1] / "configs/experiments/e08_policy_export.json"
         config = json.loads(path.read_text(encoding="utf-8"))
         scores = {int(key): value for key, value in config["source"]["candidate_scores"].items()}
         self.assertEqual(select_median_seed(scores), EXPORT_SEED)
         self.assertEqual(config["source"]["selected_seed"], EXPORT_SEED)
 
     def test_e15_downstream_selection_is_separate_from_e08(self):
-        path = Path(__file__).resolve().parents[1] / "configs/e15_policy_selection.json"
+        path = Path(__file__).resolve().parents[1] / "configs/experiments/e15_policy_selection.json"
         config = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(config["downstream_gate"]["selected_seed"], 0)
         self.assertEqual(config["source"]["phase"], "dr2")

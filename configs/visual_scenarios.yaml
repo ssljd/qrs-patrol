@@ -4,7 +4,7 @@ scenarios:
     title: ANYmal C 模型
     description: 在 Gazebo 平地中显示模型、关节和控制器。
     package: qrs_patrol_bringup
-    launch: e09_minimal_world.launch
+    launch: simulation.launch
     arguments:
       gui: true
       paused: false
@@ -15,7 +15,7 @@ scenarios:
     title: 传感器场景
     description: 显示 LiDAR、RGB-D、点云和方向标定物。
     package: qrs_patrol_bringup
-    launch: e10_sensor_validation.launch
+    launch: sensor_validation.launch
     arguments:
       gui: true
       rviz: true
@@ -26,7 +26,7 @@ scenarios:
     title: SLAM 建图
     description: 在仓库房间中显示 GMapping、LiDAR 和实时地图。
     package: qrs_patrol_navigation
-    launch: e11_mapping.launch
+    launch: mapping.launch
     arguments:
       gui: true
       rviz: true
@@ -34,24 +34,24 @@ scenarios:
 
   localization:
     title: AMCL 定位
-    description: 使用最近一次正式 E11 地图显示定位和 TF。
+    description: 使用生产发布选择的仓库地图显示定位和 TF。
     package: qrs_patrol_navigation
-    launch: e11_localization.launch
+    launch: localization.launch
     arguments:
-      map_file: ${LATEST_E11_MAP}
+      map_file: ${PRODUCTION_MAP}
       gui: true
       rviz: true
     required_paths:
-      - ${LATEST_E11_MAP}
+      - ${PRODUCTION_MAP}
 
   patrol:
     title: 固定路线巡检
     description: 自动运行四检查点巡检并显示目标、轨迹和任务状态。
     package: qrs_patrol_navigation
-    launch: e12_patrol.launch
+    launch: kinematic_patrol.launch
     arguments:
-      map_file: ${LATEST_E11_MAP}
-      route: ${PROJECT_ROOT}/configs/e12_warehouse_route.yaml
+      map_file: ${PRODUCTION_MAP}
+      route: ${PROJECT_ROOT}/configs/experiments/e12_warehouse_route.yaml
       progress_file: ${SESSION_DIR}/patrol-progress.json
       event_log: ${SESSION_DIR}/patrol-events.jsonl
       summary_file: ${SESSION_DIR}/patrol-summary.json
@@ -59,21 +59,21 @@ scenarios:
       gui: true
       rviz: true
     required_paths:
-      - ${LATEST_E11_MAP}
-      - ${PROJECT_ROOT}/configs/e12_warehouse_route.yaml
+      - ${PRODUCTION_MAP}
+      - ${PROJECT_ROOT}/configs/experiments/e12_warehouse_route.yaml
 
   integrated_patrol:
-    title: E15 PPO 完整巡检
+    title: PPO 完整巡检
     description: 使用腿式里程计、AMCL、全向 move_base 和冻结 PPO 自动运行四航点路线。
     package: qrs_patrol_navigation
-    launch: e15_integrated_patrol.launch
+    launch: integrated_patrol.launch
     arguments:
-      policy: ${LATEST_E15_POLICY_ROOT}/policy.pt
-      manifest: ${LATEST_E15_POLICY_ROOT}/manifest.json
+      policy: ${POLICY_ARTIFACT_ROOT}/policy.pt
+      manifest: ${POLICY_ARTIFACT_ROOT}/manifest.json
       actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
-      locomotion_config: ${PROJECT_ROOT}/configs/e15_locomotion.yaml
-      map_file: ${PROJECT_ROOT}/configs/e15_warehouse_map.yaml
-      route: ${PROJECT_ROOT}/configs/e15_patrol_route.yaml
+      locomotion_config: ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
+      map_file: ${PROJECT_ROOT}/configs/runtime/warehouse_map.yaml
+      route: ${PROJECT_ROOT}/configs/runtime/patrol_route.yaml
       progress_file: ${SESSION_DIR}/patrol-progress.json
       event_log: ${SESSION_DIR}/patrol-events.jsonl
       summary_file: ${SESSION_DIR}/patrol-summary.json
@@ -81,28 +81,28 @@ scenarios:
       gui: true
       rviz: true
     required_paths:
-      - ${LATEST_E15_POLICY_ROOT}/policy.pt
-      - ${LATEST_E15_POLICY_ROOT}/manifest.json
+      - ${POLICY_ARTIFACT_ROOT}/policy.pt
+      - ${POLICY_ARTIFACT_ROOT}/manifest.json
       - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
-      - ${PROJECT_ROOT}/configs/e15_locomotion.yaml
-      - ${PROJECT_ROOT}/configs/e15_warehouse_map.yaml
-      - ${PROJECT_ROOT}/configs/e15_patrol_route.yaml
+      - ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
+      - ${PROJECT_ROOT}/configs/runtime/warehouse_map.yaml
+      - ${PROJECT_ROOT}/configs/runtime/patrol_route.yaml
       - ${PROJECT_ROOT}/runs/P01/e11_navigation/20261013/evidence/maps/e11_m0.pgm
 
   obstacle:
     title: 动态避障
     description: 自动运行无障碍、静态、窄道、横穿和完全封堵场景。
     package: qrs_patrol_navigation
-    launch: e13_obstacle_avoidance.launch
+    launch: obstacle_validation.launch
     arguments:
-      map_file: ${LATEST_E11_MAP}
-      protocol: ${PROJECT_ROOT}/configs/e13_obstacle_scenarios.yaml
+      map_file: ${PRODUCTION_MAP}
+      protocol: ${PROJECT_ROOT}/configs/experiments/e13_obstacle_scenarios.yaml
       results_file: ${SESSION_DIR}/obstacle-results.json
       gui: true
       rviz: true
     required_paths:
-      - ${LATEST_E11_MAP}
-      - ${PROJECT_ROOT}/configs/e13_obstacle_scenarios.yaml
+      - ${PRODUCTION_MAP}
+      - ${PROJECT_ROOT}/configs/experiments/e13_obstacle_scenarios.yaml
 
   anomaly:
     title: 仿真异常检测
@@ -110,94 +110,94 @@ scenarios:
     package: qrs_patrol_perception
     launch: anomaly_demo.launch
     arguments:
-      protocol: ${PROJECT_ROOT}/configs/anomaly_detection.yaml
+      protocol: ${PROJECT_ROOT}/configs/runtime/perception.yaml
       evidence_dir: ${SESSION_DIR}/anomaly-events
       gui: true
       rviz: true
     required_paths:
-      - ${PROJECT_ROOT}/configs/anomaly_detection.yaml
+      - ${PROJECT_ROOT}/configs/runtime/perception.yaml
 
   locomotion:
     title: PPO 四足运动
-    description: 使用冻结 E08 策略循环显示站立、前后、侧移和转向动作。
+    description: 使用已验收策略循环显示站立、前后、侧移和转向动作。
     package: qrs_patrol_control
-    launch: e15_locomotion_policy.launch
+    launch: locomotion.launch
     arguments:
-      policy: ${LATEST_E15_POLICY_ROOT}/policy.pt
-      manifest: ${LATEST_E15_POLICY_ROOT}/manifest.json
+      policy: ${POLICY_ARTIFACT_ROOT}/policy.pt
+      manifest: ${POLICY_ARTIFACT_ROOT}/manifest.json
       actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
-      config: ${PROJECT_ROOT}/configs/e15_locomotion.yaml
+      config: ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
       gui: true
       auto_enable: true
       demo: true
     required_paths:
-      - ${LATEST_E15_POLICY_ROOT}/policy.pt
-      - ${LATEST_E15_POLICY_ROOT}/manifest.json
+      - ${POLICY_ARTIFACT_ROOT}/policy.pt
+      - ${POLICY_ARTIFACT_ROOT}/manifest.json
       - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
-      - ${PROJECT_ROOT}/configs/e15_locomotion.yaml
+      - ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
 
   terrain_slope:
     title: PPO 5° 坡道
     description: 在 5° 上坡世界中显示冻结策略；正式上坡验收已通过。
     package: qrs_patrol_control
-    launch: e15_locomotion_policy.launch
+    launch: locomotion.launch
     arguments:
-      policy: ${LATEST_E15_POLICY_ROOT}/policy.pt
-      manifest: ${LATEST_E15_POLICY_ROOT}/manifest.json
+      policy: ${POLICY_ARTIFACT_ROOT}/policy.pt
+      manifest: ${POLICY_ARTIFACT_ROOT}/manifest.json
       actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
-      config: ${PROJECT_ROOT}/configs/e15_locomotion.yaml
-      world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_slope.world
+      config: ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
+      world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_slope.world
       spawn_z: 0.6075
       spawn_pitch: -0.0872664626
       gui: true
       auto_enable: true
       demo: true
     required_paths:
-      - ${LATEST_E15_POLICY_ROOT}/policy.pt
-      - ${LATEST_E15_POLICY_ROOT}/manifest.json
+      - ${POLICY_ARTIFACT_ROOT}/policy.pt
+      - ${POLICY_ARTIFACT_ROOT}/manifest.json
       - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
-      - ${PROJECT_ROOT}/configs/e15_locomotion.yaml
-      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_slope.world
+      - ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
+      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_slope.world
 
   terrain_stairs:
     title: PPO 低台阶
     description: 显示三阶低台阶；正式结果只证明首个 1 cm 台阶。
     package: qrs_patrol_control
-    launch: e15_locomotion_policy.launch
+    launch: locomotion.launch
     arguments:
-      policy: ${LATEST_E15_POLICY_ROOT}/policy.pt
-      manifest: ${LATEST_E15_POLICY_ROOT}/manifest.json
+      policy: ${POLICY_ARTIFACT_ROOT}/policy.pt
+      manifest: ${POLICY_ARTIFACT_ROOT}/manifest.json
       actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
-      config: ${PROJECT_ROOT}/configs/e15_locomotion.yaml
-      world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_stairs.world
+      config: ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
+      world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_stairs.world
       spawn_x: -0.20
       gui: true
       auto_enable: true
       demo: true
     required_paths:
-      - ${LATEST_E15_POLICY_ROOT}/policy.pt
-      - ${LATEST_E15_POLICY_ROOT}/manifest.json
+      - ${POLICY_ARTIFACT_ROOT}/policy.pt
+      - ${POLICY_ARTIFACT_ROOT}/manifest.json
       - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
-      - ${PROJECT_ROOT}/configs/e15_locomotion.yaml
-      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_stairs.world
+      - ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
+      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_stairs.world
 
   terrain_low_friction:
     title: PPO 低摩擦验收场景
     description: 在已通过正式验收的 μ=0.7 地面显示冻结 PPO 步态。
     package: qrs_patrol_control
-    launch: e15_locomotion_policy.launch
+    launch: locomotion.launch
     arguments:
-      policy: ${LATEST_E15_POLICY_ROOT}/policy.pt
-      manifest: ${LATEST_E15_POLICY_ROOT}/manifest.json
+      policy: ${POLICY_ARTIFACT_ROOT}/policy.pt
+      manifest: ${POLICY_ARTIFACT_ROOT}/manifest.json
       actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
-      config: ${PROJECT_ROOT}/configs/e15_locomotion.yaml
-      world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_low_friction.world
+      config: ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
+      world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_low_friction.world
       gui: true
       auto_enable: true
       demo: true
     required_paths:
-      - ${LATEST_E15_POLICY_ROOT}/policy.pt
-      - ${LATEST_E15_POLICY_ROOT}/manifest.json
+      - ${POLICY_ARTIFACT_ROOT}/policy.pt
+      - ${POLICY_ARTIFACT_ROOT}/manifest.json
       - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
-      - ${PROJECT_ROOT}/configs/e15_locomotion.yaml
-      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/e15_low_friction.world
+      - ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
+      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_low_friction.world

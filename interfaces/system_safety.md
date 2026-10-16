@@ -1,7 +1,7 @@
 # P01 unified system and safety contract
 
-E16 replaces the stage-by-stage runtime entry points with one composition root:
-`configs/p01_system.yaml`. The file selects the accepted robot, world, policy,
+The production runtime replaces stage-by-stage entry points with one composition root:
+`configs/runtime/system.yaml`. The file selects the accepted robot, world, policy,
 map, route, navigation, perception and safety components. It deliberately does
 not copy algorithm parameters from those files.
 
@@ -9,14 +9,14 @@ not copy algorithm parameters from those files.
 
 | Change | Owning file or module | Why |
 |---|---|---|
-| Select a different accepted component | `configs/p01_system.yaml` | This is the composition root. |
-| Tune PPO command, observation or joint safety | `configs/e15_locomotion.yaml` and `qrs_patrol_control` | Locomotion owns its algorithm contract. |
-| Change patrol goals | `configs/e15_patrol_route.yaml` | The route remains independent of the launcher. |
-| Tune AMCL | `qrs_patrol_navigation/config/e15_amcl.yaml` | Localization parameters have one owner. |
+| Select a different accepted component | `configs/runtime/system.yaml` and `release/production.yaml` | These select the composition and accepted artifacts. |
+| Tune PPO command, observation or joint safety | `configs/runtime/locomotion.yaml` and `qrs_patrol_control` | Locomotion owns its algorithm contract. |
+| Change patrol goals | `configs/runtime/patrol_route.yaml` | The route remains independent of the launcher. |
+| Tune AMCL | `qrs_patrol_navigation/config/amcl.yaml` | Localization parameters have one owner. |
 | Tune move_base, DWA or costmaps | `qrs_patrol_navigation/config/` | Planning remains replaceable without safety-node edits. |
-| Replace anomaly detection | `configs/anomaly_detection.yaml` and `qrs_patrol_perception` | Event interfaces stay stable while the detector changes. |
-| Change health thresholds or recovery policy | `configs/p01_system.yaml` under `health` | Cross-component safety belongs to the system layer. |
-| Change a formal fault protocol | `configs/p01_system.yaml` under `faults` | Injection and audit read the same declaration. |
+| Replace anomaly detection | `configs/runtime/perception.yaml` and `qrs_patrol_perception` | Event interfaces stay stable while the detector changes. |
+| Change health thresholds or recovery policy | `configs/runtime/system.yaml` under `health` | Cross-component safety belongs to the system layer. |
+| Change a formal fault protocol | `configs/runtime/system.yaml` under `faults` | Injection and audit read the same declaration. |
 
 The system loader validates every referenced path and hashes the composition
 file plus every component file. Formal evidence records this fingerprint, so a

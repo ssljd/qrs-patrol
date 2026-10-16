@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ROS adapter that drives ANYmal joints from the frozen E08 policy."""
+"""ROS adapter that drives ANYmal joints from the accepted locomotion policy."""
 
 import json
 import math
@@ -61,8 +61,8 @@ class LocomotionPolicyNode:
         self.manifest_path = Path(rospy.get_param("~manifest"))
         self.actuator_path = Path(rospy.get_param("~actuator_model"))
         self.config = yaml.safe_load(self.config_path.read_text(encoding="utf-8"))
-        if self.config.get("experiment_id") != "P01-E15-M0":
-            raise ValueError("locomotion config must be P01-E15-M0")
+        if self.config.get("runtime_profile") != "p01-locomotion":
+            raise ValueError("locomotion config must identify the p01-locomotion profile")
         self.manifest = load_policy_contract(self.manifest_path, self.policy_path)
         expected_phase = str(self.config["policy"]["expected_policy_source_phase"])
         expected_seed = int(self.config["policy"]["expected_policy_source_seed"])
@@ -73,9 +73,9 @@ class LocomotionPolicyNode:
             or int(self.manifest.get("source_seed", -1)) != expected_seed
             or str(self.manifest.get("checkpoint_sha256")) != expected_checkpoint
         ):
-            raise ValueError("policy source does not match the frozen E15 selection")
+            raise ValueError("policy source does not match the accepted selection")
         if sha256_file(self.actuator_path) != expected_actuator:
-            raise ValueError("actuator network does not match the frozen E15 hash")
+            raise ValueError("actuator network does not match the accepted hash")
         self.policy = torch.jit.load(str(self.policy_path), map_location="cpu").eval()
         self.actuator = torch.jit.load(str(self.actuator_path), map_location="cpu").eval()
 
@@ -87,7 +87,7 @@ class LocomotionPolicyNode:
             self.config["policy"].get("startup_hold_seconds", 2.0)
         )
         if abs(self.policy_hz - 50.0) > 1.0e-9 or self.actuator_hz < self.policy_hz:
-            raise ValueError("E15 requires a 50 Hz policy and a faster actuator loop")
+            raise ValueError("locomotion requires a 50 Hz policy and a faster actuator loop")
         ratio = self.actuator_hz / self.policy_hz
         if abs(ratio - round(ratio)) > 1.0e-9:
             raise ValueError("actuator frequency must be an integer multiple of policy frequency")
@@ -155,7 +155,7 @@ class LocomotionPolicyNode:
             float(value) for value in self.config["policy"]["pd_damping_nm_per_radps"]
         )
         if len(self.pd_stiffness) != 12 or len(self.pd_damping) != 12:
-            raise ValueError("E15 PD gains must contain 12 values")
+            raise ValueError("locomotion PD gains must contain 12 values")
         self.limiter = VelocityLimiter(CommandLimits.from_mapping(self.config["command"]))
         self.stand_threshold = float(self.config["command"]["stand_threshold"])
         self.velocity_estimator = LegVelocityEstimator(
@@ -751,7 +751,7 @@ def main():
     try:
         LocomotionPolicyNode()
         rospy.logwarn(
-            "E15 PPO control is active. Gazebo truth is excluded from policy inputs; "
+            "PPO locomotion control is active. Gazebo truth is excluded from policy inputs; "
             "the base velocity comes from contacted-foot leg odometry."
         )
         rospy.spin()

@@ -29,9 +29,9 @@ case "${1:-}" in
 esac
 [[ "$batch_id" =~ ^[0-9]{8}(-r[0-9]+)?$ ]] || { printf 'ERROR: invalid BATCH_ID\n' >&2; exit 64; }
 
-route="${ROUTE:-$project_root/configs/e15_patrol_route.yaml}"
-map_file="$project_root/configs/e15_warehouse_map.yaml"
-policy_config="$project_root/configs/e15_locomotion.yaml"
+route="${ROUTE:-$project_root/configs/runtime/patrol_route.yaml}"
+map_file="$project_root/configs/runtime/warehouse_map.yaml"
+policy_config="$project_root/configs/runtime/locomotion.yaml"
 policy="$policy_root/policy.pt"
 manifest="$policy_root/manifest.json"
 m0_audit="$project_root/runs/P01/e15_policy_integration/$m0_batch_id/evidence/locomotion-audit.json"
@@ -133,7 +133,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-roslaunch qrs_patrol_navigation e15_integrated_patrol.launch \
+roslaunch qrs_patrol_navigation integrated_patrol.launch \
   policy:="$policy" manifest:="$manifest" actuator_model:="$actuator_model" \
   locomotion_config:="$policy_config" map_file:="$map_file" route:="$route" \
   progress_file:="$progress" event_log:="$events" summary_file:="$summary" \
@@ -170,7 +170,7 @@ else
   exit 1
 fi
 
-if "$ros_python" -m qrs_patrol.e15_patrol_validation \
+if "$ros_python" -m qrs_patrol.experiments.e15_patrol_validation \
     --route "$route" --summary "$summary" --probe "$probe" \
     --expected-policy-sha256 "$policy_sha" --output "$evidence/patrol-audit.json" \
     >"$evidence/patrol-audit.log" 2>&1; then

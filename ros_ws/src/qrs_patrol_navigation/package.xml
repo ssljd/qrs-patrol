@@ -2,7 +2,7 @@
 <package format="2">
   <name>qrs_patrol_navigation</name>
   <version>0.1.0</version>
-  <description>P01 E11 localization, E12 patrol, and E13 obstacle avoidance.</description>
+  <description>Localization, route patrol, and obstacle avoidance for QRS.</description>
   <maintainer email="maintainer@example.com">QRS Patrol Maintainers</maintainer>
   <license>BSD-3-Clause</license>
 

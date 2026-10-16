@@ -4,7 +4,7 @@
   <arg name="gui" default="true"/>
   <arg name="rviz" default="true"/>
 
-  <include file="$(find qrs_patrol_bringup)/launch/e09_minimal_world.launch">
+  <include file="$(find qrs_patrol_bringup)/launch/simulation.launch">
     <arg name="gui" value="$(arg gui)"/>
   </include>
 
@@ -21,5 +21,5 @@
   </node>
 
   <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz"
-        args="-d $(find qrs_patrol_bringup)/rviz/e10_sensors.rviz" output="screen"/>
+        args="-d $(find qrs_patrol_bringup)/rviz/experiments/e10_sensors.rviz" output="screen"/>
 </launch>

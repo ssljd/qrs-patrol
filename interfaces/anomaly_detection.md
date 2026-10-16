@@ -40,7 +40,7 @@ localizer may populate it online without changing the schema.
 
 ## Frozen experiment
 
-`configs/anomaly_detection.yaml` defines the five classes `normal`,
+`configs/runtime/perception.yaml` defines the five classes `normal`,
 `foreign_object`, `status_change`, `gauge_out_of_range`, and
 `smoke_fire_proxy`. Seven independent capture batches cover distance, off-axis
 view, reduced light, partial occlusion, and unseen backgrounds. Entire batches,

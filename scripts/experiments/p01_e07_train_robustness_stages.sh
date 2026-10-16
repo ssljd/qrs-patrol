@@ -75,7 +75,7 @@ for phase in "${phases[@]}"; do
     training_root="$evidence/training"
     training_log="$evidence/training.log"
     mkdir -p "$evidence"
-    cp "$project_root/configs/e07_robustness.json" "$evidence/e07_robustness.json"
+    cp "$project_root/configs/experiments/e07_robustness.json" "$evidence/e07_robustness.json"
     : >"$training_log"
     qrs_cool_gpu "$cooldown_c" 10
     printf 'START phase=%s seed=%s run=%s\n' "$phase" "$seed" "$run_dir"

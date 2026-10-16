@@ -32,7 +32,7 @@ esac
 
 formal_run="$project_root/runs/P01/e13_obstacle_avoidance/$batch_id"
 source_map_root="$project_root/runs/P01/e11_navigation/$e11_batch_id/evidence/maps/e11_m0"
-protocol="$project_root/configs/e13_obstacle_scenarios.yaml"
+protocol="$project_root/configs/experiments/e13_obstacle_scenarios.yaml"
 printf 'project_root=%s\nworkspace_tmp=%s\nbatch_id=%s\ne11_batch_id=%s\nmode=%s\n' \
   "$project_root" "$workspace_tmp" "$batch_id" "$e11_batch_id" "$mode"
 if [[ "$mode" == "dry-run" ]]; then
@@ -84,7 +84,7 @@ cp "$protocol" "$evidence/e13_obstacle_scenarios.yaml"
 cp "$source_map_root.yaml" "$map_dir/e11_m0.yaml"
 cp "$source_map_root.pgm" "$map_dir/e11_m0.pgm"
 sed -i 's#^image:.*#image: e11_m0.pgm#' "$map_dir/e11_m0.yaml"
-cp "$project_root"/ros_ws/src/qrs_patrol_navigation/config/e13_*.yaml "$planner_dir/"
+cp "$project_root"/ros_ws/src/qrs_patrol_navigation/config/experiments/e13_*.yaml "$planner_dir/"
 printf 'run_dir=%s\nruntime_tmp=%s\n' "$run_dir" "$runtime_tmp"
 
 account_home="$(getent passwd "$(id -u)" | cut -d: -f6)"
@@ -134,7 +134,7 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 
-roslaunch qrs_patrol_navigation e13_obstacle_avoidance.launch \
+roslaunch qrs_patrol_navigation obstacle_validation.launch \
   map_file:="$map_dir/e11_m0.yaml" protocol:="$protocol" results_file:="$results" \
   gui:=false rviz:=false >"$evidence/e13-roslaunch.log" 2>&1 &
 launch_pid=$!

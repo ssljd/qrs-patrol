@@ -2,7 +2,7 @@
 <package format="2">
   <name>qrs_patrol_control</name>
   <version>0.1.0</version>
-  <description>Gazebo joint controllers for the QRS P01 E09 quadruped.</description>
+  <description>Policy-driven Gazebo joint control for the QRS quadruped.</description>
   <maintainer email="maintainer@example.com">QRS Patrol Maintainers</maintainer>
   <license>BSD-3-Clause</license>
 
