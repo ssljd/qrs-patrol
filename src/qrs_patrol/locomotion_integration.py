@@ -324,7 +324,22 @@ def prioritize_navigation_turn(
         raise ValueError("turn prioritization speeds must be finite and positive")
     if abs(values[2]) < activation or max(abs(values[0]), abs(values[1])) > 2.0 * linear:
         return values, False
-    return (linear, 0.0, math.copysign(max(abs(values[2]), angular), values[2])), True
+    planar_speed = math.hypot(values[0], values[1])
+    if planar_speed > 1.0e-9:
+        scale = max(1.0, linear / planar_speed)
+        linear_x = values[0] * scale
+        linear_y = values[1] * scale
+    else:
+        # The frozen policy needs a small arc to make a zero-radius turn
+        # observable.  Use forward only when the planner supplied no
+        # translational direction at all.
+        linear_x = linear
+        linear_y = 0.0
+    return (
+        linear_x,
+        linear_y,
+        math.copysign(max(abs(values[2]), angular), values[2]),
+    ), True
 
 
 def compensate_translation_deadzone(

@@ -17,7 +17,9 @@ command:
   stand_threshold: 0.03
   minimum_translation_speed: 0.15
   minimum_turning_linear_speed: 0.04
-  turning_activation_speed: 0.06
+  # Preserve small DWA steering corrections.  Only promote an explicit turn;
+  # otherwise a 0.06-0.10 rad/s correction becomes a 0.30 rad/s oscillation.
+  turning_activation_speed: 0.18
   minimum_turning_angular_speed: 0.30
 state:
   timeout_seconds: 0.10

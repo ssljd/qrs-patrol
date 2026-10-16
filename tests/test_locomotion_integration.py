@@ -134,6 +134,23 @@ class LocomotionIntegrationTest(unittest.TestCase):
         self.assertFalse(active)
         self.assertEqual(command, (0.0, 0.12, -0.08))
 
+    def test_turn_priority_preserves_reverse_and_lateral_direction(self):
+        reverse, active = prioritize_navigation_turn(
+            (-0.02, 0.0, 0.08), 0.06, 0.04, 0.25
+        )
+        self.assertTrue(active)
+        self.assertAlmostEqual(reverse[0], -0.04)
+        self.assertEqual(reverse[1], 0.0)
+        self.assertEqual(reverse[2], 0.25)
+
+        lateral, active = prioritize_navigation_turn(
+            (0.0, -0.02, -0.08), 0.06, 0.04, 0.25
+        )
+        self.assertTrue(active)
+        self.assertEqual(lateral[0], 0.0)
+        self.assertAlmostEqual(lateral[1], -0.04)
+        self.assertEqual(lateral[2], -0.25)
+
     def test_small_translation_is_lifted_above_policy_deadzone(self):
         adapted, active = compensate_translation_deadzone((0.04, -0.08, 0.2), 0.03, 0.1)
         self.assertTrue(active)
