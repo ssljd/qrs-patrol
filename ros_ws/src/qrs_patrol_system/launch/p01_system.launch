@@ -1,0 +1,60 @@
+<launch>
+  <arg name="system_config"/>
+  <arg name="policy"/>
+  <arg name="manifest"/>
+  <arg name="actuator_model"/>
+  <arg name="locomotion_config"/>
+  <arg name="map_file"/>
+  <arg name="route"/>
+  <arg name="anomaly_config"/>
+  <arg name="output_dir"/>
+  <arg name="start_mode" default="start"/>
+  <arg name="gui" default="false"/>
+  <arg name="rviz" default="false"/>
+  <arg name="mission_enabled" default="true"/>
+  <arg name="perception_enabled" default="true"/>
+  <arg name="allow_fault_injection" default="false"/>
+
+  <node name="fault_io_guard" pkg="qrs_patrol_system"
+        type="fault_io_guard_node.py" output="screen">
+    <param name="config" value="$(arg system_config)"/>
+    <param name="allow_fault_injection" value="$(arg allow_fault_injection)"/>
+  </node>
+
+  <include file="$(find qrs_patrol_navigation)/launch/e15_integrated_patrol.launch">
+    <arg name="policy" value="$(arg policy)"/>
+    <arg name="manifest" value="$(arg manifest)"/>
+    <arg name="actuator_model" value="$(arg actuator_model)"/>
+    <arg name="locomotion_config" value="$(arg locomotion_config)"/>
+    <arg name="map_file" value="$(arg map_file)"/>
+    <arg name="route" value="$(arg route)"/>
+    <arg name="progress_file" value="$(arg output_dir)/patrol-progress.json"/>
+    <arg name="event_log" value="$(arg output_dir)/patrol-events.jsonl"/>
+    <arg name="summary_file" value="$(arg output_dir)/patrol-summary.json"/>
+    <arg name="start_mode" value="$(arg start_mode)"/>
+    <arg name="gui" value="$(arg gui)"/>
+    <arg name="rviz" value="$(arg rviz)"/>
+    <arg name="mission_enabled" value="$(arg mission_enabled)"/>
+    <arg name="command_input_topic" value="/p01/cmd_vel_nav"/>
+    <arg name="joint_state_topic" value="/p01/io/joint_states"/>
+    <arg name="imu_topic" value="/p01/io/imu"/>
+    <arg name="scan_topic" value="/p01/io/scan"/>
+    <arg name="localization_topic" value="/p01/io/amcl_pose"/>
+    <arg name="navigation_output_topic" value="/p01/raw/cmd_vel_nav"/>
+    <arg name="amcl_update_min_d" value="0.0"/>
+    <arg name="amcl_update_min_a" value="0.0"/>
+  </include>
+
+  <node if="$(arg perception_enabled)" name="anomaly_detector"
+        pkg="qrs_patrol_perception" type="anomaly_detector_node.py" output="screen">
+    <param name="protocol" value="$(arg anomaly_config)"/>
+    <param name="evidence_dir" value="$(arg output_dir)/anomaly-events"/>
+    <param name="camera_topic" value="/p01/io/camera"/>
+  </node>
+
+  <node name="system_health" pkg="qrs_patrol_system"
+        type="system_health_node.py" output="screen">
+    <param name="config" value="$(arg system_config)"/>
+    <param name="events_file" value="$(arg output_dir)/system-events.jsonl"/>
+  </node>
+</launch>

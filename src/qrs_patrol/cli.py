@@ -75,7 +75,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             )
         )
         return 0 if report["status"] == "passed" else 1
-    status = "ready" if args.command in ("smoke", "eval") else "scaffold"
+    status = "ready" if args.command in ("smoke", "eval", "system", "fault") else "scaffold"
     print(json.dumps({"project": "P01", "command": args.command, "status": status}))
     return 0
 

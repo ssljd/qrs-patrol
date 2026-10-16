@@ -33,6 +33,9 @@ class AnomalyDetectorNode:
     def __init__(self):
         self.protocol = load_protocol(Path(rospy.get_param("~protocol")))
         self.evidence_dir = Path(rospy.get_param("~evidence_dir"))
+        self.camera_topic = str(
+            rospy.get_param("~camera_topic", "/qrs_anymal/front_camera/rgb/image_raw")
+        )
         if self.evidence_dir.exists():
             raise FileExistsError("refusing to overwrite anomaly evidence: " + str(self.evidence_dir))
         self.evidence_dir.mkdir(parents=True)
@@ -55,7 +58,7 @@ class AnomalyDetectorNode:
         )
         rospy.Subscriber("/gazebo/model_states", ModelStates, self.model_callback, queue_size=1)
         rospy.Subscriber(
-            "/qrs_anymal/front_camera/rgb/image_raw", Image, self.image_callback, queue_size=1
+            self.camera_topic, Image, self.image_callback, queue_size=1
         )
 
     def model_callback(self, message):

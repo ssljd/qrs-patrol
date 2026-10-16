@@ -164,6 +164,14 @@ class LocomotionPolicyNode:
         )
 
         self.auto_enable_pending = bool(rospy.get_param("~auto_enable", False))
+        self.command_topic = str(rospy.get_param("~command_topic", "/p01/cmd_vel_nav"))
+        self.joint_state_topic = str(
+            rospy.get_param("~joint_state_topic", "/qrs_anymal/joint_states")
+        )
+        self.imu_topic = str(rospy.get_param("~imu_topic", "/qrs_anymal/imu/data"))
+        self.contact_topic_prefix = str(
+            rospy.get_param("~contact_topic_prefix", "/qrs_anymal/contacts")
+        ).rstrip("/")
         self.enabled = False
         self.safe_stop_active = False
         self.joint_state = None
@@ -236,12 +244,12 @@ class LocomotionPolicyNode:
         self.effort_vector_publisher = rospy.Publisher(
             "/p01/locomotion/joint_efforts", Float64MultiArray, queue_size=1
         )
-        rospy.Subscriber("/p01/cmd_vel_nav", Twist, self.command_callback, queue_size=1)
-        rospy.Subscriber("/qrs_anymal/joint_states", JointState, self.joint_callback, queue_size=1)
-        rospy.Subscriber("/qrs_anymal/imu/data", Imu, self.imu_callback, queue_size=1)
+        rospy.Subscriber(self.command_topic, Twist, self.command_callback, queue_size=1)
+        rospy.Subscriber(self.joint_state_topic, JointState, self.joint_callback, queue_size=1)
+        rospy.Subscriber(self.imu_topic, Imu, self.imu_callback, queue_size=1)
         for foot in FOOT_NAMES:
             rospy.Subscriber(
-                "/qrs_anymal/contacts/" + foot,
+                self.contact_topic_prefix + "/" + foot,
                 ContactsState,
                 lambda message, name=foot: self.contact_callback(name, message),
                 queue_size=1,

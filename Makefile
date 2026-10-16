@@ -5,7 +5,7 @@ WORKSPACE_TMP ?= $(abspath ../../tmp)
 export PYTHONPYCACHEPREFIX := $(WORKSPACE_TMP)/pycache
 LEGACY_ENV := PATH=$(PYTHON_BIN_DIR):$(PATH) TORCH_EXTENSIONS_DIR=$(WORKSPACE_TMP)/cache/torch_extensions MPLCONFIGDIR=$(WORKSPACE_TMP)/cache/matplotlib PYTHONPYCACHEPREFIX=$(WORKSPACE_TMP)/pycache
 
-.PHONY: smoke preflight train scale baseline ablation robust-debug robust-scale robust robustness-report export-policy verify-policy viewer metrics eval eval-suite ablation-report e06-train-batch e06-eval-batch e06-audit e07-train-batch e07-eval-batch e08-export e09-preflight e10-validate e11-validate e12-validate e13-validate e14-validate e15-select-policy e15-validate e15-terrain-validate e15-patrol-validate visualize-list visualize-dry-run visualize system fault report test
+.PHONY: smoke preflight train scale baseline ablation robust-debug robust-scale robust robustness-report export-policy verify-policy viewer metrics eval eval-suite ablation-report e06-train-batch e06-eval-batch e06-audit e07-train-batch e07-eval-batch e08-export e09-preflight e10-validate e11-validate e12-validate e13-validate e14-validate e15-select-policy e15-validate e15-terrain-validate e15-patrol-validate e16-validate visualize-list visualize-dry-run visualize system-dry-run system fault report test
 
 smoke:
 	$(QRS) smoke
@@ -135,6 +135,8 @@ e15-terrain-validate:
 	WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) $(if $(M0_BATCH_ID),M0_BATCH_ID="$(M0_BATCH_ID)",) scripts/experiments/p01_e15_validate_terrain.sh
 e15-patrol-validate:
 	WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) $(if $(M0_BATCH_ID),M0_BATCH_ID="$(M0_BATCH_ID)",) $(if $(TERRAIN_BATCH_ID),TERRAIN_BATCH_ID="$(TERRAIN_BATCH_ID)",) scripts/experiments/p01_e15_validate_patrol.sh
+e16-validate:
+	WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) $(if $(M0_BATCH_ID),M0_BATCH_ID="$(M0_BATCH_ID)",) $(if $(TERRAIN_BATCH_ID),TERRAIN_BATCH_ID="$(TERRAIN_BATCH_ID)",) $(if $(PATROL_BATCH_ID),PATROL_BATCH_ID="$(PATROL_BATCH_ID)",) scripts/experiments/p01_e16_validate_fault_recovery.sh
 visualize-list:
 	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/p01_visualize_scenarios.sh --list
 visualize-dry-run:
@@ -144,9 +146,12 @@ visualize:
 	@test -n "$(SCENARIO)" || (echo "SCENARIO is required" >&2; exit 2)
 	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/p01_visualize_scenarios.sh "$(SCENARIO)"
 system:
-	$(QRS) system
+	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/p01_run_system.sh $(if $(HEADLESS),--headless,) $(if $(ALLOW_FAULT_INJECTION),--allow-fault-injection,)
+system-dry-run:
+	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/p01_run_system.sh --dry-run $(if $(HEADLESS),--headless,) $(if $(ALLOW_FAULT_INJECTION),--allow-fault-injection,)
 fault:
-	$(QRS) fault
+	@test -n "$(FAULT)" || (echo "FAULT is required" >&2; exit 2)
+	scripts/p01_inject_fault.sh "$(FAULT)"
 report:
 	$(QRS) report
 test:

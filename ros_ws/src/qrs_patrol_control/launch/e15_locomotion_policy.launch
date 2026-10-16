@@ -15,6 +15,10 @@
   <arg name="spawn_pitch" default="0.0"/>
   <arg name="spawn_yaw" default="0.0"/>
   <arg name="lower_level_controller" default="position"/>
+  <arg name="command_topic" default="/p01/cmd_vel_nav"/>
+  <arg name="joint_state_topic" default="/qrs_anymal/joint_states"/>
+  <arg name="imu_topic" default="/qrs_anymal/imu/data"/>
+  <arg name="contact_topic_prefix" default="/qrs_anymal/contacts"/>
   <arg name="controller_config"
        default="$(find qrs_patrol_control)/config/e15_position_controllers.yaml"/>
   <arg name="controller_names"
@@ -44,6 +48,10 @@
     <param name="config" value="$(arg config)"/>
     <param name="auto_enable" value="$(arg auto_enable)"/>
     <param name="lower_level_controller" value="$(arg lower_level_controller)"/>
+    <param name="command_topic" value="$(arg command_topic)"/>
+    <param name="joint_state_topic" value="$(arg joint_state_topic)"/>
+    <param name="imu_topic" value="$(arg imu_topic)"/>
+    <param name="contact_topic_prefix" value="$(arg contact_topic_prefix)"/>
   </node>
 
   <node if="$(arg demo)" name="e15_demo_command" pkg="qrs_patrol_control"

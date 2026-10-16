@@ -42,6 +42,7 @@ class PatrolNode:
         self.command_topic = str(
             rospy.get_param("~command_topic", "/qrs_anymal/cmd_vel_m0")
         )
+        self.pose_topic = str(rospy.get_param("~pose_topic", "/amcl_pose"))
         self.experiment_id = str(
             rospy.get_param("~experiment_id", "P01-E12-M0")
         )
@@ -87,7 +88,7 @@ class PatrolNode:
             "/p01/patrol/target", PoseStamped, queue_size=1, latch=True
         )
         self.pose_subscriber = rospy.Subscriber(
-            "/amcl_pose", PoseWithCovarianceStamped, self._pose_callback, queue_size=10
+            self.pose_topic, PoseWithCovarianceStamped, self._pose_callback, queue_size=10
         )
         self.pause_service = rospy.Service(
             "/p01/patrol/pause", Trigger, self._pause
