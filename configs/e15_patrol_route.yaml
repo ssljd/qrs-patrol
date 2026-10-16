@@ -40,7 +40,7 @@ waypoints:
     on_failure: return
   - id: checkpoint_04
     x: 0.00
-    y: 0.00
+    y: 0.10
     yaw: 0.00
     inspect_seconds: 0.50
     required: true

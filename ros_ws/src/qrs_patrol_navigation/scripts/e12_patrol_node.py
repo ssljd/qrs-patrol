@@ -27,7 +27,7 @@ class PatrolNode:
         import rospy
         from geometry_msgs.msg import PoseStamped, PoseWithCovarianceStamped, Twist
         from std_msgs.msg import String
-        from std_srvs.srv import Trigger
+        from std_srvs.srv import Empty, Trigger
 
         route_path = Path(rospy.get_param("~route"))
         self.progress_path = Path(rospy.get_param("~progress_file"))
@@ -67,6 +67,7 @@ class PatrolNode:
         )
         self.move_base_client = None
         self.move_base_goal_key = None
+        self.clear_costmaps = None
         if self.navigation_backend == "move_base":
             import actionlib
             from move_base_msgs.msg import MoveBaseAction
@@ -76,6 +77,9 @@ class PatrolNode:
             )
             if not self.move_base_client.wait_for_server(rospy.Duration(60.0)):
                 raise RuntimeError("move_base action server did not become ready")
+            self.clear_costmaps = rospy.ServiceProxy(
+                "/move_base/clear_costmaps", Empty
+            )
         self.state_publisher = rospy.Publisher(
             "/p01/patrol/state", String, queue_size=1, latch=True
         )
@@ -327,11 +331,18 @@ class PatrolNode:
         self._persist()
 
     def _handle_failure(self, reason: str) -> None:
+        import rospy
+
         waypoint = self._current_waypoint()
         retries = int(self.progress["retry_count"])
         if retries < int(waypoint["max_retries"]):
             self.progress["retry_count"] = retries + 1
             self.stop()
+            if self.clear_costmaps is not None:
+                try:
+                    self.clear_costmaps()
+                except rospy.ServiceException as exc:
+                    rospy.logwarn("move_base costmap clear failed before retry: %s", exc)
             self._transition("RETRY", reason)
             return
         policy = waypoint["on_failure"]
@@ -444,6 +455,12 @@ class PatrolNode:
         if self.navigation_backend == "move_base":
             index = int(self.progress["current_index"])
             self._send_move_base_goal(waypoint, ("waypoint", index))
+            guidance = compute_guidance(self.pose, waypoint, self.route["control"])
+            if guidance["arrived"]:
+                self.arrival_pose = dict(self.pose)
+                self.stop()
+                self._transition("ARRIVED", "route pose tolerance satisfied")
+                return
             outcome = self._move_base_outcome()
             if outcome == "succeeded":
                 self.arrival_pose = dict(self.pose)
