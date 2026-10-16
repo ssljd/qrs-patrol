@@ -25,10 +25,24 @@ The M0 adapter applies deterministic bounded colored noise before publishing
 validates mapping and localization. It does not prove foot contact, leg
 odometry, dynamic stability, or PPO control.
 
-## M1 boundary
+## E15 integrated navigation
 
-M1 must replace the M0 adapter with an estimator using IMU, joint/contact or
-leg odometry and scan matching. The estimator owns `odom → base_footprint`;
-AMCL continues to own `map → odom`. There must be exactly one publisher for
-each transform. E15 must replace `/qrs_anymal/cmd_vel_m0` with the limited
-navigation command consumed by the PPO locomotion node.
+E15 implements the dynamic chain that M0 intentionally left open:
+
+```text
+map --AMCL/LiDAR--> odom --contact-foot odometry + IMU yaw--> base_footprint
+move_base/DWA --/p01/cmd_vel_nav--> limiter/gait adapter --> PPO --> 12 joint controllers
+```
+
+The locomotion node owns `odom → base_footprint`; AMCL owns `map → odom`.
+The leg estimator uses named joint states, four contact sensors and IMU, while
+AMCL corrects drift using `/qrs_anymal/scan`. The policy node never subscribes
+to `/gazebo/model_states`; that topic is restricted to the independent patrol
+probe.
+
+The E15 DWA configuration is holonomic because the quadruped policy has
+validated forward, reverse and lateral commands. Its output is bounded by
+`configs/e15_locomotion.yaml` before becoming part of the policy observation.
+Mission arrival is independently checked against the versioned map-frame route
+tolerances, and failed action retries clear move_base costmaps before replanning.
+Formal evidence is under `runs/P01/e15_patrol/20261016-r6/evidence/`.

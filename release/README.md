@@ -28,3 +28,13 @@ Loading only `policy.pt` is sufficient for inference, but not sufficient for a
 safe robot release: the Gazebo/ROS adapter must also implement joint-name
 mapping, 50 Hz state/history handling, controller gains and limits, input
 freshness, safe stop, and integration tests.
+
+The completed E15 release also includes `configs/e15_locomotion.yaml`,
+`configs/e15_patrol_route.yaml`, the `qrs_patrol_control` and
+`qrs_patrol_navigation` ROS packages, and the M0/terrain/patrol audit reports.
+The reference accepted batches are `20261016-r5` for M0 and terrain and
+`20261016-r6` for patrol. The operational visualization entry point is:
+
+```bash
+make visualize SCENARIO=integrated_patrol
+```

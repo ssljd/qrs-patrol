@@ -1,6 +1,8 @@
 # P01 locomotion contract
 
-This is the frozen E08 interface for the DR2 seed-2 `model_300.pt` policy. The
+This is the frozen 48-to-12 interface introduced by E08. The final E15
+deployment artifact is the DR2 seed-0 policy selected under
+`runs/P01/e15_policy/20261015-r2/`; its manifest and SHA-256 are authoritative. The
 exported FP32 TorchScript module owns observation normalization, clipping,
 actor inference, action clipping, and conversion to joint-position targets.
 Gazebo/ROS must provide the raw values below in exactly this order.
@@ -142,12 +144,12 @@ each threshold instead of trusting a probe status.
 To optimize locomotion, replace `policy.pt` together with its manifest and
 update only the declared policy/interface configuration. Do not put navigation,
 patrol, Gazebo truth, or evaluation logic inside the policy adapter. E15 M0
-covers manual low-speed commands through step 4 of the execution manual;
-terrain, `move_base`, and the full patrol route remain E15 M1 work.
+covers manual low-speed commands; the final E15 chain additionally validates
+terrain and the `move_base`-driven full patrol route.
 
 `make e15-terrain-validate` freezes three fresh-instance trials: a 5-degree
 slope, a three-step world whose first required step is 1 cm, and a μ=0.7
-floor. The 20261015 formal batch passed slope and first-step checks but failed
-low-friction progress and safe-stop checks. This is a policy/control quality
-boundary, not an interface failure; replacing the policy must preserve this
-contract and rerun both M0 and terrain audits.
+floor. `make e15-patrol-validate` then verifies the complete navigation-to-PPO
+chain. Formal batches `20261016-r5` and `20261016-r6` pass all three layers.
+Replacing the policy must preserve this contract and rerun M0, terrain, and
+patrol audits.

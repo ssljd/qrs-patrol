@@ -23,6 +23,7 @@
 | `experiments/p01_e14_validate_anomaly_detection.sh` | E14 新增 | 采集五类受控视觉数据，运行轻量基线并审计数据隔离、逐类指标和 Macro-F1 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
 | `experiments/p01_e15_validate_policy_integration.sh` | E15 新增 | 独立回放冻结策略并在六个全新 Gazebo 实例中验收悬空、站立和四向低速运动 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
 | `experiments/p01_e15_validate_terrain.sh` | E15 M1 新增 | 在全新实例中审计 5° 坡道、三阶低台阶首阶和 μ=0.7 地面，不把真值反馈给策略 | 否，顺序启动三个 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/p01_e15_validate_patrol.sh` | E15 M2 新增 | 验收 move_base/DWA、AMCL、腿式里程计、PPO 和四检查点任务的完整闭环 | 否，启动一个 Gazebo server；`--debug` 只写 `tmp/` |
 | `p01_visualize_scenarios.sh` | 可视化入口 | 列出或启动模型、传感器、SLAM、定位、巡检、避障、异常检测和 PPO 运动 GUI 场景 | 是；运行产物只写工作区顶层 `tmp/visual-demo/` |
 
 `_p01_experiment_common.sh` 是批量 Shell 入口共享的内部函数库，不应单独执行。
@@ -292,20 +293,24 @@ Gazebo 实例。策略节点只读取 IMU、关节、接触、TF、上一动作�
 scripts/experiments/p01_e15_validate_policy_integration.sh --dry-run
 scripts/experiments/p01_e15_validate_policy_integration.sh --debug
 scripts/experiments/p01_e15_validate_policy_integration.sh --debug-scenario reverse
-make e15-validate BATCH_ID=20261015
+make e15-validate BATCH_ID=20261016-r5
 scripts/experiments/p01_e15_validate_terrain.sh --debug-scenario stairs
 scripts/experiments/p01_e15_validate_terrain.sh --debug
-make e15-terrain-validate BATCH_ID=20261015 M0_BATCH_ID=20261015
+make e15-terrain-validate BATCH_ID=20261016-r5 M0_BATCH_ID=20261016-r5
+scripts/experiments/p01_e15_validate_patrol.sh --debug
+make e15-patrol-validate BATCH_ID=20261016-r6 \
+  M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5
 make visualize SCENARIO=locomotion
+make visualize SCENARIO=integrated_patrol
 ```
 
 `--debug-scenario` 只用于定位单个场景，不生成整体验收结论；正式模式无法跳过场景。默认
 低层执行器是 Gazebo 原生 1 kHz 位置控制器，Python PD 和 ANYdrive LSTM 只保留为对照。
 速度/加速度限幅、输入超时、关节目标/步长/速度、倾角、估计高度及 safe-stop 均在 ROS
 适配层。地形脚本要求 E15 M0 审计先通过，再为每个场景启动全新实例；足端/模型真值只
-用于独立评估。批次 `20261015` 的坡道和首个 1 cm 台阶通过，μ=0.7 地面因反向滑移和
-`base_height_limit` 未通过，所以 M1 地形仍未完成。不要把单场景 debug 的进程成功当作
-整体验收通过，也不要降低摩擦/进度门槛覆盖策略缺陷。`move_base` 接入和完整路线在其后。
+用于独立评估。巡检脚本进一步要求 M0 和地形审计均通过，并验证策略节点不订阅 Gazebo
+真值。最终正式结果为 M0/terrain `20261016-r5` 和 patrol `20261016-r6`，三份审计均通过。
+单场景 `--debug-scenario` 只用于诊断，不代表整体验收。
 
 ## 路径和温控
 
@@ -319,7 +324,8 @@ make visualize SCENARIO=locomotion
 - E13 的隔离 catkin、ROS/Gazebo 日志和 Python 缓存写入 `WORKSPACE_TMP`；正式规划器配置、逐回合避障指标和审计写入 `runs/P01/e13_obstacle_avoidance/`。
 - E14 的隔离 catkin、ROS/Gazebo 日志和 Python 缓存写入 `WORKSPACE_TMP`；正式数据集、预测、事件、错误库和审计写入 `runs/P01/e14_anomaly_detection/`。
 - E15 的隔离 catkin、六组 ROS/Gazebo 日志和 Python 缓存写入 `WORKSPACE_TMP`；正式离线回放、逐场景指标和独立审计写入 `runs/P01/e15_policy_integration/`。
-- E15 M1 地形的隔离 catkin、三个 ROS/Gazebo 实例和缓存写入 `WORKSPACE_TMP`；正式场景 JSON 与失败审计写入 `runs/P01/e15_terrain/`。
+- E15 M1 地形的隔离 catkin、三个 ROS/Gazebo 实例和缓存写入 `WORKSPACE_TMP`；正式场景 JSON 与审计写入 `runs/P01/e15_terrain/`。
+- E15 M2 巡检的隔离 catkin、ROS/Gazebo 日志和缓存写入 `WORKSPACE_TMP`；正式任务状态、探针和审计写入 `runs/P01/e15_patrol/`。
 - `RUNS_ROOT` 默认按阶段使用 `runs/P01/e06_ablations` 或 `runs/P01/e07_robustness`；实验日志、检查点和证据仍放在这里，不提交大型产物。
 - 默认在 65°C 以下启动任务，82°C 暂停、70°C 恢复。可以通过
   `GPU_COOLDOWN_C`、`GPU_PAUSE_C`、`GPU_RESUME_C` 调整，但正式实验不得静默改变。

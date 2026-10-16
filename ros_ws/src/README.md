@@ -25,8 +25,9 @@ make e10-validate BATCH_ID=20261013
 make e11-validate BATCH_ID=20261013
 make e12-validate BATCH_ID=20261013 E11_BATCH_ID=20261013
 make e13-validate BATCH_ID=20261014 E11_BATCH_ID=20261013
-make e15-validate BATCH_ID=20261015
-make e15-terrain-validate BATCH_ID=20261015 M0_BATCH_ID=20261015
+make e15-validate BATCH_ID=20261016-r5
+make e15-terrain-validate BATCH_ID=20261016-r5 M0_BATCH_ID=20261016-r5
+make e15-patrol-validate BATCH_ID=20261016-r6 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5
 ```
 
 After a successful run, display the robot and live sensors with:
@@ -55,6 +56,16 @@ For E13, launch `e13_obstacle_avoidance.launch` with explicit map, protocol
 and results paths. It starts AMCL, move_base/DWA, the scenario probe and,
 optionally, `e13_obstacle_avoidance.rviz`; see
 `interfaces/obstacle_avoidance.md`.
+
+For the final E15 program, use the repository-level one-command launcher:
+
+```bash
+make visualize SCENARIO=integrated_patrol
+```
+
+It starts ANYmal C, the PPO controller, contact-foot odometry, AMCL,
+move_base/DWA, the four-checkpoint mission, Gazebo and RViz. Runtime output is
+kept under the workspace-level `tmp/visual-demo/` directory.
 
 The relative `tmp` path above assumes the command runs from `ros_ws/src`; from
 the repository root use `../../tmp/e09-formal-20261013/catkin-devel/setup.bash`.

@@ -17,7 +17,8 @@ file and a declared set of launch arguments.
 - `locomotion`: E15 frozen PPO with a repeating low-speed command sequence.
 - `terrain_slope`: the same PPO in the accepted 5-degree slope world.
 - `terrain_stairs`: the three-step world; only the first 1 cm step is accepted.
-- `terrain_low_friction`: μ=0.7 failure reproduction, including safe-stop.
+- `terrain_low_friction`: accepted μ=0.7 locomotion scene.
+- `integrated_patrol`: final move_base/DWA → PPO four-checkpoint patrol with Gazebo and RViz.
 
 GUI-capable scenarios default to `gui:=true`; scenarios with an RViz profile
 also default to `rviz:=true`. Runtime logs, generated mission files and
@@ -69,11 +70,13 @@ Registry values may use `${PROJECT_ROOT}`, `${WORKSPACE_ROOT}`,
 NAME=VALUE` may override a launch argument already declared by the selected
 scenario. The launcher never evaluates registry content as a shell command.
 
-The `locomotion` scenario is the E15 dynamic path. Set `demo=false` to stop its
+The `locomotion` scenario is the E15 manual-command dynamic path. Set `demo=false` to stop its
 automatic sequence and publish a custom `/p01/cmd_vel_nav` command or attach a
-new navigation node. Earlier navigation/patrol scenarios remain on the E11 M0
-kinematic adapter until E15 M1 connects `move_base` and the full route.
+new navigation node. `integrated_patrol` is the final one-command program: it
+starts Gazebo, ANYmal C, the frozen PPO adapter, leg odometry, map_server,
+AMCL, move_base/DWA, the route state machine and RViz. Earlier `patrol` and
+`obstacle` scenarios remain available as E12/E13 kinematic regressions.
 
 The terrain scenes are visual demonstrations, not substitutes for
-`make e15-terrain-validate`. In particular, `terrain_low_friction` is expected
-to expose the current failure rather than present a successful capability.
+`make e15-terrain-validate`. All three terrain scenarios pass the final
+`20261016-r5` formal audit.
