@@ -9,6 +9,8 @@
 |---|---|
 | 切换发布策略或 actuator | `release/production.yaml` |
 | 系统开关、话题、健康阈值、恢复与故障协议 | `configs/runtime/system.yaml` |
+| 场景 world/map/route 映射和默认场景 | `configs/runtime/scenes.yaml` |
+| 四场景 M0/M1 回合、条件和验收门槛 | `configs/runtime/benchmark.yaml` |
 | PPO 频率、命令限制、PD、安全边界 | `configs/runtime/locomotion.yaml` |
 | 巡检点、到达容差、检查动作 | `configs/runtime/patrol_route.yaml` |
 | 地图分辨率、原点和地图图像 | `configs/runtime/warehouse_map.yaml` |
@@ -25,7 +27,7 @@
 
 - `stack`：固定 Isaac Gym Preview 4、ROS Noetic、Gazebo 11 和 ANYmal C。
 - `components`：生产文件的唯一引用表；路径必须留在仓库范围内且真实存在。
-- `runtime`：世界、机器人名、frame 和 GUI/任务默认开关。
+- `runtime`：默认场景、机器人名、frame 和 GUI/任务默认开关。
 - `topics.raw`：仿真原始输入；`topics.guarded`：业务节点使用的隔离输入。
 - `health.signals`：话题超时与严重度。
 - `health.rules`：跳变、动作、IMU、协方差和加速度边界。
@@ -35,6 +37,19 @@
 - `acceptance`：正式故障恢复验收阈值。
 
 不得让 raw 与 guarded 话题重名，也不得删除必需故障或资源指标。加载器会拒绝这些配置。
+默认场景必须与 `scenes.yaml` 一致，所有场景路径必须留在仓库内且文件存在。
+导航命令“源节点暂时没有发布”和“I/O guard 延迟了已有命令”使用不同门槛：前者允许
+move_base 清图与重规划，后者仍按严格延迟阈值触发安全停车。
+
+## 场景和验收矩阵
+
+场景 ID 为 `substation_room`、`manufacturing_floor`、`warehouse_park` 和
+`underground_passage`。修改可通行结构时，必须同步地图和路线，并重跑定位、避障、巡检与 E17。
+
+M0 每场景 10 回合、不少于 3 个种子；M1 每场景 30 回合、不少于 5 个种子。
+一个场景的回合总数在 C0～C4 之间分配，不是每个种子重复总数。门槛只在
+`benchmark.yaml` 维护，审计器重算覆盖、比率、最大值和 Macro-F1。每回合必须记录
+`applied_perturbations`；条件名称本身不作为扰动已实施的证据。
 
 ## 运动配置
 

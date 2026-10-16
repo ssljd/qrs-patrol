@@ -171,6 +171,11 @@ class FaultIoGuard:
             if target != fault_target:
                 self.publishers[target].publish(message)
                 return
+            if mode == "block" and target == "local_plan":
+                blocked = NavigationPath()
+                blocked.header = copy.deepcopy(message.header)
+                self.publishers[target].publish(blocked)
+                return
             if mode in {"drop", "block"}:
                 return
             if mode == "delay":

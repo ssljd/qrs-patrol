@@ -54,6 +54,7 @@ system_config="$project_root/configs/runtime/system.yaml"
 locomotion_config="$project_root/configs/runtime/locomotion.yaml"
 map_file="$project_root/configs/runtime/warehouse_map.yaml"
 route="$project_root/configs/experiments/e16_fault_route.yaml"
+world_name="$project_root/ros_ws/src/qrs_patrol_bringup/worlds/warehouse.world"
 anomaly_config="$project_root/configs/runtime/perception.yaml"
 policy="$project_root/runs/P01/e15_policy/20261015-r2/artifact/policy.pt"
 manifest="$project_root/runs/P01/e15_policy/20261015-r2/artifact/manifest.json"
@@ -72,7 +73,7 @@ if [[ "$mode" == "dry-run" ]]; then
   exit 0
 fi
 
-for path in "$system_config" "$locomotion_config" "$map_file" "$route" "$anomaly_config" \
+for path in "$system_config" "$locomotion_config" "$map_file" "$route" "$world_name" "$anomaly_config" \
   "$policy" "$manifest" "$actuator_model" "$m0_audit" "$terrain_audit" "$patrol_audit"; do
   [[ -f "$path" ]] || { printf 'ERROR: required E16 input is missing: %s\n' "$path" >&2; exit 64; }
 done
@@ -169,7 +170,7 @@ for fault in "${faults[@]}"; do
   roslaunch qrs_patrol_system system.launch \
     system_config:="$system_config" policy:="$policy" manifest:="$manifest" \
     actuator_model:="$actuator_model" locomotion_config:="$locomotion_config" \
-    map_file:="$map_file" route:="$route" anomaly_config:="$anomaly_config" \
+    map_file:="$map_file" route:="$route" world_name:="$world_name" anomaly_config:="$anomaly_config" \
     output_dir:="$scenario_evidence" gui:=false rviz:=false \
     mission_enabled:="$mission_enabled" perception_enabled:=true allow_fault_injection:=true \
     >"$scenario_evidence/roslaunch.log" 2>&1 &

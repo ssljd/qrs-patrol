@@ -15,6 +15,7 @@ from typing import Any, Dict, Mapping, Optional, Sequence
 
 import yaml
 
+from .benchmark import load_scene_catalog
 from .system_safety import load_system_config, system_config_fingerprint
 
 
@@ -38,6 +39,7 @@ def build_system_launch(
     mission_enabled: bool = True,
     perception_enabled: bool = True,
     route_override: Optional[Path] = None,
+    scene_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     project_root = Path(str(config["_project_root"]))
     components = {name: Path(value) for name, value in config["_component_paths"].items()}
@@ -58,13 +60,19 @@ def build_system_launch(
         "provenance_" + str(name): _resolve(project_root, str(value))
         for name, value in declared_provenance.items()
     }
+    catalog = load_scene_catalog(components["scenes"], project_root)
+    selected_scene_id = scene_id or str(config["runtime"].get("default_scene", ""))
+    if selected_scene_id not in catalog["scenes"]:
+        raise ValueError("unknown production scene: " + selected_scene_id)
+    scene = catalog["scenes"][selected_scene_id]
     required = {
         "policy": artifacts["policy"],
         "policy_manifest": artifacts["policy_manifest"],
         "actuator_model": artifacts["actuator_model"],
         "locomotion": components["locomotion"],
-        "map": components["map"],
-        "route": route_override.resolve() if route_override else components["route"],
+        "map": Path(scene["map"]),
+        "route": route_override.resolve() if route_override else Path(scene["route"]),
+        "world": Path(scene["world"]),
         "anomaly_detection": components["anomaly_detection"],
         **provenance,
     }
@@ -84,6 +92,7 @@ def build_system_launch(
         "locomotion_config:=" + str(required["locomotion"]),
         "map_file:=" + str(required["map"]),
         "route:=" + str(required["route"]),
+        "world_name:=" + str(required["world"]),
         "anomaly_config:=" + str(required["anomaly_detection"]),
         "output_dir:=" + str(output_dir.resolve()),
         "gui:=" + str(gui).lower(),
@@ -96,6 +105,7 @@ def build_system_launch(
         "command": command,
         "required": {name: str(path) for name, path in required.items()},
         "output_dir": str(output_dir.resolve()),
+        "scene": selected_scene_id,
         "config_sha256": system_config_fingerprint(config),
     }
 
@@ -114,16 +124,23 @@ def launch(prepared: Mapping[str, Any], session_dir: Path) -> int:
         path.mkdir(parents=True, exist_ok=True)
     environment.update({name: str(path) for name, path in runtime_paths.items()})
     environment["GAZEBO_MODEL_DATABASE_URI"] = ""
-    process = subprocess.Popen(prepared["command"], env=environment)
+    # roslaunch creates a process tree (rosmaster, Gazebo and nodes).  Give the
+    # tree its own session so Ctrl-C can stop the whole runtime without leaving
+    # a stale Gazebo master that contaminates the next scene.
+    process = subprocess.Popen(prepared["command"], env=environment, start_new_session=True)
     try:
         return process.wait()
     except KeyboardInterrupt:
-        process.send_signal(signal.SIGINT)
+        os.killpg(process.pid, signal.SIGINT)
         try:
             return process.wait(timeout=15.0)
         except subprocess.TimeoutExpired:
-            process.terminate()
-            return process.wait(timeout=5.0)
+            os.killpg(process.pid, signal.SIGTERM)
+            try:
+                return process.wait(timeout=5.0)
+            except subprocess.TimeoutExpired:
+                os.killpg(process.pid, signal.SIGKILL)
+                return process.wait(timeout=5.0)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
@@ -133,6 +150,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     )
     parser.add_argument("--workspace-tmp", type=Path)
     parser.add_argument("--route", type=Path)
+    parser.add_argument("--scene", help="scene id from configs/runtime/scenes.yaml")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--allow-fault-injection", action="store_true")
@@ -161,10 +179,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             mission_enabled=not arguments.no_mission,
             perception_enabled=not arguments.no_perception,
             route_override=arguments.route,
+            scene_id=arguments.scene,
         )
         print("system_config={}".format(config["_config_path"]))
         print("config_sha256={}".format(prepared["config_sha256"]))
         print("session_dir={}".format(session_dir))
+        print("scene={}".format(prepared["scene"]))
         print("command={}".format(shlex.join(prepared["command"])))
         if arguments.dry_run:
             return 0

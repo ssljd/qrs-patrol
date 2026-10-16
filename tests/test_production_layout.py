@@ -6,7 +6,7 @@ from qrs_patrol.system_safety import load_system_config
 
 
 ROOT = Path(__file__).resolve().parents[1]
-STAGE_NAME = re.compile(r"(?:^|[_-])e(?:0[1-9]|1[0-6])(?:[_-]|\.|$)", re.IGNORECASE)
+STAGE_NAME = re.compile(r"(?:^|[_-])e(?:0[1-9]|1[0-7])(?:[_-]|\.|$)", re.IGNORECASE)
 
 
 class ProductionLayoutTest(unittest.TestCase):

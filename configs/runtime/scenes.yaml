@@ -1,0 +1,30 @@
+schema_version: 1
+default_scene: warehouse_park
+
+# Every industrial scene uses the same production interfaces.  Scene-specific
+# differences are limited to the Gazebo world and, when needed, map/route files.
+scenes:
+  substation_room:
+    title: 变电站房
+    description: 封闭配电房、设备柜和狭窄巡检通道。
+    world: ros_ws/src/qrs_patrol_bringup/worlds/substation_room.world
+    map: configs/runtime/warehouse_map.yaml
+    route: configs/runtime/patrol_route.yaml
+  manufacturing_floor:
+    title: 制造车间
+    description: 机床、工位与开放交叉通道。
+    world: ros_ws/src/qrs_patrol_bringup/worlds/manufacturing_floor.world
+    map: configs/runtime/warehouse_map.yaml
+    route: configs/runtime/patrol_route.yaml
+  warehouse_park:
+    title: 仓储园区
+    description: 货架、立柱和仓内环形巡检路线。
+    world: ros_ws/src/qrs_patrol_bringup/worlds/warehouse.world
+    map: configs/runtime/warehouse_map.yaml
+    route: configs/runtime/patrol_route.yaml
+  underground_passage:
+    title: 地下通道
+    description: 低照度、长走廊与通风设施。
+    world: ros_ws/src/qrs_patrol_bringup/worlds/underground_passage.world
+    map: configs/runtime/warehouse_map.yaml
+    route: configs/runtime/patrol_route.yaml

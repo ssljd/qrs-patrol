@@ -5,7 +5,7 @@ WORKSPACE_TMP ?= $(abspath ../../tmp)
 export PYTHONPYCACHEPREFIX := $(WORKSPACE_TMP)/pycache
 LEGACY_ENV := PATH=$(PYTHON_BIN_DIR):$(PATH) TORCH_EXTENSIONS_DIR=$(WORKSPACE_TMP)/cache/torch_extensions MPLCONFIGDIR=$(WORKSPACE_TMP)/cache/matplotlib PYTHONPYCACHEPREFIX=$(WORKSPACE_TMP)/pycache
 
-.PHONY: smoke ros-build preflight train scale baseline ablation robust-debug robust-scale robust robustness-report export-policy verify-policy viewer metrics eval eval-suite ablation-report e06-train-batch e06-eval-batch e06-audit e07-train-batch e07-eval-batch e08-export e09-preflight e10-validate e11-validate e12-validate e13-validate e14-validate e15-select-policy e15-validate e15-terrain-validate e15-patrol-validate e16-validate visualize-list visualize-dry-run visualize system-dry-run system fault report test
+.PHONY: smoke ros-build preflight train scale baseline ablation robust-debug robust-scale robust robustness-report export-policy verify-policy viewer metrics eval eval-suite ablation-report e06-train-batch e06-eval-batch e06-audit e07-train-batch e07-eval-batch e08-export e09-preflight e10-validate e11-validate e12-validate e13-validate e14-validate e15-select-policy e15-validate e15-terrain-validate e15-patrol-validate e16-validate e17-plan e17-audit e17-validate visualize-list visualize-dry-run visualize system-dry-run system fault report test
 
 smoke:
 	$(QRS) smoke
@@ -139,6 +139,14 @@ e15-patrol-validate:
 	WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) $(if $(M0_BATCH_ID),M0_BATCH_ID="$(M0_BATCH_ID)",) $(if $(TERRAIN_BATCH_ID),TERRAIN_BATCH_ID="$(TERRAIN_BATCH_ID)",) scripts/experiments/p01_e15_validate_patrol.sh
 e16-validate:
 	WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) $(if $(M0_BATCH_ID),M0_BATCH_ID="$(M0_BATCH_ID)",) $(if $(TERRAIN_BATCH_ID),TERRAIN_BATCH_ID="$(TERRAIN_BATCH_ID)",) $(if $(PATROL_BATCH_ID),PATROL_BATCH_ID="$(PATROL_BATCH_ID)",) scripts/experiments/p01_e16_validate_fault_recovery.sh
+e17-plan:
+	PYTHONPATH=src $(PYTHON) -m qrs_patrol.benchmark plan --tier "$(if $(TIER),$(TIER),M0)" $(if $(OUTPUT),--output "$(OUTPUT)",)
+e17-audit:
+	@test -n "$(RESULTS)" || (echo "RESULTS is required" >&2; exit 2)
+	@test -n "$(OUTPUT)" || (echo "OUTPUT is required" >&2; exit 2)
+	PYTHONPATH=src $(PYTHON) -m qrs_patrol.benchmark audit --results "$(RESULTS)" --output "$(OUTPUT)"
+e17-validate:
+	PYTHON="$(PYTHON)" WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) scripts/experiments/p01_e17_validate_four_scenes.sh --audit "$(RESULTS)"
 visualize-list:
 	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/visualize.sh --list
 visualize-dry-run:
@@ -148,9 +156,9 @@ visualize:
 	@test -n "$(SCENARIO)" || (echo "SCENARIO is required" >&2; exit 2)
 	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/visualize.sh "$(SCENARIO)"
 system:
-	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/run_system.sh $(if $(HEADLESS),--headless,) $(if $(ALLOW_FAULT_INJECTION),--allow-fault-injection,)
+	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/run_system.sh $(if $(SCENE),--scene "$(SCENE)",) $(if $(HEADLESS),--headless,) $(if $(ALLOW_FAULT_INJECTION),--allow-fault-injection,)
 system-dry-run:
-	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/run_system.sh --dry-run $(if $(HEADLESS),--headless,) $(if $(ALLOW_FAULT_INJECTION),--allow-fault-injection,)
+	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/run_system.sh --dry-run $(if $(SCENE),--scene "$(SCENE)",) $(if $(HEADLESS),--headless,) $(if $(ALLOW_FAULT_INJECTION),--allow-fault-injection,)
 fault:
 	@test -n "$(FAULT)" || (echo "FAULT is required" >&2; exit 2)
 	scripts/inject_fault.sh "$(FAULT)"

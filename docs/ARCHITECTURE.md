@@ -2,7 +2,7 @@
 
 ## 目标
 
-生产代码以功能分层，不再按 E01～E16 阶段复制入口。阶段编号仅用于历史实验和证据追溯。
+生产代码以功能分层，不再按 E01～E17 阶段复制入口。阶段编号仅用于历史实验和证据追溯。
 系统组合根 `configs/runtime/system.yaml` 只选择组件，不复制组件内部算法参数。
 
 ## 运行数据流
@@ -26,7 +26,7 @@ Gazebo 原始传感器。健康监督可以请求 locomotion safe-stop，但不�
 
 | 目录 | 职责 |
 |---|---|
-| `configs/runtime/` | 当前生产系统的组合、运动、路线、地图和感知参数 |
+| `configs/runtime/` | 生产系统的组合、场景、验收、运动、路线、地图和感知参数 |
 | `release/` | 选择已验收策略和证据的发布清单 |
 | `src/qrs_patrol/` | 与 ROS 解耦的算法、校验、启动编排和审计逻辑 |
 | `ros_ws/src/qrs_patrol_bringup` | Gazebo 世界、机器人生成和基础仿真 launch |
@@ -52,6 +52,16 @@ make system
 
 `system_launcher` 在启动前验证所有组件文件和发布产物，计算组合指纹，然后把每次运行输出
 定向到工作区顶层 `tmp/system/`。正式 E16 审计会记录同一套配置指纹。
+
+## 四场景统一方式
+
+`configs/runtime/scenes.yaml` 只映射场景的 world、map 和 route。策略、ANYmal C、
+定位、规划、感知和安全监督始终由同一个 `system.launch` 组合。启动器会在启动前
+校验场景资源，所以切换场景不会绕过生产配置和发布清单。
+
+`configs/runtime/benchmark.yaml` 固定 M0/M1 预算、C0～C4 覆盖和指标门槛。
+`qrs_patrol.benchmark` 是与 ROS 解耦的计划/审计层，只从每回合原始记录重算结论，
+不会把评测真值反馈给策略或导航。
 
 ## 稳定接口
 

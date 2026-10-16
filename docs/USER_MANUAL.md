@@ -30,6 +30,7 @@ make test
 | `make ros-build` | 在工作区顶层 `tmp/qrs-catkin/` 隔离编译全部 ROS 包 | 否 |
 | `make system-dry-run HEADLESS=1` | 校验生产配置并打印最终 `roslaunch` 命令 | 否 |
 | `make system` | 完整巡检系统：Gazebo、ANYmal C、PPO、导航、巡检、感知、安全监督、RViz | 是 |
+| `make system SCENE=substation_room` | 指定工业场景并运行同一完整系统 | 是 |
 | `make system HEADLESS=1` | 与完整系统相同，但关闭 Gazebo GUI 和 RViz | 否 |
 | `make visualize-list` | 列出可单独运行的可视化场景 | 否 |
 | `make visualize SCENARIO=locomotion` | 单独显示 PPO 四足运动 | 是 |
@@ -61,6 +62,9 @@ make system
 
 ```bash
 make system HEADLESS=1
+make system SCENE=manufacturing_floor
+make system SCENE=warehouse_park
+make system SCENE=underground_passage
 scripts/run_system.sh --no-mission
 scripts/run_system.sh --no-perception
 scripts/run_system.sh --route /绝对路径/自定义路线.yaml
@@ -69,7 +73,27 @@ scripts/run_system.sh --route /绝对路径/自定义路线.yaml
 `--no-mission` 保留机器人、导航、感知和安全监督，但不自动执行路线；`--no-perception`
 不启动异常检测。自定义路线必须符合 `configs/runtime/patrol_route.yaml` 的结构。
 
-## 4. 单独显示机器人和场景
+## 4. 切换四个完整场景
+
+四个场景不是四套系统；下面四条命令只替换 world/map/route：
+
+```bash
+make system SCENE=substation_room
+make system SCENE=manufacturing_floor
+make system SCENE=warehouse_park
+make system SCENE=underground_passage
+```
+
+启动前可以先做无窗口检查：
+
+```bash
+make system-dry-run SCENE=substation_room HEADLESS=1
+```
+
+场景名和资源路径集中在 `configs/runtime/scenes.yaml`。算法参数仍由运动、导航和感知的
+原有生产配置拥有。
+
+## 5. 单独显示机器人和场景
 
 先查看场景：
 
@@ -107,7 +131,7 @@ scripts/visualize.sh terrain_slope --set spawn_x=-0.5
 
 新增可视化通常只需在 `configs/visual_scenarios.yaml` 增加一项，无需修改 Python。
 
-## 5. 运行状态与故障注入
+## 6. 运行状态与故障注入
 
 主要 ROS 接口：
 
@@ -147,7 +171,39 @@ make fault FAULT=sensor_interruption
 rosservice call /p01/system/recover
 ```
 
-## 6. 文件和输出位置
+## 7. E17 四场景验收
+
+生成 M0 的 40 回合计划：
+
+```bash
+make e17-plan TIER=M0 OUTPUT=../../tmp/e17-m0-plan.json
+```
+
+计划按 C0～C4 分配每场景 10 回合，并覆盖不少于 3 个种子。采集器生成 campaign JSON 后，
+用独立审计器重算结论：
+
+```bash
+make e17-audit \
+  RESULTS=../../tmp/e17-campaign-results.json \
+  OUTPUT=../../tmp/e17-audit.json
+```
+
+每条回合记录的 `applied_perturbations` 必须列出实际施加项，并覆盖该条件在
+`configs/runtime/benchmark.yaml` 中的要求。审计器会拒绝只有 C1～C4 标签、没有对应扰动
+证据的记录。
+
+审计覆盖运动/跌倒、路线/到达误差、碰撞/重规划、异常 Macro-F1、推理/实时率/资源、
+故障检测/响应/恢复和 20 分钟连续运行。正式归档使用：
+
+```bash
+BATCH_ID=<YYYYMMDD-rN> \
+scripts/experiments/p01_e17_validate_four_scenes.sh \
+  --audit ../../tmp/e17-campaign-results.json
+```
+
+正式入口要求仓库干净且拒绝覆盖已有 `runs/P01/e17_four_scene/<BATCH>/`。
+
+## 8. 文件和输出位置
 
 - `configs/runtime/`：生产参数，允许调优。
 - `release/production.yaml`：生产版本所选策略及正式证据来源。
@@ -160,7 +216,7 @@ rosservice call /p01/system/recover
 完整系统每次运行创建 `tmp/system/p01-*` 会话目录；可视化创建
 `tmp/visual-demo/<场景>-*`。生产任务不得把缓存或临时日志写入源码目录。
 
-## 7. 常见问题
+## 9. 常见问题
 
 `roslaunch is unavailable`：确认安装 ROS Noetic。生产脚本会自动加载
 `/opt/ros/noetic/setup.bash`，该文件不存在时不会继续。

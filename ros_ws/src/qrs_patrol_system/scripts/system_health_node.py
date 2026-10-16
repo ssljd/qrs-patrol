@@ -51,6 +51,7 @@ class SystemHealthNode:
         self.unchanged_since = {}
         self.latest_policy = {}
         self.latest_patrol_state = "INIT"
+        self.last_navigating_wall = None
         self.last_raw_nonzero = None
         self.last_guarded_nonzero = None
         self.localization_pose = None
@@ -162,7 +163,15 @@ class SystemHealthNode:
                 + message.linear_acceleration.y ** 2
                 + message.linear_acceleration.z ** 2
             )
-            if not self.navigating() and (
+            idle_long_enough = (
+                not self.navigating()
+                and (
+                    self.last_navigating_wall is None
+                    or self.wall_now() - self.last_navigating_wall
+                    >= float(self.rules["external_disturbance_idle_grace_seconds"])
+                )
+            )
+            if idle_long_enough and (
                 angular > float(self.rules["maximum_imu_angular_speed_radps"])
                 or abs(acceleration - 9.80665)
                 > float(self.rules["maximum_linear_acceleration_deviation_mps2"])
@@ -259,6 +268,8 @@ class SystemHealthNode:
                 self.latest_patrol_state = str(json.loads(message.data).get("state", "UNKNOWN"))
             except (TypeError, ValueError):
                 self.latest_patrol_state = "UNKNOWN"
+            if self.navigating():
+                self.last_navigating_wall = self.wall_now()
 
     def collision_callback(self, message):
         with self.lock:
@@ -423,7 +434,8 @@ class SystemHealthNode:
             guarded = self.last_guarded_nonzero
             if guarded is None or (
                 self.last_raw_nonzero > guarded
-                and now - guarded > float(self.health["signals"]["navigation_command"]["timeout_seconds"])
+                and now - guarded
+                > float(self.rules["maximum_navigation_command_guard_delay_seconds"])
             ):
                 issues.append({"id": "navigation_command_delay", "severity": "safe_stop"})
         latency = self.latest_policy.get("policy_latency_p95_ms")

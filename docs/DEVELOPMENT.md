@@ -15,6 +15,7 @@
 3. 更新 `configs/runtime/locomotion.yaml` 中与新策略匹配的哈希和限制。
 4. 在 `release/production.yaml` 选择新产物。
 5. 依次运行运动、地形、完整巡检和故障恢复验收。
+6. 在四个生产场景重跑 E17，不得只使用仓储默认场景。
 
 关键实现位于 `qrs_patrol_control/scripts/locomotion_policy_node.py`；命令限幅、观测构造、
 里程计和安全逻辑都有单元测试。不要把 Gazebo `/model_states` 反馈给策略。
@@ -43,6 +44,13 @@ make visualize SCENARIO=<场景ID>
 ```
 
 只有需要新的运行编排行为时才修改 `src/qrs_patrol/visual_demo.py`。
+
+## 添加或修改完整场景
+
+修改 `configs/runtime/scenes.yaml` 和对应的 Gazebo world，不要复制 `system.launch`。
+若地面或障碍物改变了可通行区，则为该场景提供同步的 map/route；若只是材质、照明或
+不影响路线的背景物体，可继续复用已验收 map/route。修改后至少执行四个 scene
+的 `make system-dry-run ... HEADLESS=1`、ROS 构建和 E17 审计。
 
 ## 测试与构建
 

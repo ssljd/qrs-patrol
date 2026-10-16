@@ -1,6 +1,6 @@
 # 历史实验说明
 
-E01～E16 是项目形成过程中的可复现实验编号，不是当前生产架构。为了保留科学复现和验收
+E01～E17 是项目形成过程中的可复现实验编号，不是当前生产架构。为了保留科学复现和验收
 追溯，阶段名称仍存在于以下明确隔离的位置：
 
 - `configs/experiments/`：冻结实验协议。
@@ -22,6 +22,8 @@ make e15-patrol-validate BATCH_ID=<新批次> M0_BATCH_ID=<运动批次> \
   TERRAIN_BATCH_ID=<地形批次>
 make e16-validate BATCH_ID=<新批次> M0_BATCH_ID=<运动批次> \
   TERRAIN_BATCH_ID=<地形批次> PATROL_BATCH_ID=<巡检批次>
+make e17-plan TIER=M0 OUTPUT=../../tmp/e17-m0-plan.json
+make e17-audit RESULTS=<原始回合结果> OUTPUT=../../tmp/e17-audit.json
 ```
 
 正式实验要求干净工作树且拒绝覆盖已有批次；调试使用脚本的 `--debug` 或 `--dry-run`，

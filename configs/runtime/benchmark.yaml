@@ -1,0 +1,50 @@
+schema_version: 1
+project: P01
+tiers:
+  M0:
+    episodes_per_scene: 10
+    minimum_seeds_per_scene: 3
+    seeds: [0, 1, 2]
+  M1:
+    episodes_per_scene: 30
+    minimum_seeds_per_scene: 5
+    seeds: [0, 1, 2, 3, 4]
+
+conditions:
+  C0:
+    title: 正常条件
+    requirements: [nominal]
+  C1:
+    title: 地形、摩擦和外力扰动
+    requirements: [terrain, friction, external_force]
+  C2:
+    title: 障碍与封堵
+    requirements: [static_obstacle, dynamic_obstacle, complete_blockage]
+  C3:
+    title: 传感器退化
+    requirements: [noise, delay, interruption]
+  C4:
+    title: 计算与推理负载
+    requirements: [cpu_load, gpu_load, inference_delay]
+
+metrics:
+  anomaly_classes:
+    - foreign_object
+    - status_change
+    - gauge_out_of_range
+    - smoke_fire_proxy
+  thresholds:
+    locomotion_success_rate_min: 0.85
+    fall_rate_max: 0.10
+    route_completion_rate_min: 0.90
+    checkpoint_arrival_error_m_max: 0.25
+    collision_episode_rate_max: 0.08
+    replanning_latency_seconds_max: 1.0
+    anomaly_macro_f1_min: 0.80
+    inference_frequency_hz_min: 50.0
+    real_time_factor_min: 0.80
+    fault_detection_rate_min: 1.0
+    fault_response_seconds_max: 1.25
+    fault_recovery_rate_min: 1.0
+    continuous_run_seconds_min: 1200.0
+    unhandled_exceptions_max: 0

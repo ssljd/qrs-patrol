@@ -6,6 +6,7 @@
   <arg name="locomotion_config"/>
   <arg name="map_file"/>
   <arg name="route"/>
+  <arg name="world_name"/>
   <arg name="anomaly_config"/>
   <arg name="output_dir"/>
   <arg name="start_mode" default="start"/>
@@ -28,6 +29,7 @@
     <arg name="locomotion_config" value="$(arg locomotion_config)"/>
     <arg name="map_file" value="$(arg map_file)"/>
     <arg name="route" value="$(arg route)"/>
+    <arg name="world_name" value="$(arg world_name)"/>
     <arg name="progress_file" value="$(arg output_dir)/patrol-progress.json"/>
     <arg name="event_log" value="$(arg output_dir)/patrol-events.jsonl"/>
     <arg name="summary_file" value="$(arg output_dir)/patrol-summary.json"/>

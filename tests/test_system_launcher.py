@@ -22,9 +22,24 @@ class SystemLauncherTest(unittest.TestCase):
         self.assertIn("gui:=false", command)
         self.assertIn("rviz:=false", command)
         self.assertIn("allow_fault_injection:=true", command)
+        self.assertEqual(prepared["scene"], "warehouse_park")
+        self.assertTrue(any(item.endswith("worlds/warehouse.world") for item in command))
         self.assertTrue(any(item.endswith("configs/runtime/locomotion.yaml") for item in command))
         self.assertTrue(any(item.endswith("configs/runtime/patrol_route.yaml") for item in command))
         self.assertTrue(any(item.endswith("configs/runtime/perception.yaml") for item in command))
+
+    def test_scene_selection_changes_only_scene_owned_inputs(self):
+        config = load_system_config(ROOT / "configs/runtime/system.yaml", ROOT)
+        prepared = build_system_launch(
+            config,
+            ROOT.parents[1] / "tmp/system/substation-preview",
+            headless=True,
+            scene_id="substation_room",
+        )
+        self.assertEqual(prepared["scene"], "substation_room")
+        self.assertTrue(prepared["required"]["world"].endswith("substation_room.world"))
+        self.assertTrue(prepared["required"]["map"].endswith("warehouse_map.yaml"))
+        self.assertTrue(prepared["required"]["route"].endswith("patrol_route.yaml"))
 
 
 if __name__ == "__main__":

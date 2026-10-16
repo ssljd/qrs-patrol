@@ -25,6 +25,7 @@
 | `experiments/p01_e15_validate_terrain.sh` | E15 M1 新增 | 在全新实例中审计 5° 坡道、三阶低台阶首阶和 μ=0.7 地面，不把真值反馈给策略 | 否，顺序启动三个 Gazebo server；`--debug` 只写 `tmp/` |
 | `experiments/p01_e15_validate_patrol.sh` | E15 M2 新增 | 验收 move_base/DWA、AMCL、腿式里程计、PPO 和四检查点任务的完整闭环 | 否，启动一个 Gazebo server；`--debug` 只写 `tmp/` |
 | `experiments/p01_e16_validate_fault_recovery.sh` | E16 新增 | 在八个隔离实例中验收监控、分级响应、safe-stop、有限恢复和资源指标 | 否，顺序启动八个 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/p01_e17_validate_four_scenes.sh` | E17 新增 | 生成 M0 矩阵或对四场景原始 campaign 独立审计并归档 | 否，只读采集结果；中间计划写 `tmp/` |
 | `run_system.sh` | 最终系统入口 | 从唯一组合配置启动 ANYmal C、PPO、导航、巡检、异常检测和安全监督 | 否；运行产物只写工作区顶层 `tmp/system/` |
 | `inject_fault.sh` | 系统手动验收 | 向显式启用注入的仿真发布一个白名单故障 | 否；普通系统启动会拒绝 |
 | `visualize.sh` | 可视化入口 | 列出或启动模型、传感器、SLAM、定位、巡检、避障、异常检测和 PPO 运动 GUI 场景 | 是；运行产物只写工作区顶层 `tmp/visual-demo/` |

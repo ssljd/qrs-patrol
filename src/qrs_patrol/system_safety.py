@@ -12,15 +12,17 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 import yaml
 
+from .benchmark import load_benchmark_protocol, load_scene_catalog
+
 
 STATES = ("NORMAL", "WARNING", "DEGRADED", "SAFE_STOP", "RECOVERY", "ABORTED")
 SEVERITY_STATES = {"warning": "WARNING", "degraded": "DEGRADED", "safe_stop": "SAFE_STOP"}
 STATE_RANK = {"NORMAL": 0, "WARNING": 1, "DEGRADED": 2, "SAFE_STOP": 3}
 REQUIRED_COMPONENTS = (
     "release",
+    "scenes",
+    "benchmark",
     "locomotion",
-    "map",
-    "route",
     "anomaly_detection",
     "amcl",
     "move_base",
@@ -99,6 +101,12 @@ def load_system_config(
 
     root = _project_root(config_path, project_root)
     component_paths = _component_paths(document, root) if validate_paths else {}
+    runtime = _require_mapping(document.get("runtime"), "runtime")
+    if validate_paths:
+        catalog = load_scene_catalog(component_paths["scenes"], root)
+        load_benchmark_protocol(component_paths["benchmark"])
+        if str(runtime.get("default_scene", "")) != catalog["default_scene"]:
+            raise ValueError("runtime.default_scene must match the scene catalog")
 
     topics = _require_mapping(document.get("topics"), "topics")
     raw_topics = _require_mapping(topics.get("raw"), "topics.raw")
@@ -124,6 +132,9 @@ def load_system_config(
         raise ValueError("health recovery must allow at least one finite attempt")
     if float(recovery.get("stable_seconds", 0.0)) <= 0.0:
         raise ValueError("health recovery stable_seconds must be positive")
+    rules = _require_mapping(health.get("rules"), "health.rules")
+    if float(rules.get("maximum_navigation_command_guard_delay_seconds", 0.0)) <= 0.0:
+        raise ValueError("navigation command guard delay must be positive")
 
     resources = _require_mapping(health.get("resources"), "health.resources")
     missing_resources = sorted(set(REQUIRED_RESOURCE_METRICS) - set(resources))
