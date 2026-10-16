@@ -72,7 +72,7 @@ make e14-validate BATCH_ID=20261014
 make e15-validate BATCH_ID=20261016-r5
 make e15-terrain-validate BATCH_ID=20261016-r5 M0_BATCH_ID=20261016-r5
 make e15-patrol-validate BATCH_ID=20261016-r6 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5
-make e16-validate BATCH_ID=20261016-r2 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5 PATROL_BATCH_ID=20261016-r6
+make e16-validate BATCH_ID=20261016-r3 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5 PATROL_BATCH_ID=20261016-r6
 make visualize-list
 make visualize-dry-run SCENARIO=obstacle
 make visualize SCENARIO=locomotion
@@ -285,23 +285,23 @@ M0 和地形正式批次为 `20261016-r5`，提交 `f090114`；巡检正式批�
 
 ## E16 正式结果
 
-生产化收敛批次 `20261016-r2` 基于提交 `4f06d5a`，独立审计为 `passed`，59/59 项检查
+生产化收敛批次 `20261016-r3` 基于提交 `c8e1f3c`，独立审计为 `passed`，59/59 项检查
 通过，失败检查为空。八个场景分别在全新的 ROS master 与 Gazebo 实例中运行，健康节点
 不订阅 Gazebo 真值。
 
 | 故障 | 最高状态 | 检测延迟 | safe-stop 响应 | 恢复 |
 |---|---|---:|---:|---|
-| 传感器中断 | `SAFE_STOP` | 0.361 s | 0.201 s | 1 次显式恢复 |
-| 消息延迟 | `SAFE_STOP` | 0.298 s | 0.250 s | 1 次显式恢复 |
-| 数据冻结 | `DEGRADED` | 0.693 s | 不触发 | 自动恢复 |
-| 定位跳变 | `SAFE_STOP` | 0.089 s | 0.251 s | 1 次显式恢复 |
-| 道路阻塞 | `DEGRADED` | 0.784 s | 不触发 | 自动恢复 |
-| 动作延迟 | `SAFE_STOP` | 0.401 s | 0.451 s | 1 次显式恢复 |
-| 外力推撞 | `WARNING` | 0.080 s | 不触发 | 自动恢复 |
-| 推理停止 | `SAFE_STOP` | 0.504 s | 0.551 s | 1 次显式恢复 |
+| 传感器中断 | `SAFE_STOP` | 0.356 s | 0.302 s | 1 次显式恢复 |
+| 消息延迟 | `SAFE_STOP` | 0.380 s | 0.151 s | 1 次显式恢复 |
+| 数据冻结 | `DEGRADED` | 0.653 s | 不触发 | 自动恢复 |
+| 定位跳变 | `SAFE_STOP` | 0.095 s | 0.251 s | 1 次显式恢复 |
+| 道路阻塞 | `DEGRADED` | 0.700 s | 不触发 | 自动恢复 |
+| 动作延迟 | `SAFE_STOP` | 0.362 s | 0.501 s | 1 次显式恢复 |
+| 外力推撞 | `WARNING` | 0.151 s | 不触发 | 自动恢复 |
+| 推理停止 | `SAFE_STOP` | 0.395 s | 0.451 s | 1 次显式恢复 |
 
 所有检测均低于 1 秒，所有 safe-stop 响应低于 1.25 秒；CPU、内存、GPU、磁盘指标完整。
-正式审计位于 `runs/P01/e16_fault_recovery/20261016-r2/evidence/e16-audit.json`。统一配置、
+正式审计位于 `runs/P01/e16_fault_recovery/20261016-r3/evidence/e16-audit.json`。统一配置、
 I/O 边界、状态机和可替换算法位置见
 [`interfaces/system_safety.md`](interfaces/system_safety.md)。
 
