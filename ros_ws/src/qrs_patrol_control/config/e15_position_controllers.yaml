@@ -12,7 +12,7 @@ LF_HFE_position_controller:
 LF_KFE_position_controller:
   <<: *position_controller
   joint: LF_KFE
-  pid: {p: 60.0, i: 0.0, d: 6.5, i_clamp: 0.0}
+  pid: {p: 60.0, i: 0.0, d: 9.0, i_clamp: 0.0}
 LH_HAA_position_controller:
   <<: *position_controller
   joint: LH_HAA
