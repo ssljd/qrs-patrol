@@ -24,7 +24,9 @@ REQUIRED_CONDITIONS = ("C0", "C1", "C2", "C3", "C4")
 REQUIRED_EPISODE_FIELDS = (
     "scene",
     "condition",
+    "profile",
     "applied_perturbations",
+    "perturbation_evidence",
     "seed",
     "episode",
     "locomotion_success",
@@ -127,6 +129,28 @@ def load_benchmark_protocol(path: Path) -> Dict[str, Any]:
             raise ValueError("condition requirements must be a non-empty string list")
         if len(requirements) != len(set(requirements)):
             raise ValueError("condition requirements must not contain duplicates")
+    profiles = _mapping(document.get("profiles"), "profiles")
+    by_condition: Dict[str, set] = defaultdict(set)
+    for profile_id, raw_profile in profiles.items():
+        profile = _mapping(raw_profile, "profile " + str(profile_id))
+        condition_id = str(profile.get("condition", ""))
+        perturbations = profile.get("perturbations")
+        if condition_id not in REQUIRED_CONDITIONS:
+            raise ValueError("benchmark profile has an unknown condition")
+        if not isinstance(perturbations, list) or not perturbations or not all(
+            isinstance(item, str) and item for item in perturbations
+        ):
+            raise ValueError("profile perturbations must be a non-empty string list")
+        if len(perturbations) != len(set(perturbations)):
+            raise ValueError("profile perturbations must not contain duplicates")
+        unknown = set(perturbations) - set(conditions[condition_id]["requirements"])
+        if unknown:
+            raise ValueError("profile declares perturbations outside its condition")
+        by_condition[condition_id].update(str(item) for item in perturbations)
+    for condition_id in REQUIRED_CONDITIONS:
+        required = set(str(item) for item in conditions[condition_id]["requirements"])
+        if by_condition[condition_id] != required:
+            raise ValueError("benchmark profiles do not cover " + condition_id)
     thresholds = _mapping(_mapping(document.get("metrics"), "metrics").get("thresholds"), "thresholds")
     required_thresholds = {
         "locomotion_success_rate_min",
@@ -161,21 +185,56 @@ def build_episode_plan(
     count = int(budget["episodes_per_scene"])
     seeds = [int(value) for value in budget["seeds"]]
     plan = []
+    profiles_by_condition = {
+        condition_id: [
+            str(profile_id)
+            for profile_id, profile in protocol["profiles"].items()
+            if str(profile["condition"]) == condition_id
+        ]
+        for condition_id in REQUIRED_CONDITIONS
+    }
+    condition_counts = {condition_id: 0 for condition_id in REQUIRED_CONDITIONS}
     for scene_id in REQUIRED_SCENES:
         if scene_id not in catalog["scenes"]:
             raise ValueError("catalog is missing scene: " + scene_id)
         for episode_index in range(count):
+            condition = REQUIRED_CONDITIONS[episode_index % len(REQUIRED_CONDITIONS)]
+            profiles = profiles_by_condition[condition]
+            profile = profiles[condition_counts[condition] % len(profiles)]
+            condition_counts[condition] += 1
             plan.append(
                 {
                     "project": "P01",
                     "tier": tier,
                     "scene": scene_id,
-                    "condition": REQUIRED_CONDITIONS[episode_index % len(REQUIRED_CONDITIONS)],
+                    "condition": condition,
+                    "profile": profile,
+                    "planned_perturbations": list(
+                        protocol["profiles"][profile]["perturbations"]
+                    ),
                     "seed": seeds[episode_index % len(seeds)],
                     "episode": episode_index + 1,
                 }
             )
     return plan
+
+
+def profile_perturbations(
+    protocol: Mapping[str, Any], profile_id: str, condition: Optional[str] = None
+) -> Tuple[str, ...]:
+    """Return a validated frozen perturbation tuple for one runtime profile."""
+
+    profiles = _mapping(protocol.get("profiles"), "profiles")
+    if profile_id not in profiles:
+        raise ValueError("unknown benchmark profile: " + str(profile_id))
+    profile = _mapping(profiles[profile_id], "profile " + str(profile_id))
+    profile_condition = str(profile.get("condition", ""))
+    if condition is not None and profile_condition != condition:
+        raise ValueError("benchmark profile does not belong to " + str(condition))
+    perturbations = profile.get("perturbations")
+    if not isinstance(perturbations, list) or not perturbations:
+        raise ValueError("benchmark profile has no perturbations")
+    return tuple(str(item) for item in perturbations)
 
 
 def _rate(values: Iterable[bool]) -> float:
@@ -241,16 +300,27 @@ def audit_campaign(
         condition = str(episode.get("condition", ""))
         if scene not in catalog["scenes"] or condition not in REQUIRED_CONDITIONS:
             raise ValueError("episode contains an unknown scene or condition")
+        profile_id = str(episode["profile"])
+        if profile_id not in protocol["profiles"]:
+            raise ValueError("episode contains an unknown benchmark profile")
+        profile = protocol["profiles"][profile_id]
+        if str(profile["condition"]) != condition:
+            raise ValueError("episode profile does not belong to its condition")
         applied = episode["applied_perturbations"]
         if not isinstance(applied, list) or not all(
             isinstance(item, str) and item for item in applied
         ):
             raise ValueError("applied_perturbations must be a non-empty list of strings")
-        required_perturbations = {
-            str(item) for item in protocol["conditions"][condition]["requirements"]
-        }
-        if not required_perturbations.issubset(set(applied)):
-            missing = sorted(required_perturbations - set(applied))
+        evidence = _mapping(episode["perturbation_evidence"], "perturbation_evidence")
+        if set(evidence) != set(applied):
+            raise ValueError("perturbation evidence must match applied perturbations")
+        for perturbation, raw_evidence in evidence.items():
+            item_evidence = _mapping(raw_evidence, "perturbation evidence " + perturbation)
+            if item_evidence.get("observed") is not True:
+                raise ValueError("perturbation is missing observed evidence: " + perturbation)
+        planned_perturbations = {str(item) for item in profile["perturbations"]}
+        if not planned_perturbations.issubset(set(applied)):
+            missing = sorted(planned_perturbations - set(applied))
             raise ValueError(
                 "episode condition {} is missing perturbations: {}".format(
                     condition, ", ".join(missing)
@@ -298,6 +368,22 @@ def audit_campaign(
         checks[prefix + "condition_coverage"] = {
             str(item["condition"]) for item in scene_episodes
         } == set(REQUIRED_CONDITIONS)
+        for condition_id in REQUIRED_CONDITIONS:
+            condition_episodes = [
+                item for item in scene_episodes if str(item["condition"]) == condition_id
+            ]
+            applied = {
+                str(value)
+                for item in condition_episodes
+                for value in item["applied_perturbations"]
+            }
+            required = {
+                str(value)
+                for value in protocol["conditions"][condition_id]["requirements"]
+            }
+            checks[prefix + "perturbation_coverage." + condition_id] = required.issubset(
+                applied
+            )
 
     checkpoint_errors = [
         float(value) for item in episodes for value in item.get("checkpoint_errors_m", [])
@@ -371,6 +457,54 @@ def audit_campaign(
     }
 
 
+def assemble_campaign(
+    plan_document: Mapping[str, Any],
+    episode_documents: Sequence[Mapping[str, Any]],
+    continuous_document: Mapping[str, Any],
+) -> Dict[str, Any]:
+    """Join raw collector outputs only when they exactly match a frozen plan."""
+
+    if int(plan_document.get("schema_version", 0)) != 1:
+        raise ValueError("campaign plan schema_version must be 1")
+    tier = str(plan_document.get("tier", ""))
+    planned = plan_document.get("episodes")
+    if tier not in {"M0", "M1"} or not isinstance(planned, list):
+        raise ValueError("campaign plan is malformed")
+    identity_fields = ("scene", "condition", "profile", "seed", "episode")
+
+    def identity(item: Mapping[str, Any]) -> Tuple[Any, ...]:
+        return tuple(item.get(name) for name in identity_fields)
+
+    planned_identities = [identity(_mapping(item, "planned episode")) for item in planned]
+    actual_identities = [identity(_mapping(item, "episode result")) for item in episode_documents]
+    if len(set(planned_identities)) != len(planned_identities):
+        raise ValueError("campaign plan contains duplicate identities")
+    if len(set(actual_identities)) != len(actual_identities):
+        raise ValueError("episode results contain duplicate identities")
+    missing = sorted(set(planned_identities) - set(actual_identities))
+    unexpected = sorted(set(actual_identities) - set(planned_identities))
+    if missing or unexpected:
+        raise ValueError(
+            "episode results do not exactly match the frozen plan "
+            "(missing={}, unexpected={})".format(len(missing), len(unexpected))
+        )
+    if continuous_document.get("status") != "completed":
+        raise ValueError("continuous-run evidence is not completed")
+    duration = float(continuous_document.get("duration_seconds", 0.0))
+    exceptions = int(continuous_document.get("unhandled_exceptions", -1))
+    if not math.isfinite(duration) or duration < 0.0 or exceptions < 0:
+        raise ValueError("continuous-run evidence has invalid metrics")
+    by_identity = {identity(item): dict(item) for item in episode_documents}
+    return {
+        "schema_version": 1,
+        "project": "P01",
+        "tier": tier,
+        "continuous_run_seconds": duration,
+        "unhandled_exceptions": exceptions,
+        "episodes": [by_identity[item] for item in planned_identities],
+    }
+
+
 def _write_new(path: Path, payload: Any) -> None:
     if path.exists():
         raise FileExistsError("refusing to overwrite output: " + str(path))
@@ -391,6 +525,11 @@ def build_parser() -> argparse.ArgumentParser:
     audit = commands.add_parser("audit")
     audit.add_argument("--results", required=True, type=Path)
     audit.add_argument("--output", required=True, type=Path)
+    assemble = commands.add_parser("assemble")
+    assemble.add_argument("--plan", required=True, type=Path)
+    assemble.add_argument("--episodes-root", required=True, type=Path)
+    assemble.add_argument("--continuous", required=True, type=Path)
+    assemble.add_argument("--output", required=True, type=Path)
     return parser
 
 
@@ -415,6 +554,21 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 _write_new(arguments.output, payload)
             else:
                 print(json.dumps(payload, indent=2, sort_keys=True))
+            return 0
+        if arguments.command == "assemble":
+            plan_document = json.loads(arguments.plan.read_text(encoding="utf-8"))
+            episode_paths = sorted(arguments.episodes_root.glob("**/result.json"))
+            episode_documents = [
+                json.loads(path.read_text(encoding="utf-8")) for path in episode_paths
+            ]
+            continuous_document = json.loads(
+                arguments.continuous.read_text(encoding="utf-8")
+            )
+            campaign = assemble_campaign(
+                plan_document, episode_documents, continuous_document
+            )
+            _write_new(arguments.output, campaign)
+            print(json.dumps({"status": "assembled", "episodes": len(episode_documents)}))
             return 0
         campaign = json.loads(arguments.results.read_text(encoding="utf-8"))
         report = audit_campaign(catalog, protocol, campaign)

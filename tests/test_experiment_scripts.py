@@ -32,6 +32,8 @@ class ExperimentScriptTest(unittest.TestCase):
             "p01_e15_select_and_export_policy.sh",
             "p01_e15_validate_policy_integration.sh",
             "p01_e15_validate_terrain.sh",
+            "p01_e17_compute_load.py",
+            "p01_e17_validate_four_scenes.sh",
         )
         for name in names:
             with self.subTest(name=name):

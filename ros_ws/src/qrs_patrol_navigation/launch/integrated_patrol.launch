@@ -13,6 +13,8 @@
   <arg name="gui" default="false"/>
   <arg name="rviz" default="false"/>
   <arg name="mission_enabled" default="true"/>
+  <arg name="benchmark_config" default=""/>
+  <arg name="benchmark_enabled" default="false"/>
   <arg name="command_input_topic" default="/p01/cmd_vel_nav"/>
   <arg name="joint_state_topic" default="/qrs_anymal/joint_states"/>
   <arg name="imu_topic" default="/qrs_anymal/imu/data"/>
@@ -30,6 +32,8 @@
     <arg name="command_topic" value="$(arg command_input_topic)"/>
     <arg name="joint_state_topic" value="$(arg joint_state_topic)"/>
     <arg name="imu_topic" value="$(arg imu_topic)"/>
+    <arg name="benchmark_config" value="$(arg benchmark_config)"/>
+    <arg name="benchmark_enabled" value="$(arg benchmark_enabled)"/>
     <arg name="world_name" value="$(arg world_name)"/>
     <arg name="gui" value="$(arg gui)"/>
   </include>

@@ -64,6 +64,10 @@ topics:
     events: /p01/system/events
     fault_command: /p01/fault/inject
     fault_status: /p01/fault/status
+    benchmark_io_command: /p01/benchmark/io
+    benchmark_io_status: /p01/benchmark/io_status
+    benchmark_policy_command: /p01/benchmark/policy
+    benchmark_policy_status: /p01/benchmark/policy_status
 
 health:
   rate_hz: 10.0

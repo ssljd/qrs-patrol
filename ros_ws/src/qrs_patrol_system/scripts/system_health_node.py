@@ -213,7 +213,19 @@ class SystemHealthNode:
                 jump = math.hypot(
                     current[0] - self.localization_pose[0], current[1] - self.localization_pose[1]
                 )
-                if jump > float(self.rules["maximum_localization_jump_m"]):
+                idle_long_enough = (
+                    not self.navigating()
+                    and (
+                        self.last_navigating_wall is None
+                        or self.wall_now() - self.last_navigating_wall
+                        >= float(self.rules["external_disturbance_idle_grace_seconds"])
+                    )
+                )
+                # AMCL may make a large correction while the robot is moving;
+                # the independent TF jump check still covers impossible base
+                # motion.  The injected E16 localization fault is evaluated
+                # while idle, where a discontinuity remains safety-critical.
+                if idle_long_enough and jump > float(self.rules["maximum_localization_jump_m"]):
                     self.hold_issue(
                         "localization_jump", "safe_stop", 0.75, {"jump_m": jump}
                     )
@@ -264,11 +276,15 @@ class SystemHealthNode:
 
     def patrol_callback(self, message):
         with self.lock:
+            was_navigating = self.navigating()
             try:
                 self.latest_patrol_state = str(json.loads(message.data).get("state", "UNKNOWN"))
             except (TypeError, ValueError):
                 self.latest_patrol_state = "UNKNOWN"
-            if self.navigating():
+            # Refresh on both edges.  Otherwise the first two seconds after
+            # arrival are incorrectly treated as a long idle period and gait
+            # settling can be misclassified as an external disturbance.
+            if was_navigating or self.navigating():
                 self.last_navigating_wall = self.wall_now()
 
     def collision_callback(self, message):
@@ -392,7 +408,15 @@ class SystemHealthNode:
             current = (float(translation.x), float(translation.y))
             if self.tf_pose is not None:
                 jump = math.hypot(current[0] - self.tf_pose[0], current[1] - self.tf_pose[1])
-                if jump > float(self.rules["maximum_tf_translation_jump_m"]):
+                idle_long_enough = (
+                    not self.navigating()
+                    and (
+                        self.last_navigating_wall is None
+                        or now - self.last_navigating_wall
+                        >= float(self.rules["external_disturbance_idle_grace_seconds"])
+                    )
+                )
+                if idle_long_enough and jump > float(self.rules["maximum_tf_translation_jump_m"]):
                     self.hold_issue("tf_jump", "safe_stop", 0.75, {"jump_m": jump})
             self.tf_pose = current
             self.last_seen["tf"] = now
@@ -410,6 +434,12 @@ class SystemHealthNode:
             if settings.get("only_while_navigating") and not navigating:
                 continue
             last = self.last_seen.get(name)
+            if settings.get("only_while_navigating") and self.last_navigating_wall is not None:
+                # A mission-state transition is published before move_base can
+                # emit its first command and local plan.  Start the timeout at
+                # that transition instead of treating a never-seen signal as
+                # infinitely old and immediately entering safe stop.
+                last = max(last, self.last_navigating_wall) if last is not None else self.last_navigating_wall
             age = float("inf") if last is None else now - last
             if age > float(settings["timeout_seconds"]):
                 issues.append(

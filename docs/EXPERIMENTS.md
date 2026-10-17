@@ -23,6 +23,7 @@ make e15-patrol-validate BATCH_ID=<新批次> M0_BATCH_ID=<运动批次> \
 make e16-validate BATCH_ID=<新批次> M0_BATCH_ID=<运动批次> \
   TERRAIN_BATCH_ID=<地形批次> PATROL_BATCH_ID=<巡检批次>
 make e17-plan TIER=M0 OUTPUT=../../tmp/e17-m0-plan.json
+make e17-validate BATCH_ID=<新批次>
 make e17-audit RESULTS=<原始回合结果> OUTPUT=../../tmp/e17-audit.json
 ```
 

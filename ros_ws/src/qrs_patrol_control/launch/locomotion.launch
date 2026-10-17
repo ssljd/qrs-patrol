@@ -19,6 +19,8 @@
   <arg name="joint_state_topic" default="/qrs_anymal/joint_states"/>
   <arg name="imu_topic" default="/qrs_anymal/imu/data"/>
   <arg name="contact_topic_prefix" default="/qrs_anymal/contacts"/>
+  <arg name="benchmark_config" default=""/>
+  <arg name="benchmark_enabled" default="false"/>
   <arg name="controller_config"
        default="$(find qrs_patrol_control)/config/position_controllers.yaml"/>
   <arg name="controller_names"
@@ -52,6 +54,8 @@
     <param name="joint_state_topic" value="$(arg joint_state_topic)"/>
     <param name="imu_topic" value="$(arg imu_topic)"/>
     <param name="contact_topic_prefix" value="$(arg contact_topic_prefix)"/>
+    <param name="benchmark_config" value="$(arg benchmark_config)"/>
+    <param name="benchmark_enabled" value="$(arg benchmark_enabled)"/>
   </node>
 
   <node if="$(arg demo)" name="demo_command" pkg="qrs_patrol_control"

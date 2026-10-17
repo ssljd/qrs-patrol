@@ -8,6 +8,8 @@ catkin_install_python(PROGRAMS
   scripts/fault_io_guard_node.py
   scripts/system_health_node.py
   scripts/experiments/fault_probe.py
+  scripts/experiments/benchmark_episode_probe.py
+  scripts/experiments/benchmark_continuous_probe.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 

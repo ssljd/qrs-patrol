@@ -4,6 +4,7 @@
 import copy
 from collections import defaultdict, deque
 import json
+import math
 from pathlib import Path
 import threading
 import time
@@ -15,6 +16,7 @@ from sensor_msgs.msg import Image, Imu, JointState, LaserScan
 from std_msgs.msg import Float64MultiArray, String
 
 from qrs_patrol.system_safety import load_system_config
+from qrs_patrol.benchmark import load_benchmark_protocol, profile_perturbations
 
 
 class FaultIoGuard:
@@ -26,6 +28,12 @@ class FaultIoGuard:
         self.guarded = self.config["topics"]["guarded"]
         self.system_topics = self.config["topics"]["system"]
         self.protocols = {item["id"]: item for item in self.config["faults"]}
+        self.benchmark_enabled = bool(rospy.get_param("~benchmark_enabled", False))
+        self.benchmark_protocol = None
+        if self.benchmark_enabled:
+            self.benchmark_protocol = load_benchmark_protocol(
+                Path(rospy.get_param("~benchmark_config"))
+            )
         self.active = None
         self.active_started = None
         self.active_until = None
@@ -33,6 +41,11 @@ class FaultIoGuard:
         self.sequence = 0
         self.frozen_messages = {}
         self.delayed = defaultdict(deque)
+        self.benchmark_delayed = defaultdict(deque)
+        self.benchmark_profile = None
+        self.benchmark_until = None
+        self.benchmark_seed = 0
+        self.benchmark_counts = defaultdict(int)
 
         self.publishers = {
             "imu": rospy.Publisher(self.guarded["imu"], Imu, queue_size=10),
@@ -83,8 +96,55 @@ class FaultIoGuard:
         self.command_subscriber = rospy.Subscriber(
             self.system_topics["fault_command"], String, self.command_callback, queue_size=10
         )
+        self.benchmark_status_publisher = rospy.Publisher(
+            self.system_topics["benchmark_io_status"], String, queue_size=4, latch=True
+        )
+        self.benchmark_command_subscriber = rospy.Subscriber(
+            self.system_topics["benchmark_io_command"],
+            String,
+            self.benchmark_callback,
+            queue_size=4,
+        )
         self.timer = rospy.Timer(rospy.Duration(0.01), self.timer_callback)
         self.publish_status("ready")
+        self.publish_benchmark_status("ready")
+
+    def publish_benchmark_status(self, status, error=None):
+        perturbations = []
+        if self.benchmark_profile is not None and self.benchmark_protocol is not None:
+            perturbations = list(
+                profile_perturbations(self.benchmark_protocol, self.benchmark_profile, "C3")
+            )
+        payload = {
+            "schema_version": 1,
+            "status": status,
+            "profile": self.benchmark_profile,
+            "active": self.benchmark_profile is not None,
+            "applied_perturbations": perturbations,
+            "message_counts": dict(self.benchmark_counts),
+            "error": error,
+        }
+        self.benchmark_status_publisher.publish(String(data=json.dumps(payload, sort_keys=True)))
+
+    def benchmark_callback(self, message):
+        with self.lock:
+            try:
+                if not self.benchmark_enabled or self.benchmark_protocol is None:
+                    raise ValueError("benchmark perturbations are disabled for this launch")
+                command = json.loads(message.data)
+                profile = str(command["profile"])
+                profile_perturbations(self.benchmark_protocol, profile, "C3")
+                duration_seconds = float(command.get("duration_seconds", 20.0))
+                if duration_seconds <= 0.0 or duration_seconds > 180.0:
+                    raise ValueError("benchmark duration must be in (0, 180] seconds")
+                self.benchmark_profile = profile
+                self.benchmark_until = time.monotonic() + duration_seconds
+                self.benchmark_seed = int(command.get("seed", 0))
+                self.benchmark_counts.clear()
+                self.benchmark_delayed.clear()
+                self.publish_benchmark_status("started")
+            except (KeyError, TypeError, ValueError) as exc:
+                self.publish_benchmark_status("rejected", str(exc))
 
     def current_protocol(self):
         return self.protocols.get(self.active) if self.active is not None else None
@@ -162,6 +222,23 @@ class FaultIoGuard:
 
     def forward(self, target, message):
         with self.lock:
+            if self.benchmark_profile == "sensor_noise_delay":
+                if target == "imu":
+                    altered = copy.deepcopy(message)
+                    phase = self.benchmark_seed + self.benchmark_counts["noise_messages"]
+                    altered.angular_velocity.z += 0.04 * math.sin(float(phase))
+                    altered.linear_acceleration.x += 0.20 * math.cos(float(phase))
+                    self.benchmark_counts["noise_messages"] += 1
+                    message = altered
+                elif target == "scan":
+                    self.benchmark_delayed[target].append(
+                        (time.monotonic() + 0.12, copy.deepcopy(message))
+                    )
+                    self.benchmark_counts["delayed_messages"] += 1
+                    return
+            elif self.benchmark_profile == "sensor_interruption" and target == "scan":
+                self.benchmark_counts["dropped_messages"] += 1
+                return
             protocol = self.current_protocol()
             if protocol is None:
                 self.publishers[target].publish(message)
@@ -201,6 +278,15 @@ class FaultIoGuard:
                 while queue and queue[0][0] <= now:
                     _, message = queue.popleft()
                     self.publishers[target].publish(message)
+            for target, queue in self.benchmark_delayed.items():
+                while queue and queue[0][0] <= now:
+                    _, message = queue.popleft()
+                    self.publishers[target].publish(message)
+            if self.benchmark_profile is not None and now >= float(self.benchmark_until):
+                self.publish_benchmark_status("completed")
+                self.benchmark_profile = None
+                self.benchmark_until = None
+                self.benchmark_delayed.clear()
             if self.active is not None and now >= float(self.active_until):
                 cleared = self.active
                 self.active = None

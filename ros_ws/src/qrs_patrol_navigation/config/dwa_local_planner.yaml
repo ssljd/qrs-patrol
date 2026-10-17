@@ -14,7 +14,9 @@ DWAPlannerROS:
   holonomic_robot: true
   penalize_negative_x: false
   yaw_goal_tolerance: 0.20
-  xy_goal_tolerance: 0.25
+  # Keep planner success comfortably inside the patrol-level 0.25 m
+  # acceptance boundary, including localization sampling jitter.
+  xy_goal_tolerance: 0.20
   latch_xy_goal_tolerance: true
   sim_time: 2.0
   sim_granularity: 0.025

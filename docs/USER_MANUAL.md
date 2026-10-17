@@ -179,8 +179,23 @@ rosservice call /p01/system/recover
 make e17-plan TIER=M0 OUTPUT=../../tmp/e17-m0-plan.json
 ```
 
-计划按 C0～C4 分配每场景 10 回合，并覆盖不少于 3 个种子。采集器生成 campaign JSON 后，
-用独立审计器重算结论：
+计划按 C0～C4 分配每场景 10 回合，并覆盖不少于 3 个种子。正式入口会隔离编译 ROS，
+为每回合启动全新的 ROS master/Gazebo，施加冻结 profile 的真实扰动，随后执行 20 分钟
+连续巡检、严格组装并独立审计：
+
+```bash
+BATCH_ID=<YYYYMMDD-rN> make e17-validate
+```
+
+调试单回合和连续探针只写顶层 `tmp/`：
+
+```bash
+scripts/experiments/p01_e17_validate_four_scenes.sh \
+  --debug-episode warehouse_park sensor_interruption
+scripts/experiments/p01_e17_validate_four_scenes.sh --debug-continuous 60
+```
+
+已有 campaign JSON 可用独立审计器重算结论：
 
 ```bash
 make e17-audit \
@@ -188,18 +203,13 @@ make e17-audit \
   OUTPUT=../../tmp/e17-audit.json
 ```
 
-每条回合记录的 `applied_perturbations` 必须列出实际施加项，并覆盖该条件在
-`configs/runtime/benchmark.yaml` 中的要求。审计器会拒绝只有 C1～C4 标签、没有对应扰动
-证据的记录。
+每条回合记录的 `profile` 必须属于该条件；`applied_perturbations` 和
+`perturbation_evidence` 必须一一对应且证据标记为已观测。同一场景同一条件的两个
+profile 合并后必须覆盖配置声明的全部要求。
 
 审计覆盖运动/跌倒、路线/到达误差、碰撞/重规划、异常 Macro-F1、推理/实时率/资源、
-故障检测/响应/恢复和 20 分钟连续运行。正式归档使用：
-
-```bash
-BATCH_ID=<YYYYMMDD-rN> \
-scripts/experiments/p01_e17_validate_four_scenes.sh \
-  --audit ../../tmp/e17-campaign-results.json
-```
+故障检测/响应/恢复和 20 分钟连续运行。`--audit` 仅用于归档已有外部 campaign；正式默认
+路径应使用上述 `make e17-validate`，以保留逐回合原始日志和计划对应关系。
 
 正式入口要求仓库干净且拒绝覆盖已有 `runs/P01/e17_four_scene/<BATCH>/`。
 

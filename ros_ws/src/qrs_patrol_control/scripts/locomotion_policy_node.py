@@ -18,6 +18,7 @@ from std_srvs.srv import SetBool, SetBoolResponse, Trigger, TriggerResponse
 import tf2_ros
 
 from qrs_patrol.export_protocol import sha256_file
+from qrs_patrol.benchmark import load_benchmark_protocol, profile_perturbations
 from qrs_patrol.locomotion_integration import (
     CommandLimits,
     JOINT_NAMES,
@@ -172,6 +173,15 @@ class LocomotionPolicyNode:
         self.contact_topic_prefix = str(
             rospy.get_param("~contact_topic_prefix", "/qrs_anymal/contacts")
         ).rstrip("/")
+        self.benchmark_enabled = bool(rospy.get_param("~benchmark_enabled", False))
+        self.benchmark_protocol = None
+        self.benchmark_delay_seconds = 0.0
+        self.benchmark_delay_until = 0.0
+        self.benchmark_delay_samples = 0
+        self.benchmark_profile = None
+        if self.benchmark_enabled:
+            benchmark_path = Path(rospy.get_param("~benchmark_config"))
+            self.benchmark_protocol = load_benchmark_protocol(benchmark_path)
         self.enabled = False
         self.safe_stop_active = False
         self.joint_state = None
@@ -244,9 +254,19 @@ class LocomotionPolicyNode:
         self.effort_vector_publisher = rospy.Publisher(
             "/p01/locomotion/joint_efforts", Float64MultiArray, queue_size=1
         )
+        self.benchmark_status_publisher = rospy.Publisher(
+            "/p01/benchmark/policy_status", String, queue_size=2, latch=True
+        )
         rospy.Subscriber(self.command_topic, Twist, self.command_callback, queue_size=1)
         rospy.Subscriber(self.joint_state_topic, JointState, self.joint_callback, queue_size=1)
         rospy.Subscriber(self.imu_topic, Imu, self.imu_callback, queue_size=1)
+        if self.benchmark_enabled:
+            rospy.Subscriber(
+                "/p01/benchmark/policy",
+                String,
+                self.benchmark_callback,
+                queue_size=2,
+            )
         for foot in FOOT_NAMES:
             rospy.Subscriber(
                 self.contact_topic_prefix + "/" + foot,
@@ -316,6 +336,37 @@ class LocomotionPolicyNode:
         with self.lock:
             self.command = (float(message.linear.x), float(message.linear.y), float(message.angular.z))
             self.command_stamp = rospy.Time.now()
+
+    def benchmark_callback(self, message):
+        with self.lock:
+            try:
+                command = json.loads(message.data)
+                profile = str(command["profile"])
+                perturbations = profile_perturbations(self.benchmark_protocol, profile, "C4")
+                if "inference_delay" not in perturbations:
+                    raise ValueError("benchmark profile does not declare inference_delay")
+                delay_ms = float(command.get("delay_ms", 4.0))
+                duration_seconds = float(command.get("duration_seconds", 20.0))
+                if delay_ms <= 0.0 or delay_ms > 10.0:
+                    raise ValueError("benchmark inference delay must be in (0, 10] ms")
+                if duration_seconds <= 0.0 or duration_seconds > 180.0:
+                    raise ValueError("benchmark duration must be in (0, 180] seconds")
+                self.benchmark_profile = profile
+                self.benchmark_delay_seconds = delay_ms / 1000.0
+                self.benchmark_delay_until = time.monotonic() + duration_seconds
+                self.benchmark_delay_samples = 0
+                payload = {
+                    "status": "started",
+                    "profile": profile,
+                    "applied_perturbations": ["inference_delay"],
+                    "delay_ms": delay_ms,
+                    "duration_seconds": duration_seconds,
+                }
+            except (KeyError, TypeError, ValueError) as exc:
+                payload = {"status": "rejected", "error": str(exc)}
+            self.benchmark_status_publisher.publish(
+                String(data=json.dumps(payload, sort_keys=True))
+            )
 
     def joint_callback(self, message):
         with self.lock:
@@ -528,6 +579,14 @@ class LocomotionPolicyNode:
                 [observation], dtype=self.torch.float32
             )
             started = time.perf_counter_ns()
+            benchmark_delay_active = (
+                self.benchmark_enabled
+                and time.monotonic() <= self.benchmark_delay_until
+                and self.benchmark_delay_seconds > 0.0
+            )
+            if benchmark_delay_active:
+                time.sleep(self.benchmark_delay_seconds)
+                self.benchmark_delay_samples += 1
             with self.torch.inference_mode():
                 action_tensor = self.policy(observation_tensor)
             elapsed_ms = (time.perf_counter_ns() - started) / 1.0e6
@@ -742,6 +801,11 @@ class LocomotionPolicyNode:
                 "torque_clip_count": self.torque_clip_count,
                 "invalid_input_count": self.invalid_input_count,
                 "last_error": self.last_error,
+                "benchmark_profile": self.benchmark_profile,
+                "benchmark_inference_delay_active": time.monotonic()
+                <= self.benchmark_delay_until,
+                "benchmark_inference_delay_ms": self.benchmark_delay_seconds * 1000.0,
+                "benchmark_inference_delay_samples": self.benchmark_delay_samples,
             }
         self.status_publisher.publish(String(data=json.dumps(status, sort_keys=True)))
 

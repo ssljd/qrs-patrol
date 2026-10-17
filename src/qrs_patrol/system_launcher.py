@@ -40,6 +40,7 @@ def build_system_launch(
     perception_enabled: bool = True,
     route_override: Optional[Path] = None,
     scene_id: Optional[str] = None,
+    benchmark_enabled: bool = False,
 ) -> Dict[str, Any]:
     project_root = Path(str(config["_project_root"]))
     components = {name: Path(value) for name, value in config["_component_paths"].items()}
@@ -74,6 +75,7 @@ def build_system_launch(
         "route": route_override.resolve() if route_override else Path(scene["route"]),
         "world": Path(scene["world"]),
         "anomaly_detection": components["anomaly_detection"],
+        "benchmark": components["benchmark"],
         **provenance,
     }
     missing = [str(path) for path in required.values() if not path.is_file()]
@@ -94,12 +96,14 @@ def build_system_launch(
         "route:=" + str(required["route"]),
         "world_name:=" + str(required["world"]),
         "anomaly_config:=" + str(required["anomaly_detection"]),
+        "benchmark_config:=" + str(required["benchmark"]),
         "output_dir:=" + str(output_dir.resolve()),
         "gui:=" + str(gui).lower(),
         "rviz:=" + str(rviz).lower(),
         "mission_enabled:=" + str(bool(mission_enabled)).lower(),
         "perception_enabled:=" + str(bool(perception_enabled)).lower(),
         "allow_fault_injection:=" + str(bool(allow_fault_injection)).lower(),
+        "benchmark_enabled:=" + str(bool(benchmark_enabled)).lower(),
     ]
     return {
         "command": command,
@@ -154,6 +158,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--headless", action="store_true")
     parser.add_argument("--allow-fault-injection", action="store_true")
+    parser.add_argument("--benchmark", action="store_true")
     parser.add_argument("--no-mission", action="store_true")
     parser.add_argument("--no-perception", action="store_true")
     arguments = parser.parse_args(argv)
@@ -180,6 +185,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             perception_enabled=not arguments.no_perception,
             route_override=arguments.route,
             scene_id=arguments.scene,
+            benchmark_enabled=arguments.benchmark,
         )
         print("system_config={}".format(config["_config_path"]))
         print("config_sha256={}".format(prepared["config_sha256"]))

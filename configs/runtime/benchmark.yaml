@@ -27,6 +27,41 @@ conditions:
     title: 计算与推理负载
     requirements: [cpu_load, gpu_load, inference_delay]
 
+# M0 gives every condition two episodes per scene.  Profiles split compound
+# conditions into independently observable perturbations; the auditor requires
+# their union to cover every condition requirement in every scene.
+profiles:
+  nominal_a:
+    condition: C0
+    perturbations: [nominal]
+  nominal_b:
+    condition: C0
+    perturbations: [nominal]
+  terrain_friction:
+    condition: C1
+    perturbations: [terrain, friction]
+  external_force:
+    condition: C1
+    perturbations: [external_force]
+  static_dynamic_obstacles:
+    condition: C2
+    perturbations: [static_obstacle, dynamic_obstacle]
+  complete_blockage:
+    condition: C2
+    perturbations: [complete_blockage]
+  sensor_noise_delay:
+    condition: C3
+    perturbations: [noise, delay]
+  sensor_interruption:
+    condition: C3
+    perturbations: [interruption]
+  cpu_inference_delay:
+    condition: C4
+    perturbations: [cpu_load, inference_delay]
+  gpu_inference_delay:
+    condition: C4
+    perturbations: [gpu_load, inference_delay]
+
 metrics:
   anomaly_classes:
     - foreign_object

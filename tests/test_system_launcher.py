@@ -22,6 +22,8 @@ class SystemLauncherTest(unittest.TestCase):
         self.assertIn("gui:=false", command)
         self.assertIn("rviz:=false", command)
         self.assertIn("allow_fault_injection:=true", command)
+        self.assertIn("benchmark_enabled:=false", command)
+        self.assertTrue(any(item.endswith("configs/runtime/benchmark.yaml") for item in command))
         self.assertEqual(prepared["scene"], "warehouse_park")
         self.assertTrue(any(item.endswith("worlds/warehouse.world") for item in command))
         self.assertTrue(any(item.endswith("configs/runtime/locomotion.yaml") for item in command))

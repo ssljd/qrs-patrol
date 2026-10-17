@@ -49,7 +49,8 @@ move_base 清图与重规划，后者仍按严格延迟阈值触发安全停车�
 M0 每场景 10 回合、不少于 3 个种子；M1 每场景 30 回合、不少于 5 个种子。
 一个场景的回合总数在 C0～C4 之间分配，不是每个种子重复总数。门槛只在
 `benchmark.yaml` 维护，审计器重算覆盖、比率、最大值和 Macro-F1。每回合必须记录
-`applied_perturbations`；条件名称本身不作为扰动已实施的证据。
+`profile`、`applied_perturbations` 和逐项 `perturbation_evidence`；条件名称本身不作为扰动
+已实施的证据。M0 每个条件恰有两个 profile，二者的扰动并集覆盖该条件全部要求。
 
 ## 运动配置
 

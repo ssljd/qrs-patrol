@@ -9,8 +9,8 @@ P01 四足巡检独立仓库，覆盖 Isaac Gym 运动训练、Gazebo/ROS1 巡�
 Gazebo、ANYmal C、PPO 腿式控制、AMCL、move_base/DWA、巡检、异常检测、健康监督和 RViz。
 生产代码和配置均使用功能名；E01～E17 命名只保留在 `experiments/`、`tests/`、文档和
 `runs/` 验收证据中，不再作为生产启动链的一部分。四个工业场景共享同一个系统。
-E17 的场景注册、计划与独立审计功能已经纳入统一系统；正式 M0 结论仍必须来自 40 个真实
-压力回合和连续 20 分钟运行，不能由启动冒烟代替。
+E17 的场景注册、真实扰动采集、40 回合编排、20 分钟连续运行和独立审计已经纳入统一
+系统；正式结论必须由干净提交上的完整入口生成，不能由启动冒烟代替。
 
 最常用命令：
 
@@ -21,6 +21,7 @@ make system-dry-run HEADLESS=1     # 查看完整启动命令，不启动仿真
 make system                        # 一键启动 Gazebo + RViz + 完整巡检系统
 make system SCENE=substation_room  # 在变电站房启动同一系统
 make e17-plan                      # 打印 M0 四场景 40 回合矩阵
+make e17-validate BATCH_ID=<批次>  # 40 回合 + 20 分钟连续运行 + 独立审计
 make visualize-list                # 列出可单独显示的场景
 make visualize SCENARIO=locomotion # 单独观察四足步态
 make test                          # 运行自动化测试
@@ -78,6 +79,7 @@ make e15-terrain-validate BATCH_ID=20261016-r5 M0_BATCH_ID=20261016-r5
 make e15-patrol-validate BATCH_ID=20261016-r6 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5
 make e16-validate BATCH_ID=20261016-r3 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5 PATROL_BATCH_ID=20261016-r6
 make e17-plan TIER=M0 OUTPUT=../../tmp/e17-m0-plan.json
+make e17-validate BATCH_ID=<新批次>
 make e17-audit RESULTS=<CAMPAIGN_RESULTS_JSON> OUTPUT=../../tmp/e17-audit.json
 make visualize-list
 make visualize-dry-run SCENARIO=obstacle
@@ -94,7 +96,10 @@ make report
 make test
 ```
 
-`preflight` 采集 P01 E01 证据。`train` 固定执行 E02 的 64 环境短训练；`scale` 执行 E03 容量阶梯；`baseline` 只接受 E04 的三个种子并固定执行 2048 环境、300 迭代；`ablation` 同样冻结三个种子和训练预算，并只接受 E06 声明的单变量奖励变体；`robust-debug`、`robust-scale`、`robust` 分别执行 E07 调试、容量和正式预算。`metrics` 从完整控制台日志提取最终/最佳训练回报、FPS、timestep 和训练耗时。训练输出直接写入 `LOG_ROOT`。`eval-suite` 使用 E05 的独立评测器依次运行六类场景，不执行训练更新；`ablation-report` 和 `robustness-report` 分别审计 E06/E07；`e08-export` 导出并复验 FP32 TorchScript 策略；`e09-preflight`～`e15-patrol-validate` 依次验收 ROS/Gazebo、传感器、导航、任务、避障、异常检测和 PPO 巡检闭环；`e16-validate` 验证监控、safe-stop 和有限恢复；`e17-plan` 固定四场景、C0～C4、种子和回合，`e17-audit` 从原始记录重算总体结论。`system` 是最终一键可视化入口；`fault` 只在启动时显式允许注入后生效。
+`preflight` 采集 P01 E01 证据。`train`～`e15-patrol-validate` 覆盖训练、评测、导出、ROS/Gazebo、导航和
+PPO 巡检闭环；`e16-validate` 验证监控、safe-stop 和有限恢复；`e17-validate` 在隔离实例中执行
+冻结的四场景 C0～C4 回合与连续运行，`e17-audit` 可从已有原始记录重新计算结论。`system` 是最终
+一键可视化入口；`fault` 只在启动时显式允许注入后生效。
 
 E02 要求种子 0、1 连续各成功一次。Viewer 默认运行 600 个仿真步；它证明图形窗口和检查点加载链路可用，不证明机器人已学会稳定行走。
 

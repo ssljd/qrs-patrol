@@ -146,7 +146,7 @@ e17-audit:
 	@test -n "$(OUTPUT)" || (echo "OUTPUT is required" >&2; exit 2)
 	PYTHONPATH=src $(PYTHON) -m qrs_patrol.benchmark audit --results "$(RESULTS)" --output "$(OUTPUT)"
 e17-validate:
-	PYTHON="$(PYTHON)" WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) scripts/experiments/p01_e17_validate_four_scenes.sh --audit "$(RESULTS)"
+	PYTHON="$(PYTHON)" WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) scripts/experiments/p01_e17_validate_four_scenes.sh --run
 visualize-list:
 	WORKSPACE_TMP="$(WORKSPACE_TMP)" scripts/visualize.sh --list
 visualize-dry-run:
