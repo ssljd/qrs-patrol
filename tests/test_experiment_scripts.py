@@ -78,6 +78,17 @@ class ExperimentScriptTest(unittest.TestCase):
         self.assertIn("time.monotonic()", probe)
         self.assertIn("time.sleep(0.05)", probe)
 
+    def test_e17_formal_campaign_has_strict_resume_support(self):
+        result = self.run_help("p01_e17_validate_four_scenes.sh")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--resume", result.stdout)
+        script = (SCRIPTS / "p01_e17_validate_four_scenes.sh").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("resume plan differs from frozen evidence", script)
+        self.assertIn("episode_is_complete", script)
+        self.assertIn("resume-quarantine", script)
+
 
 if __name__ == "__main__":
     unittest.main()

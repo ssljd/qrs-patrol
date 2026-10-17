@@ -212,6 +212,16 @@ profile 合并后必须覆盖配置声明的全部要求。
 路径应使用上述 `make e17-validate`，以保留逐回合原始日志和计划对应关系。
 
 正式入口要求仓库干净且拒绝覆盖已有 `runs/P01/e17_four_scene/<BATCH>/`。
+如果正式运行因终端或编排进程中断，可在确认遗留 ROS/Gazebo 进程已退出后，从同一个
+干净提交执行：
+
+```bash
+BATCH_ID=<原批次> scripts/experiments/p01_e17_validate_four_scenes.sh --resume
+```
+
+续跑会重新生成并比对冻结计划、比对三份生产配置，只跳过身份与状态文件均校验通过的
+回合；未完成回合移入顶层 `tmp/e17-formal-<批次>/resume-quarantine/` 后重跑。续跑提交和
+时间写入正式证据的 `resume-history.txt`。不得手工补写 `result.json` 或状态文件。
 
 ## 8. 文件和输出位置
 
