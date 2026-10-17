@@ -29,6 +29,7 @@ from qrs_patrol.benchmark_episode import (
     is_fall_sample,
     quaternion_tilt,
 )
+from qrs_patrol.patrol_state_machine import build_mission_summary, load_route
 
 
 ANOMALY_CLASSES = (
@@ -734,9 +735,19 @@ class EpisodeProbe:
             if self.arguments.summary.is_file():
                 break
             time.sleep(0.05)
-        if not self.arguments.summary.is_file():
-            raise RuntimeError("patrol summary was not produced before episode timeout")
-        summary = json.loads(self.arguments.summary.read_text(encoding="utf-8"))
+        episode_timed_out = not self.arguments.summary.is_file()
+        route = load_route(self.arguments.route)
+        if episode_timed_out:
+            if not self.arguments.progress.is_file():
+                raise RuntimeError("patrol progress was not produced before episode timeout")
+            progress = json.loads(self.arguments.progress.read_text(encoding="utf-8"))
+            progress["state"] = "TIMEOUT"
+            progress["failure_reason"] = "episode wall timeout"
+            summary = build_mission_summary(route, progress)
+            summary["experiment_id"] = "P01-E17"
+            summary["episode_timed_out"] = True
+        else:
+            summary = json.loads(self.arguments.summary.read_text(encoding="utf-8"))
         self.finalize_perturbation_evidence()
         if self.fault_expected:
             self.wait_for(
@@ -780,6 +791,19 @@ class EpisodeProbe:
             "fault_response_seconds": self.fault_response_seconds,
             "fault_recovered": self.fault_recovered,
         }
+        if episode_timed_out:
+            with self.lock:
+                pose = tuple(self.pose[:2]) if self.pose is not None else None
+            index = min(
+                max(0, int(progress.get("current_index", 0))),
+                len(route["waypoints"]) - 1,
+            )
+            waypoint = route["waypoints"][index]
+            observation["unfinished_checkpoint_error_m"] = (
+                math.hypot(pose[0] - float(waypoint["x"]), pose[1] - float(waypoint["y"]))
+                if pose is not None
+                else 999.0
+            )
         identity = {
             "scene": self.arguments.scene,
             "condition": self.arguments.condition,
@@ -794,6 +818,7 @@ class EpisodeProbe:
             "policy_latency_p95_ms": float((self.policy_status or {}).get("policy_latency_p95_ms", 0.0)),
             "minimum_base_height_m": self.minimum_base_height,
             "maximum_tilt_degrees": math.degrees(self.maximum_tilt),
+            "episode_timed_out": episode_timed_out,
         }
         self.arguments.output.parent.mkdir(parents=True, exist_ok=True)
         self.arguments.output.write_text(
@@ -812,6 +837,8 @@ def build_parser():
     parser.add_argument("--seed", required=True, type=int)
     parser.add_argument("--episode", required=True, type=int)
     parser.add_argument("--summary", required=True, type=Path)
+    parser.add_argument("--progress", required=True, type=Path)
+    parser.add_argument("--route", required=True, type=Path)
     parser.add_argument("--ready-file", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--load-script", required=True, type=Path)

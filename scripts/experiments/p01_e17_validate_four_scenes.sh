@@ -300,6 +300,7 @@ run_episode() {
     --scene "$scene" --condition "$condition" --profile "$profile" \
     --seed "$seed" --episode "$episode" \
     --summary "$scenario_evidence/patrol-summary.json" \
+    --progress "$scenario_evidence/patrol-progress.json" --route "$project_root/$route" \
     --ready-file "$scenario_runtime/probe-ready.json" \
     --output "$scenario_evidence/result.json" \
     --load-script "$load_script" --gpu-python "$gpu_python" --wall-timeout 360 \

@@ -92,6 +92,33 @@ class BenchmarkEpisodeTest(unittest.TestCase):
                 {},
             )
 
+    def test_timed_out_episode_uses_measured_unfinished_checkpoint_error(self):
+        identity = {
+            "scene": "warehouse_park", "condition": "C0",
+            "profile": "nominal_a", "seed": 0, "episode": 1,
+        }
+        summary = {
+            "required_waypoints_completed": False,
+            "route_completion_rate": 0.0,
+            "waypoint_records": [],
+        }
+        observation = {
+            "applied_perturbations": ["nominal"],
+            "perturbation_evidence": {"nominal": {"observed": True}},
+            "fell": False, "policy_safe_stop_seen": False, "collision": False,
+            "minimum_clearance_m": 1.0, "replanning_latencies_seconds": [0.0],
+            "anomaly_counts": {label: {"tp": 1, "fp": 0, "fn": 0} for label in (
+                "foreign_object", "status_change", "gauge_out_of_range", "smoke_fire_proxy"
+            )},
+            "inference_frequencies_hz": [50.0], "real_time_factor": 1.0,
+            "resource_samples": [], "fault_expected": False, "fault_detected": False,
+            "fault_response_seconds": None, "fault_recovered": False,
+            "unfinished_checkpoint_error_m": 0.73,
+        }
+        result = assemble_episode_result(identity, summary, observation)
+        self.assertFalse(result["route_completed"])
+        self.assertEqual(result["checkpoint_errors_m"], [0.73])
+
     def test_expected_recovered_safe_stop_preserves_locomotion_success(self):
         identity = {
             "scene": "warehouse_park", "condition": "C3",
