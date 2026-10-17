@@ -69,6 +69,15 @@ class ExperimentScriptTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn("Dry run", result.stdout)
 
+    def test_e16_fault_probe_timeout_is_independent_of_simulation_clock(self):
+        probe = (
+            ROOT
+            / "ros_ws/src/qrs_patrol_system/scripts/experiments/fault_probe.py"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn("rospy.Rate(", probe)
+        self.assertIn("time.monotonic()", probe)
+        self.assertIn("time.sleep(0.05)", probe)
+
 
 if __name__ == "__main__":
     unittest.main()

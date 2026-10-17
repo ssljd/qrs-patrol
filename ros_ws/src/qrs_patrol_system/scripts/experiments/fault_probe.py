@@ -100,18 +100,19 @@ class FaultProbe:
 
     def wait_for(self, predicate, timeout, description):
         deadline = time.monotonic() + float(timeout)
-        rate = rospy.Rate(20)
         while not rospy.is_shutdown() and time.monotonic() < deadline:
             with self.lock:
                 if predicate():
                     return
-            rate.sleep()
+            # This is deliberately a wall-clock sleep.  A simulator failure can
+            # freeze /clock; using rospy.Rate here would then defeat the wall
+            # timeout and leave the formal campaign blocked indefinitely.
+            time.sleep(0.05)
         raise RuntimeError("timed out waiting for " + description)
 
     def wait_stable(self, predicate, stable_seconds, timeout, description):
         deadline = time.monotonic() + float(timeout)
         stable_since = None
-        rate = rospy.Rate(20)
         while not rospy.is_shutdown() and time.monotonic() < deadline:
             with self.lock:
                 healthy = bool(predicate())
@@ -123,7 +124,7 @@ class FaultProbe:
                     return
             else:
                 stable_since = None
-            rate.sleep()
+            time.sleep(0.05)
         raise RuntimeError("timed out waiting for stable " + description)
 
     def run(self, wall_timeout):
