@@ -84,8 +84,10 @@ health:
     # longer timeout is reserved for a planner/node communication loss.
     local_plan: {timeout_seconds: 6.00, severity: degraded, only_while_navigating: true}
     # move_base can legitimately emit no command while clearing/replanning.
-    # Guard-channel delay is checked separately below at the stricter limit.
-    navigation_command: {timeout_seconds: 6.00, severity: safe_stop, only_while_navigating: true}
+    # Treat source silence as degraded: the locomotion command timeout already
+    # stops the robot.  Guard-channel loss is checked separately below and is
+    # still a latched safe-stop because a raw command then exists but is lost.
+    navigation_command: {timeout_seconds: 6.00, severity: degraded, only_while_navigating: true}
   rules:
     maximum_localization_jump_m: 0.75
     maximum_policy_latency_ms: 20.0

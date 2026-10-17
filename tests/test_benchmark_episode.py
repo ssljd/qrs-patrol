@@ -2,6 +2,7 @@ import unittest
 
 from qrs_patrol.benchmark_episode import (
     assemble_episode_result,
+    is_fall_sample,
     quaternion_tilt,
     resource_maxima,
 )
@@ -11,6 +12,11 @@ class BenchmarkEpisodeTest(unittest.TestCase):
     def test_quaternion_tilt_distinguishes_upright_from_fallen(self):
         self.assertAlmostEqual(quaternion_tilt(0.0, 0.0, 0.0, 1.0), 0.0)
         self.assertGreater(quaternion_tilt(0.8, 0.0, 0.0, 0.6), 1.0)
+
+    def test_fall_sample_requires_low_height_and_excessive_tilt(self):
+        self.assertFalse(is_fall_sample(0.264, 0.23))
+        self.assertFalse(is_fall_sample(0.40, 1.0))
+        self.assertTrue(is_fall_sample(0.10, 1.0))
 
     def test_resource_maxima_handles_nested_health_samples(self):
         result = resource_maxima(

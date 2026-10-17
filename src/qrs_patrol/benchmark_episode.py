@@ -15,6 +15,12 @@ def quaternion_tilt(x: float, y: float, z: float, w: float) -> float:
     return math.acos(max(-1.0, min(1.0, 1.0 - 2.0 * (x * x + y * y))))
 
 
+def is_fall_sample(base_height_m: float, tilt_rad: float) -> bool:
+    """Apply the frozen E05 fall geometry to one E17 truth sample."""
+
+    return float(base_height_m) < 0.30 and float(tilt_rad) > math.radians(45.0)
+
+
 def resource_maxima(samples: Sequence[Mapping[str, Any]]) -> Dict[str, float]:
     maxima = {"cpu_percent": 0.0, "memory_percent": 0.0, "gpu_percent": 0.0}
     for sample in samples:

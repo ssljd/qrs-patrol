@@ -25,6 +25,14 @@ class UnifiedSystemConfigTest(unittest.TestCase):
         self.assertEqual(len(system_config_fingerprint(config)), 64)
         for path in config["_component_paths"].values():
             self.assertTrue(Path(path).is_file())
+        self.assertEqual(
+            config["health"]["signals"]["navigation_command"]["severity"],
+            "degraded",
+        )
+        self.assertLess(
+            config["health"]["rules"]["maximum_navigation_command_guard_delay_seconds"],
+            config["health"]["signals"]["navigation_command"]["timeout_seconds"],
+        )
 
     def test_raw_and_guarded_topics_cannot_alias(self):
         source = (ROOT / "configs/runtime/system.yaml").read_text(encoding="utf-8")

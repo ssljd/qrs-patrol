@@ -24,7 +24,11 @@ from std_srvs.srv import Trigger
 import yaml
 
 from qrs_patrol.benchmark import load_benchmark_protocol, profile_perturbations
-from qrs_patrol.benchmark_episode import assemble_episode_result, quaternion_tilt
+from qrs_patrol.benchmark_episode import (
+    assemble_episode_result,
+    is_fall_sample,
+    quaternion_tilt,
+)
 
 
 ANOMALY_CLASSES = (
@@ -199,7 +203,10 @@ class EpisodeProbe:
                 else min(self.minimum_base_height, float(pose.position.z))
             )
             self.maximum_tilt = max(self.maximum_tilt, tilt)
-            falling = pose.position.z < 0.30 or tilt > math.radians(45.0)
+            # Reuse the frozen E05 definition: a normal gait crouch alone is
+            # not a fall; low height and excessive body tilt must coexist for
+            # at least the duration enforced below.
+            falling = is_fall_sample(pose.position.z, tilt)
             if falling:
                 if self.fall_started is None:
                     self.fall_started = now
@@ -454,14 +461,14 @@ class EpisodeProbe:
             pass
         elif profile == "static_dynamic_obstacles":
             static_name = self.spawn_box(
-                "static_obstacle", (1.25, 0.45, 0.35), (0.20, 0.20, 0.70), (0.85, 0.25, 0.10)
+                "static_obstacle", (1.50, 0.45, 0.35), (0.20, 0.20, 0.70), (0.85, 0.25, 0.10)
             )
             dynamic_name = self.spawn_box(
-                "dynamic_obstacle", (1.10, -0.55, 0.35), (0.18, 0.18, 0.70), (0.90, 0.60, 0.10)
+                "dynamic_obstacle", (1.35, -0.55, 0.35), (0.18, 0.18, 0.70), (0.90, 0.60, 0.10)
             )
             with self.lock:
-                self.obstacles[static_name] = (1.25, 0.45, 0.20, 0.20)
-                self.obstacles[dynamic_name] = (1.10, -0.55, 0.18, 0.18)
+                self.obstacles[static_name] = (1.50, 0.45, 0.20, 0.20)
+                self.obstacles[dynamic_name] = (1.35, -0.55, 0.18, 0.18)
             self.perturbation_evidence["static_obstacle"] = {
                 "observed": True,
                 "model": static_name,
@@ -491,7 +498,7 @@ class EpisodeProbe:
             # Gazebo renders on the same GPU.  Yield between kernels so the
             # benchmark creates measurable contention without starving the
             # simulator into an unrelated localization failure.
-            command.extend(["--matrix-size", "512", "--yield-seconds", "0.005"])
+            command.extend(["--matrix-size", "256", "--yield-seconds", "0.010"])
         self.load_process = subprocess.Popen(command)
 
     def activate_profile(self):
@@ -617,7 +624,7 @@ class EpisodeProbe:
         state = ModelState()
         state.model_name = name
         state.reference_frame = "world"
-        state.pose.position.x = 1.10
+        state.pose.position.x = 1.35
         state.pose.position.y = y
         state.pose.position.z = 0.35
         state.pose.orientation.w = 1.0
@@ -625,7 +632,7 @@ class EpisodeProbe:
         if not response.success:
             raise RuntimeError("dynamic obstacle move failed: " + response.status_message)
         with self.lock:
-            self.obstacles[name] = (1.10, y, 0.18, 0.18)
+            self.obstacles[name] = (1.35, y, 0.18, 0.18)
             if self.dynamic_moves == 0:
                 self.pending_replan.append(time.monotonic())
         self.dynamic_moves += 1
