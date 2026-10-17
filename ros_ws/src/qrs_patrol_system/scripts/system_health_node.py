@@ -18,7 +18,11 @@ from std_msgs.msg import Bool, Float64MultiArray, String
 from std_srvs.srv import SetBool, Trigger, TriggerResponse
 import tf2_ros
 
-from qrs_patrol.system_safety import HealthSupervisor, load_system_config
+from qrs_patrol.system_safety import (
+    HealthSupervisor,
+    command_guard_delay_exceeded,
+    load_system_config,
+)
 
 
 def _speed(command):
@@ -54,6 +58,7 @@ class SystemHealthNode:
         self.last_navigating_wall = None
         self.last_raw_nonzero = None
         self.last_guarded_nonzero = None
+        self.pending_raw_nonzero_since = None
         self.localization_pose = None
         self.tf_pose = None
         self.transient_issues = {}
@@ -266,13 +271,17 @@ class SystemHealthNode:
     def raw_command_callback(self, message):
         with self.lock:
             if _speed(message) > 0.01:
-                self.last_raw_nonzero = self.wall_now()
+                now = self.wall_now()
+                self.last_raw_nonzero = now
+                if self.pending_raw_nonzero_since is None:
+                    self.pending_raw_nonzero_since = now
 
     def guarded_command_callback(self, message):
         with self.lock:
             self.mark_seen("navigation_command")
             if _speed(message) > 0.01:
                 self.last_guarded_nonzero = self.wall_now()
+                self.pending_raw_nonzero_since = None
 
     def patrol_callback(self, message):
         with self.lock:
@@ -460,14 +469,12 @@ class SystemHealthNode:
             and now - unchanged > float(camera_settings["freeze_seconds"])
         ) or source_stamp_age > float(camera_settings["freeze_seconds"]):
             issues.append({"id": "camera_frozen", "severity": camera_settings["severity"]})
-        if navigating and self.last_raw_nonzero is not None:
-            guarded = self.last_guarded_nonzero
-            if guarded is None or (
-                self.last_raw_nonzero > guarded
-                and now - guarded
-                > float(self.rules["maximum_navigation_command_guard_delay_seconds"])
-            ):
-                issues.append({"id": "navigation_command_delay", "severity": "safe_stop"})
+        if navigating and command_guard_delay_exceeded(
+            self.pending_raw_nonzero_since,
+            now,
+            float(self.rules["maximum_navigation_command_guard_delay_seconds"]),
+        ):
+            issues.append({"id": "navigation_command_delay", "severity": "safe_stop"})
         latency = self.latest_policy.get("policy_latency_p95_ms")
         if latency is not None and float(latency) > float(self.rules["maximum_policy_latency_ms"]):
             issues.append({"id": "policy_latency", "severity": "safe_stop", "value": latency})
@@ -539,6 +546,7 @@ class SystemHealthNode:
             if not accepted:
                 self.process_transitions()
                 return TriggerResponse(success=False, message=message)
+            self.pending_raw_nonzero_since = None
             try:
                 reset = self.reset_locomotion()
                 enabled = self.enable_locomotion(True)

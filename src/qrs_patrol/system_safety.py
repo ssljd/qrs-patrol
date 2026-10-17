@@ -44,6 +44,16 @@ REQUIRED_RESOURCE_METRICS = ("cpu", "memory", "gpu", "disk")
 TOPIC_NAME = re.compile(r"^/[A-Za-z0-9_/]+$")
 
 
+def command_guard_delay_exceeded(
+    pending_since: Optional[float], now: float, maximum_delay_seconds: float
+) -> bool:
+    """Return whether an unforwarded non-zero command exceeded its wall timeout."""
+
+    if pending_since is None:
+        return False
+    return float(now) - float(pending_since) > float(maximum_delay_seconds)
+
+
 def _project_root(config_path: Path, explicit_root: Optional[Path]) -> Path:
     if explicit_root is not None:
         return explicit_root.resolve()

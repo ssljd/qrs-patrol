@@ -8,6 +8,7 @@ from qrs_patrol.system_safety import (
     HealthSupervisor,
     REQUIRED_FAULTS,
     audit_fault_campaign,
+    command_guard_delay_exceeded,
     load_system_config,
     system_config_fingerprint,
 )
@@ -36,6 +37,11 @@ class UnifiedSystemConfigTest(unittest.TestCase):
 
 
 class HealthSupervisorTest(unittest.TestCase):
+    def test_command_guard_delay_tracks_pending_raw_command_not_callback_order(self):
+        self.assertFalse(command_guard_delay_exceeded(None, 20.0, 0.35))
+        self.assertFalse(command_guard_delay_exceeded(10.0, 10.35, 0.35))
+        self.assertTrue(command_guard_delay_exceeded(10.0, 10.351, 0.35))
+
     def test_critical_fault_requires_explicit_bounded_recovery(self):
         supervisor = HealthSupervisor(stable_seconds=1.0, maximum_attempts=2)
         supervisor.update(1.0, [{"id": "imu_timeout", "severity": "safe_stop"}])
