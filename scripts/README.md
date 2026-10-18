@@ -279,8 +279,9 @@ Macro-F1，并输出误检/漏检 JSONL。
 scripts/experiments/p01_e14_validate_anomaly_detection.sh --dry-run
 scripts/experiments/p01_e14_validate_anomaly_detection.sh --debug
 make e14-validate BATCH_ID=20261014
-make visualize SCENARIO=anomaly
 ```
+
+E14 的人工可视化命令只在 `docs/SCENARIOS.md` 维护。
 
 当前轻量算法是 HSV 规则基线，并用 5 帧窗口内至少 3 帧一致来确认事件。它位于
 `src/qrs_patrol/perception/anomaly.py`，可替换为学习算法；ROS Topic、事件字段、数据集和验收器保持
@@ -305,9 +306,9 @@ make e15-terrain-validate BATCH_ID=20261016-r5 M0_BATCH_ID=20261016-r5
 scripts/experiments/p01_e15_validate_patrol.sh --debug
 make e15-patrol-validate BATCH_ID=20261016-r6 \
   M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5
-make visualize SCENARIO=locomotion
-make visualize SCENARIO=integrated_patrol
 ```
+
+PPO 运动和完整巡检的人工可视化命令只在 `docs/SCENARIOS.md` 维护。
 
 `--debug-scenario` 只用于定位单个场景，不生成整体验收结论；正式模式无法跳过场景。默认
 低层执行器是 Gazebo 原生 1 kHz 位置控制器，Python PD 和 ANYdrive LSTM 只保留为对照。

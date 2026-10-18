@@ -21,6 +21,11 @@
 新的干净提交重跑 E16；系统级验收批次记录在本文，避免把自身证据路径写入被哈希配置而
 形成循环引用。
 
+本次工业 world 目录归类把场景路径统一到 `worlds/industrial/`，没有改变 world 几何，
+但会改变组合指纹。上面的 `20261018-r1` 因此是路径整理前最后一个完整正式基线，不能直接
+表述为新目录结构已经重新通过正式验收。新结构发布前必须在干净提交上重跑 E16 和 E17；
+场景启动与 dry-run 命令见[`SCENARIOS.md`](SCENARIOS.md)。
+
 ## 发布门槛
 
 新算法进入 `release/production.yaml` 前至少满足：
@@ -79,13 +84,10 @@ E17 只有在新的正式目录同时包含 40 条真实回合记录、至少 20
 ```bash
 make test
 make system-dry-run HEADLESS=1
-make visualize SCENARIO=locomotion
-make visualize SCENARIO=integrated_patrol
-make rl-visualize-dry-run SCENARIO=random_terrain
-make rl-visualize SCENARIO=flat_tracking
 make system
 ```
 
-快速验收用于交付检查，不会生成新的正式结论。正式结论必须使用 `scripts/experiments/`
-中的冻结入口并写入新的 `runs/P01/<实验>/<批次>/evidence/`。
-人工逐场景检查顺序和全部命令见[`SCENARIOS.md`](SCENARIOS.md)。
+以上命令只检查仓库、统一启动链和默认完整系统。人工逐场景检查顺序及全部可视化命令见
+[`SCENARIOS.md`](SCENARIOS.md)，不在本验收文档重复维护。快速验收不会生成新的正式结论；
+正式结论必须使用 `scripts/experiments/` 中的冻结入口并写入新的
+`runs/P01/<实验>/<批次>/evidence/`。

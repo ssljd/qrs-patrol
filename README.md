@@ -19,13 +19,6 @@ make smoke                         # 快速检查仓库入口
 make ros-build                     # 在顶层 tmp/ 隔离编译 ROS 包
 make system-dry-run HEADLESS=1     # 查看完整启动命令，不启动仿真
 make system                        # 一键启动 Gazebo + RViz + 完整巡检系统
-make system SCENE=substation_room  # 在变电站房启动同一系统
-make e17-plan                      # 打印 M0 四场景 40 回合矩阵
-make e17-validate BATCH_ID=<批次>  # 40 回合 + 20 分钟连续运行 + 独立审计
-make visualize-list                # 列出可单独显示的场景
-make visualize SCENARIO=locomotion # 单独观察四足步态
-make rl-visualize-list             # 列出 Isaac Gym 强化学习场景
-make rl-visualize SCENARIO=stairs  # 在 Preview 4 Viewer 中观察台阶
 make test                          # 运行自动化测试
 ```
 
@@ -103,20 +96,8 @@ make e16-validate BATCH_ID=<新批次> M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=
 make e17-plan TIER=M0 OUTPUT=../../tmp/e17-m0-plan.json
 make e17-validate BATCH_ID=<新批次>
 make e17-audit RESULTS=<CAMPAIGN_RESULTS_JSON> OUTPUT=../../tmp/e17-audit.json
-make visualize-list
-make visualize-dry-run SCENARIO=obstacle
-make visualize SCENARIO=locomotion
-make visualize SCENARIO=terrain_slope
-make visualize SCENARIO=terrain_stairs
-make visualize SCENARIO=terrain_low_friction
-make visualize SCENARIO=integrated_patrol
-make rl-visualize-list
-make rl-visualize-dry-run SCENARIO=random_terrain
-make rl-visualize SCENARIO=random_terrain
 make viewer LOG_ROOT=<RUN_DIR>/evidence/training LOAD_RUN=<TRAINING_SUBDIR> CHECKPOINT=5 # 历史底层Viewer入口
 make system
-make system ALLOW_FAULT_INJECTION=1
-make fault FAULT=sensor_interruption
 make report
 make test
 ```
@@ -358,23 +339,9 @@ E04/E06～E17 的批量训练、评测、导出、仿真预检、温控与结果
 
 ## 可视化场景入口
 
-完整清单、场景边界和逐项命令统一维护在
-[`docs/SCENARIOS.md`](docs/SCENARIOS.md)。`make visualize-list` 列出12个Gazebo/RViz功能场景；
-`make visualize SCENARIO=<名称>` 默认打开 Gazebo，并在适用场景同时打开 RViz。巡检和
-避障场景会自动运动，异常检测场景会循环显示五类状态并发布确认事件，`locomotion` 会
-循环执行站立、前后、侧移和转向。运行日志和结果统一写入工作区顶层
-`tmp/visual-demo/`，不会覆盖正式证据。
-
-`make rl-visualize-list` 列出 `flat_tracking`、`slope`、`stairs`、`random_terrain`、
-`push` 和 `low_friction` 六个Isaac Gym场景；`make rl-visualize SCENARIO=<名称>` 使用
-Preview 4打开单环境Viewer，默认加载当前生产策略对应的原始训练检查点且不执行训练。
-
-场景不是硬编码在启动器中的。新增 ROS 功能时，可以编写一个组合 launch 并通过自定义
-YAML 注册，无需修改 Python；注册格式、可用路径变量和示例见
-[`interfaces/visualization.md`](interfaces/visualization.md)。除 `locomotion` 外的导航/巡检
-最终交付入口是 `make system`：它在 `integrated_patrol` 动力学闭环外增加统一 I/O、健康
-监督、异常检测和安全恢复。`integrated_patrol` 以及更早的 `patrol`/`obstacle` 场景继续
-保留为 E15、E12/E13 回归基线，不再承担最终系统配置。
+工业生产、Gazebo/RViz 功能和 Isaac Gym Preview 4 场景的完整清单、逐项启动命令、参数
+说明及观察重点只在[`docs/SCENARIOS.md`](docs/SCENARIOS.md)维护。注册机制和扩展接口见
+[`interfaces/visualization.md`](interfaces/visualization.md)，本 README 不再重复场景表格。
 
 ## 目录
 

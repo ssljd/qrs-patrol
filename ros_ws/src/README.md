@@ -12,7 +12,9 @@ E09 establishes three ROS Noetic packages:
   wrapper with E08-compatible joint names, transmissions, IMU, LiDAR and RGB-D
   sensors. The original primitive Xacro remains as a fallback.
 - `qrs_patrol_control`: joint-state and twelve effort-position controllers.
-- `qrs_patrol_bringup`: flat Gazebo world and the unified E09 launch file.
+- `qrs_patrol_bringup`: production worlds under `worlds/industrial/`, isolated
+  historical worlds under `worlds/experiments/`, the flat functional world and
+  shared simulation launch files.
 
 E11 adds `qrs_patrol_navigation` with a GMapping/AMCL M0 baseline, a mapping
 room and an explicitly bounded noisy simulator-odometry adapter. E12 extends
@@ -80,8 +82,8 @@ make system
 It starts ANYmal C, the PPO controller, contact-foot odometry, AMCL,
 move_base/DWA, the four-checkpoint mission, anomaly detection, guarded I/O,
 health supervision, Gazebo and RViz. Runtime output is kept under the
-workspace-level `tmp/system/` directory. Use
-`make visualize SCENARIO=integrated_patrol` only for the E15 regression view.
+workspace-level `tmp/system/` directory. Production and regression visualization
+commands are maintained only in [`docs/SCENARIOS.md`](../../docs/SCENARIOS.md).
 The current system-level results are E16 `20261018-r1` and E17 M0
 `20261018-r1`; see
 [`docs/ACCEPTANCE.md`](../../docs/ACCEPTANCE.md) from the repository root.

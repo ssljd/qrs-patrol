@@ -13,23 +13,12 @@ configuration.
 
 ## Built-in scenarios
 
-- `model`: ANYmal C in the flat Gazebo world.
-- `sensors`: Gazebo plus RViz sensor and calibration views.
-- `mapping`: GMapping in the warehouse room.
-- `localization`: AMCL with the newest formal E11 map.
-- `patrol`: automatic E12 fixed-route patrol.
-- `obstacle`: automatic E13 obstacle sequence.
-- `anomaly`: E14 controlled visual proxies plus confirmed event publication.
-- `locomotion`: E15 frozen PPO with a repeating low-speed command sequence.
-- `terrain_slope`: the same PPO in the accepted 5-degree slope world.
-- `terrain_stairs`: the three-step world; only the first 1 cm step is accepted.
-- `terrain_low_friction`: accepted μ=0.7 locomotion scene.
-- `integrated_patrol`: accepted E15 move_base/DWA → PPO patrol regression.
-
-GUI-capable scenarios default to `gui:=true`; scenarios with an RViz profile
-also default to `rviz:=true`. Runtime logs, generated mission files and
-obstacle results are written beneath the workspace-level
-`tmp/visual-demo/<scenario>-<session>/` directory.
+The complete built-in list, descriptions and commands are maintained only in
+[`docs/SCENARIOS.md`](../docs/SCENARIOS.md). This interface document owns the
+registry and extension contract instead of duplicating the user-facing catalog.
+GUI-capable entries default to `gui:=true`; entries with an RViz profile also
+default to `rviz:=true`. Runtime logs and generated files are written beneath
+the workspace-level `tmp/visual-demo/<scenario>-<session>/` directory.
 
 ## Adding a feature or scene
 

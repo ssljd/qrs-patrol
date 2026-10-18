@@ -1,101 +1,160 @@
-# QRS Patrol 场景与可视化手册
+# QRS Patrol 场景与启动命令
 
-本文是项目场景的权威索引。QRS Patrol 中的“场景”分为四类，不能混为一谈：
+本文是项目中**唯一完整记录场景启动命令**的文档。其他文档分别负责环境安装、系统架构、
+参数修改、算法开发或正式验收，不再重复维护逐场景命令表。
 
-1. **工业生产场景**：同一完整系统切换不同 Gazebo 工业世界。
-2. **Gazebo/RViz 功能场景**：单独观察模型、传感器、导航、感知或腿式控制。
-3. **Isaac Gym 强化学习场景**：使用同一策略分别观察六种训练评测环境。
-4. **验收子场景/条件**：障碍、视觉状态、故障和系统压力协议，不是另一套生产系统。
+项目中的场景分为三类：
 
-所有命令均从仓库根目录执行。ROS/Gazebo 使用系统 Python；Isaac Gym 使用 Preview 4 的
-`robotics_rl` Python 3.8 环境。缓存、Viewer 缓存和临时日志统一写入工作区顶层 `tmp/`。
+1. 工业生产场景：用完整生产系统运行四个 Gazebo 工业世界。
+2. Gazebo/RViz 功能场景：单独显示模型、传感器、导航、感知或腿式控制功能。
+3. Isaac Gym 场景：在 Preview 4 Viewer 中观察冻结策略的训练/评测环境。
 
-## 1. 快速入口
+验收条件和故障是同一场景中的测试条件，不是新的启动系统。所有命令均在仓库根目录执行：
 
 ```bash
-make visualize-list       # 12 个 Gazebo/RViz 功能场景
-make rl-visualize-list    # 6 个 Isaac Gym 强化学习场景
-make system-dry-run HEADLESS=1
+cd /home/sljd/Desktop/code/robotics_workspace/qrs/qrs-patrol
 ```
 
-推荐按以下顺序人工查看：模型 → 传感器 → PPO 平地运动 → 三个 Gazebo 地形 → 六个 Isaac
-Gym 场景 → 定位/建图 → 避障/异常 → 完整巡检 → 四个工业场景。
+运行产生的日志、缓存和会话目录统一写入工作区顶层 `tmp/`。正式验收证据才写入 `runs/`。
+
+## 1. 命令类型和参数含义
+
+| 命令形式 | 作用 | 是否打开窗口 |
+|---|---|---|
+| `make system` | 启动默认工业场景和完整巡检系统 | 是 |
+| `make system SCENE=<工业场景ID>` | 切换工业 world/map/route，其他生产组件不变 | 是 |
+| `make system-dry-run SCENE=<工业场景ID> HEADLESS=1` | 校验资源并打印最终 ROS 命令，不启动仿真 | 否 |
+| `make system SCENE=<工业场景ID> HEADLESS=1` | 运行完整系统，但关闭 Gazebo GUI 和 RViz | 否 |
+| `make visualize-list` | 列出 Gazebo/RViz 功能场景 | 否 |
+| `make visualize SCENARIO=<功能场景ID>` | 启动一个 Gazebo/RViz 功能演示 | 是 |
+| `make visualize-dry-run SCENARIO=<功能场景ID>` | 展开功能场景命令，但不启动 ROS/Gazebo | 否 |
+| `make rl-visualize-list` | 列出 Isaac Gym 场景 | 否 |
+| `make rl-visualize SCENARIO=<强化学习场景ID>` | 启动 Preview 4 Viewer 并加载策略检查点 | 是 |
+| `make rl-visualize-dry-run SCENARIO=<强化学习场景ID>` | 校验 Viewer 参数和检查点，不创建窗口 | 否 |
+
+`SCENE` 只用于完整工业系统；`SCENARIO` 用于功能演示或 Isaac Gym Viewer，二者不能互换。
+`HEADLESS=1` 表示完整运行但不显示窗口；`dry-run` 表示只检查和打印命令，二者也不能混淆。
 
 ## 2. 四个工业生产场景
 
-四个工业场景都从 `configs/runtime/system.yaml` 启动同一套 ANYmal C、PPO、AMCL、
-move_base/DWA、感知和安全监督，只替换 `world/map/route`。
+四个场景均启动 ANYmal C、冻结 PPO、腿式里程计、AMCL、move_base/DWA、四点巡检、异常
+检测、I/O guard、健康监督、Gazebo 和 RViz。场景切换只更换
+[`scenes.yaml`](../configs/runtime/scenes.yaml) 注册的 `world/map/route`。
 
-| ID | 场景说明 | 可视化命令 |
+| 场景与启动命令 | 场景内容 | 启动后重点观察 |
 |---|---|---|
-| `substation_room` | 封闭配电房、设备柜和狭窄巡检通道 | `make system SCENE=substation_room` |
-| `manufacturing_floor` | 机床、工位和开放交叉通道 | `make system SCENE=manufacturing_floor` |
-| `warehouse_park` | 货架、立柱和仓内环形巡检路线；默认场景 | `make system SCENE=warehouse_park` |
-| `underground_passage` | 低照度、长走廊和通风设施 | `make system SCENE=underground_passage` |
+| `make system SCENE=substation_room` | `substation_room`：配电柜、继电柜、变压设备和狭窄巡检通道 | 窄通道定位、规划、四足转向和检查点到达 |
+| `make system SCENE=manufacturing_floor` | `manufacturing_floor`：机床、工位、安全立柱和交叉通道 | 工位间规划、交叉区域避障和步态稳定性 |
+| `make system SCENE=warehouse_park` | `warehouse_park`：货架、立柱和仓内环形区域；默认场景 | 完整四点任务、局部规划和 PPO 步态 |
+| `make system SCENE=underground_passage` | `underground_passage`：低照度长通道、通风和排水设施 | 低照度感知代理、长走廊定位和往返运动 |
 
-只检查启动展开而不打开窗口：
+不写 `SCENE` 时等价于启动默认的 `warehouse_park`：
+
+```bash
+make system
+```
+
+建议首次显示前逐个执行无窗口展开，确认 world、地图、路线、策略和 actuator 文件都存在：
 
 ```bash
 make system-dry-run SCENE=substation_room HEADLESS=1
+make system-dry-run SCENE=manufacturing_floor HEADLESS=1
+make system-dry-run SCENE=warehouse_park HEADLESS=1
+make system-dry-run SCENE=underground_passage HEADLESS=1
 ```
 
-当前四个 world 已独立，但仍共用 `warehouse_map.yaml` 和 `patrol_route.yaml`。若之后改变某个
-场景的可通行结构，应为它制作独立 map/route，再重跑定位、巡检和四场景验收。
+需要在服务器上运行完整节点但不显示图形时，例如：
+
+```bash
+make system SCENE=warehouse_park HEADLESS=1
+```
+
+场景资源位于：
+
+| 资源 | 权威位置 | 作用 |
+|---|---|---|
+| 场景注册 | `configs/runtime/scenes.yaml` | 将场景 ID 映射到 world、map、route |
+| 工业 world | `ros_ws/src/qrs_patrol_bringup/worlds/industrial/` | Gazebo 几何、碰撞、材质和照明 |
+| 共享地图 | `configs/runtime/warehouse_map.yaml` | map_server 使用的地图元数据 |
+| 共享路线 | `configs/runtime/patrol_route.yaml` | 四个必需检查点及到达/失败规则 |
+| 系统组合 | `configs/runtime/system.yaml` | 统一机器人、算法、话题和安全监督 |
+
+四个生产世界文件与场景 ID 一一对应：
+
+| 场景 ID | Gazebo world 文件 |
+|---|---|
+| `substation_room` | `ros_ws/src/qrs_patrol_bringup/worlds/industrial/substation_room.world` |
+| `manufacturing_floor` | `ros_ws/src/qrs_patrol_bringup/worlds/industrial/manufacturing_floor.world` |
+| `warehouse_park` | `ros_ws/src/qrs_patrol_bringup/worlds/industrial/warehouse_park.world` |
+| `underground_passage` | `ros_ws/src/qrs_patrol_bringup/worlds/industrial/underground_passage.world` |
+
+当前四个 world 独立，但几何布局仍允许共用已验收的仓储地图和路线，因此没有复制四份相同
+文件。若修改墙体、设备或障碍物并改变可通行区，必须为该场景生成匹配的独立地图与路线，
+更新 `scenes.yaml`，再重跑定位、避障、巡检和四场景验收。
 
 ## 3. 十二个 Gazebo/RViz 功能场景
 
-| ID | 说明 | 启动命令 |
-|---|---|---|
-| `model` | ANYmal C 模型、12关节和控制器 | `make visualize SCENARIO=model` |
-| `sensors` | LiDAR、RGB-D、点云、TF和方向标定物 | `make visualize SCENARIO=sensors` |
-| `mapping` | 仓库环境中的 GMapping、激光和实时地图 | `make visualize SCENARIO=mapping` |
-| `localization` | 使用生产地图运行 AMCL 并显示 TF | `make visualize SCENARIO=localization` |
-| `patrol` | 历史运动学四点巡检回归；不是 PPO 抬脚步态 | `make visualize SCENARIO=patrol` |
-| `integrated_patrol` | 腿式里程计、AMCL、move_base/DWA 到 PPO 的完整巡检链 | `make visualize SCENARIO=integrated_patrol` |
-| `obstacle` | 顺序显示无障碍、静态障碍、窄道、横穿和完全封堵 | `make visualize SCENARIO=obstacle` |
-| `anomaly` | 循环显示 normal 和四类受控视觉异常 | `make visualize SCENARIO=anomaly` |
-| `locomotion` | 冻结 PPO 循环执行站立、前后、侧移和转向 | `make visualize SCENARIO=locomotion` |
-| `terrain_slope` | Gazebo 5° 坡道 | `make visualize SCENARIO=terrain_slope` |
-| `terrain_stairs` | Gazebo 三阶低台阶；正式结论只覆盖首个 1 cm 台阶 | `make visualize SCENARIO=terrain_stairs` |
-| `terrain_low_friction` | Gazebo 摩擦系数 μ=0.7 地面 | `make visualize SCENARIO=terrain_low_friction` |
+这些命令用于观察单项功能，不代表完整生产系统已经启动。
 
-任一场景都可以先执行 dry-run：
+| 完整命令 | 启动内容与用途 | 重要说明 |
+|---|---|---|
+| `make visualize SCENARIO=model` | `model`：平地加载 ANYmal C、12 个关节和控制器 | 用于先确认模型、姿态和控制器是否正常 |
+| `make visualize SCENARIO=sensors` | `sensors`：显示 LiDAR、RGB-D、点云、TF 和方向标定物 | 用于核对传感器方向、频率和 RViz 显示 |
+| `make visualize SCENARIO=mapping` | `mapping`：启动 GMapping、激光和实时地图 | 用于查看 SLAM 建图过程，不加载生产 AMCL |
+| `make visualize SCENARIO=localization` | `localization`：加载生产地图并启动 AMCL | 用于检查 `map → odom → base_footprint` |
+| `make visualize SCENARIO=patrol` | `patrol`：运行历史运动学四点巡检 | 机器人可能平移；这是任务状态机回归，不是 PPO 步态 |
+| `make visualize SCENARIO=integrated_patrol` | `integrated_patrol`：运行 AMCL、move_base/DWA 到 PPO 的完整运动链 | 用于观察导航命令如何驱动真实关节动作 |
+| `make visualize SCENARIO=obstacle` | `obstacle`：顺序执行五种冻结障碍条件 | 用于观察重规划、最小间距和完全封堵行为 |
+| `make visualize SCENARIO=anomaly` | `anomaly`：循环显示正常与四类受控视觉状态 | 彩色代理只验证接口，不等于真实工业识别精度 |
+| `make visualize SCENARIO=locomotion` | `locomotion`：循环执行站立、前后、侧移和转向 | 最直接观察四足抬脚、落脚和关节运动 |
+| `make visualize SCENARIO=terrain_slope` | `terrain_slope`：在 Gazebo 5° 坡道运行冻结 PPO | 观察上下坡姿态和足端接触 |
+| `make visualize SCENARIO=terrain_stairs` | `terrain_stairs`：显示三阶低台阶 | 正式结果只覆盖首个 1 cm 台阶，不应扩大结论 |
+| `make visualize SCENARIO=terrain_low_friction` | `terrain_low_friction`：在摩擦系数 μ=0.7 地面运行 PPO | 观察打滑、恢复和速度跟踪 |
+
+查看注册表而不启动：
+
+```bash
+make visualize-list
+```
+
+启动前检查任意功能场景，例如：
 
 ```bash
 make visualize-dry-run SCENARIO=integrated_patrol
 ```
 
-`patrol` 使用历史运动学适配，可能表现为平移；观察真实关节抬脚必须使用 `locomotion`、
-`integrated_patrol` 或 `make system`。
-
-## 4. 六个 Isaac Gym 强化学习场景
-
-六个场景共享 `anymal_c_flat` 的48维观测、12维动作和同一个检查点，仅改变地形、摩擦或
-外部扰动。正式评测为20个并行环境、20秒、种子42；人工Viewer使用1个环境并默认运行
-600步，不会训练或覆盖检查点。
-
-| ID | 环境说明 | Viewer命令 |
-|---|---|---|
-| `flat_tracking` | 平整高摩擦地面，无外扰；观察基础步态和速度跟踪 | `make rl-visualize SCENARIO=flat_tracking` |
-| `slope` | Isaac Gym三角网格坡地；观察上下坡和姿态稳定 | `make rl-visualize SCENARIO=slope` |
-| `stairs` | 上、下台阶混合地形；观察抬脚和落脚 | `make rl-visualize SCENARIO=stairs` |
-| `random_terrain` | 坡地、粗糙坡、台阶和离散地形混合 | `make rl-visualize SCENARIO=random_terrain` |
-| `push` | 平地运行时周期性施加横向外扰 | `make rl-visualize SCENARIO=push` |
-| `low_friction` | 低摩擦压力环境；观察打滑和恢复 | `make rl-visualize SCENARIO=low_friction` |
-
-逐一查看可以直接执行：
+需要接入自己的速度发布器时，可以关闭 `locomotion` 的自动动作序列：
 
 ```bash
-make rl-visualize SCENARIO=flat_tracking
-make rl-visualize SCENARIO=slope
-make rl-visualize SCENARIO=stairs
-make rl-visualize SCENARIO=random_terrain
-make rl-visualize SCENARIO=push
-make rl-visualize SCENARIO=low_friction
+scripts/visualize.sh locomotion --set demo=false
 ```
 
-默认从生产策略 manifest 追溯并校验原始 `model_300.pt`。可调整显示步数、Python环境或指定
-另一个训练检查点：
+此时用户可以向 `/p01/cmd_vel_nav` 发布允许范围内的命令。覆盖参数必须是
+`configs/visual_scenarios.yaml` 中已经声明的 launch 参数。
+
+## 4. 六个 Isaac Gym Preview 4 场景
+
+六个场景共享 `anymal_c_flat` 的 48 维观测、12 维动作和同一个检查点，只改变地形、摩擦
+或外部扰动。Viewer 使用一个环境、种子 42、默认 600 步，只用于人工观察，不会训练或覆盖
+检查点。
+
+| 完整命令 | Viewer 环境与观察目的 |
+|---|---|
+| `make rl-visualize SCENARIO=flat_tracking` | `flat_tracking`：平整高摩擦地面，观察基础步态与速度跟踪 |
+| `make rl-visualize SCENARIO=slope` | `slope`：三角网格坡地，观察上下坡和姿态稳定性 |
+| `make rl-visualize SCENARIO=stairs` | `stairs`：上下台阶混合地形，观察抬脚高度和落脚 |
+| `make rl-visualize SCENARIO=random_terrain` | `random_terrain`：坡地、粗糙坡、台阶和离散地形混合 |
+| `make rl-visualize SCENARIO=push` | `push`：周期性横向外力，观察受扰后的恢复 |
+| `make rl-visualize SCENARIO=low_friction` | `low_friction`：低摩擦压力环境，观察打滑与控制稳定性 |
+
+列出或只检查场景：
+
+```bash
+make rl-visualize-list
+make rl-visualize-dry-run SCENARIO=random_terrain
+```
+
+延长显示步数、指定其他检查点或显式指定 Preview 4 Python：
 
 ```bash
 make rl-visualize SCENARIO=random_terrain STEPS=1200
@@ -105,49 +164,35 @@ make rl-visualize SCENARIO=push \
   RL_PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
 ```
 
-不打开Isaac Gym窗口，仅确认场景参数和检查点：
+默认命令会根据生产策略 manifest 查找并校验原始训练检查点。`CHECKPOINT_FILE` 只更换本次
+Viewer 加载的检查点，不修改 `release/production.yaml`。
 
-```bash
-make rl-visualize-dry-run SCENARIO=random_terrain
-```
+## 5. 训练制度与 Viewer 场景的关系
 
-## 5. 强化学习训练制度
+`ppo_base`、`dr0`、`dr1`、`dr2`、`dr3` 是训练制度，不是另外五个 Viewer 场景。本手册只
+说明两者的边界；制度定义、训练命令、批次和预算只在[历史实验说明](EXPERIMENTS.md)中维护。
+训练得到的 `model_*.pt` 可通过 `CHECKPOINT_FILE` 放入第 4 节任一场景观察。
 
-训练制度描述“策略如何训练”，六个Viewer场景描述“策略在哪里观察和评测”。二者是正交的：
-任何阶段的检查点都可以通过 `CHECKPOINT_FILE` 放入任一Viewer场景比较。
-
-| 制度 | 内容 | 训练入口 |
-|---|---|---|
-| `ppo_base` | `anymal_c_flat` 平地基础PPO，2048环境、300轮 | `make baseline LOG_ROOT=<空目录> SEED=0` |
-| `dr0` | 名义条件，不启用随机化 | `make robust LOG_ROOT=<空目录> PHASE=dr0 SEED=0` |
-| `dr1` | 摩擦、机体质量和质心随机化 | `make robust LOG_ROOT=<空目录> PHASE=dr1 SEED=0` |
-| `dr2` | 在dr1上增加混合地形课程和周期推扰；当前生产策略来源 | `make robust LOG_ROOT=<空目录> PHASE=dr2 SEED=0` |
-| `dr3` | 在dr2上增加观测噪声、动作延迟和电机强度随机化 | `make robust LOG_ROOT=<空目录> PHASE=dr3 SEED=0` |
-
-训练默认无窗口。训练结束后用其检查点查看，例如：
-
-```bash
-make rl-visualize SCENARIO=random_terrain \
-  CHECKPOINT_FILE=runs/P01/e07_robustness/dr2/<批次>/evidence/training/<运行>/model_300.pt
-```
-
-## 6. 验收子场景与条件
-
-这些项目用于自动回归或故障验收，通常会在一个GUI中顺序播放，或者在完整系统中逐个注入。
+## 6. 验收子条件和相关命令
 
 ### 6.1 运动动作
 
-`suspended`、`stand`、`forward`、`reverse`、`lateral`、`yaw`。人工观察使用
-`make visualize SCENARIO=locomotion`；单项自动诊断使用：
+动作序列为 `suspended`、`stand`、`forward`、`reverse`、`lateral`、`yaw`。人工观察使用：
+
+```bash
+make visualize SCENARIO=locomotion
+```
+
+单项调试示例：
 
 ```bash
 scripts/experiments/p01_e15_validate_policy_integration.sh --debug-scenario reverse
 ```
 
-### 6.2 障碍协议
+### 6.2 障碍条件
 
-`no_obstacle_baseline`、`single_static_obstacle`、`narrow_passage`、
-`slow_crossing_obstacle`、`complete_blockage`。下面的可视化入口会按顺序运行并显示五项：
+五项条件为 `no_obstacle_baseline`、`single_static_obstacle`、`narrow_passage`、
+`slow_crossing_obstacle`、`complete_blockage`。下面的命令会在同一 GUI 中顺序执行：
 
 ```bash
 make visualize SCENARIO=obstacle
@@ -155,48 +200,53 @@ make visualize SCENARIO=obstacle
 
 ### 6.3 感知状态
 
-`normal`、`foreign_object`、`status_change`、`gauge_out_of_range`、
-`smoke_fire_proxy`。它们是受控彩色代理，不代表真实工业危险识别能力：
+状态为 `normal`、`foreign_object`、`status_change`、`gauge_out_of_range`、
+`smoke_fire_proxy`，使用：
 
 ```bash
 make visualize SCENARIO=anomaly
 ```
 
-### 6.4 八类系统故障
+### 6.4 系统故障
 
-`sensor_interruption`、`message_delay`、`data_freeze`、`localization_jump`、
-`road_blockage`、`action_delay`、`external_push`、`inference_stop`。
+故障 ID 为 `sensor_interruption`、`message_delay`、`data_freeze`、`localization_jump`、
+`road_blockage`、`action_delay`、`external_push`、`inference_stop`。普通生产启动拒绝故障注入；
+受控仿真需要在终端 A 显式允许：
 
 ```bash
 make system ALLOW_FAULT_INJECTION=1
-# 另开终端，每次注入一项
+```
+
+然后在终端 B 每次注入一种故障：
+
+```bash
 make fault FAULT=sensor_interruption
 ```
 
-单故障自动诊断：
+### 6.5 四场景压力条件
+
+`C0` 为正常条件，`C1` 为地形/摩擦/外力，`C2` 为障碍，`C3` 为传感器扰动，`C4` 为
+CPU/GPU 和推理延迟压力。查看 M0 的四场景 40 回合计划：
 
 ```bash
-scripts/experiments/p01_e16_validate_fault_recovery.sh \
-  --debug-fault external_push
+make e17-plan TIER=M0 OUTPUT=../../tmp/e17-m0-plan.json
 ```
 
-### 6.5 四场景系统压力条件
-
-| 条件 | 内容 |
-|---|---|
-| `C0` | 正常条件 |
-| `C1` | 地形、摩擦和外力扰动 |
-| `C2` | 静态障碍、动态障碍和完全封堵 |
-| `C3` | 传感器噪声、延迟和中断 |
-| `C4` | CPU/GPU负载和推理延迟 |
-
-查看40回合M0计划及运行单个调试回合：
+运行单个调试回合：
 
 ```bash
-make e17-plan TIER=M0
 scripts/experiments/p01_e17_validate_four_scenes.sh \
   --debug-episode warehouse_park sensor_interruption
 ```
 
-人工可视化只能观察现象，不能替代正式的20回合强化学习评测、地形审计、故障恢复审计或
-四场景40回合验收。
+完整正式验收命令、批次要求和判定门槛只在[验收说明](ACCEPTANCE.md)中维护。人工可视化用于
+检查现象，不能替代正式强化学习评测、故障审计或四场景验收。
+
+## 7. 启动与停止注意事项
+
+- Gazebo/RViz 命令使用系统 ROS Noetic Python；Isaac Gym 命令使用 `robotics_rl` Python 3.8。
+- `make system` 和 `make visualize` 会创建独立会话目录；按启动终端中的 `Ctrl-C` 停止。
+- 不要直接杀死 `roscore` 或关闭终端，否则可能留下 Gazebo master，影响下一场景。
+- 窗口打不开时先运行对应 dry-run，再运行 `HEADLESS=1` 区分资源问题和图形驱动问题。
+- `patrol` 是运动学任务回归；要观察抬脚应使用 `locomotion`、`integrated_patrol`、
+  `make system` 或 Isaac Gym Viewer。

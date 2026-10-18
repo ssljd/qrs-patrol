@@ -49,6 +49,8 @@ Gazebo功能场景和Isaac Gym训练评测场景分别由不同配置拥有，�
 
 场景 ID 为 `substation_room`、`manufacturing_floor`、`warehouse_park` 和
 `underground_passage`。修改可通行结构时，必须同步地图和路线，并重跑定位、避障、巡检与 E17。
+四个生产 world 位于 `ros_ws/src/qrs_patrol_bringup/worlds/industrial/`；场景 ID、文件名和
+SDF 内部 world 名必须一致。全部场景用途和命令只在[`SCENARIOS.md`](SCENARIOS.md)维护。
 
 M0 每场景 10 回合、不少于 3 个种子；M1 每场景 30 回合、不少于 5 个种子。
 一个场景的回合总数在 C0～C4 之间分配，不是每个种子重复总数。门槛只在

@@ -25,7 +25,9 @@ class SystemLauncherTest(unittest.TestCase):
         self.assertIn("benchmark_enabled:=false", command)
         self.assertTrue(any(item.endswith("configs/runtime/benchmark.yaml") for item in command))
         self.assertEqual(prepared["scene"], "warehouse_park")
-        self.assertTrue(any(item.endswith("worlds/warehouse.world") for item in command))
+        self.assertTrue(
+            any(item.endswith("worlds/industrial/warehouse_park.world") for item in command)
+        )
         self.assertTrue(any(item.endswith("configs/runtime/locomotion.yaml") for item in command))
         self.assertTrue(any(item.endswith("configs/runtime/patrol_route.yaml") for item in command))
         self.assertTrue(any(item.endswith("configs/runtime/perception.yaml") for item in command))
