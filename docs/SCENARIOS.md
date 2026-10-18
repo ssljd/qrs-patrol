@@ -43,10 +43,10 @@ cd /home/sljd/Desktop/code/robotics_workspace/qrs/qrs-patrol
 
 | 场景与启动命令 | 场景内容 | 启动后重点观察 |
 |---|---|---|
-| `make system SCENE=substation_room` | `substation_room`：配电柜、继电柜、变压设备和狭窄巡检通道 | 窄通道定位、规划、四足转向和检查点到达 |
-| `make system SCENE=manufacturing_floor` | `manufacturing_floor`：机床、工位、安全立柱和交叉通道 | 工位间规划、交叉区域避障和步态稳定性 |
-| `make system SCENE=warehouse_park` | `warehouse_park`：货架、立柱和仓内环形区域；默认场景 | 完整四点任务、局部规划和 PPO 步态 |
-| `make system SCENE=underground_passage` | `underground_passage`：低照度长通道、通风和排水设施 | 低照度感知代理、长走廊定位和往返运动 |
+| `make system SCENE=substation_room` | `substation_room`：14×10 m 站房，MV/LV 开关柜分列，另有干式变压器、电容柜、计量柜和电缆沟 | 设备密集区定位、操作通道规划和四类电气检查点 |
+| `make system SCENE=manufacturing_floor` | `manufacturing_floor`：18×14 m 车间，防护机器人单元、压力机、CNC、输送线和原料托盘分区布置 | 十字安全通道、制造单元绕行和工位巡检 |
+| `make system SCENE=warehouse_park` | `warehouse_park`：20×16 m 仓库，六组长货架、装卸托盘、充电站与纵横叉车通道；默认场景 | 长货架遮挡、跨通道规划和四点环线任务 |
+| `make system SCENE=underground_passage` | `underground_passage`：24×5 m 低照度服务隧道，带排水沟、通风管、泵柜和消防柜 | 走廊退化定位、远距离往返和壁侧障碍避让 |
 
 不写 `SCENE` 时等价于启动默认的 `warehouse_park`：
 
@@ -89,9 +89,19 @@ make system SCENE=warehouse_park HEADLESS=1
 | `underground_passage` | `scenes/industrial/underground_passage/` | `world.world`、`map.yaml`、`map.pgm`、`patrol_route.yaml` |
 
 `world.world` 定义 Gazebo 几何、碰撞、材质和照明；`map.yaml` 与同目录 `map.pgm` 组成
-map_server 地图；`patrol_route.yaml` 定义该场景检查点和到达/失败规则。当前四套地图与路线由
-同一已验收基线初始化，但文件已经按场景隔离；修改墙体、设备或障碍物后，只同步更新该场景
-目录及 `scenes.yaml`，再重跑定位、避障、巡检和四场景验收。此次目录整理不改变上表启动命令。
+map_server 地图；`patrol_route.yaml` 定义该场景检查点和到达/失败规则。四套 world 的空间尺寸、
+碰撞布局和语义设备互不相同，四张地图的像素尺寸和障碍栅格也互不相同；路线检查点落在各自
+场景的可通行区域。修改墙体、设备或障碍物后，只同步更新该场景目录及 `scenes.yaml`，再重跑
+定位、避障、巡检和四场景验收。现有启动命令不受资源重建影响。
+
+布局是面向算法验证的简化仿真，不冒充具体工厂的数字孪生。变电站采用 Schneider Electrical
+Installation Guide 所示的 MV 开关柜、变压器、LV 开关柜和电容设备分区；制造单元参考 OSHA
+对固定防护、围栏和物料输送的建议；仓储场景依据 OSHA 对机械搬运间距、畅通且标记通道的
+要求；地下通道参考 FHWA 对照明、通风、排水及应急步道的设计要素。参考资料：
+[室内变电站布置](https://www.electrical-installation.org/enwiki/Indoor_substation)、
+[制造单元防护](https://obis.osha.gov/Publications/Mach_SafeGuard/chapt7.html)、
+[仓储通道要求](https://www.osha.gov/laws-regs/regulations/standardnumber/1910/1910.176)、
+[FHWA 隧道技术手册](https://www.fhwa.dot.gov/bridge/tunnel/pubs/nhi09010/tunnel_manual.pdf)。
 
 ## 3. 十二个 Gazebo/RViz 功能场景
 

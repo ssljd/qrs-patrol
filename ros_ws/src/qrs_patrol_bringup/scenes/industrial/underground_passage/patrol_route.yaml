@@ -12,17 +12,17 @@ control:
   minimum_transient_base_height_m: 0.22
 waypoints:
   - id: checkpoint_01
-    x: 0.50
+    x: -9.00
     y: 0.00
-    yaw: 0.00
+    yaw: 3.14
     inspect_seconds: 0.50
     required: true
     max_retries: 1
     timeout_seconds: 90.0
     on_failure: safe_stop
   - id: checkpoint_02
-    x: 0.50
-    y: 0.50
+    x: -3.00
+    y: 0.00
     yaw: 0.00
     inspect_seconds: 0.50
     required: true
@@ -30,8 +30,8 @@ waypoints:
     timeout_seconds: 120.0
     on_failure: safe_stop
   - id: checkpoint_03
-    x: 0.00
-    y: 0.50
+    x: 4.00
+    y: 0.00
     yaw: 0.00
     inspect_seconds: 0.50
     required: true
@@ -39,8 +39,8 @@ waypoints:
     timeout_seconds: 120.0
     on_failure: return
   - id: checkpoint_04
-    x: 0.00
-    y: 0.10
+    x: 9.00
+    y: 0.00
     yaw: 0.00
     inspect_seconds: 0.50
     required: true

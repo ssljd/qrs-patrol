@@ -1,4 +1,5 @@
 from pathlib import Path
+import hashlib
 import unittest
 import xml.etree.ElementTree as ET
 
@@ -9,6 +10,21 @@ from qrs_patrol.training.robustness import ROBUST_STAGES
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def read_pgm(path):
+    with path.open("rb") as stream:
+        if stream.readline().strip() != b"P5":
+            raise AssertionError("expected raw PGM: " + str(path))
+        dimensions = stream.readline()
+        while dimensions.startswith(b"#"):
+            dimensions = stream.readline()
+        width, height = (int(value) for value in dimensions.split())
+        maximum = int(stream.readline())
+        pixels = stream.read()
+    if maximum != 255 or len(pixels) != width * height:
+        raise AssertionError("invalid PGM payload: " + str(path))
+    return width, height, pixels
 
 
 class ScenarioCatalogTest(unittest.TestCase):
@@ -172,6 +188,57 @@ class ScenarioCatalogTest(unittest.TestCase):
             ROOT / "ros_ws/src/qrs_patrol_bringup/CMakeLists.txt"
         ).read_text(encoding="utf-8")
         self.assertIn("launch rviz scenes worlds", cmake)
+
+    def test_industrial_scenes_have_distinct_layout_maps_and_routes(self):
+        expected = {
+            "substation_room": ((320, 240), "dry_transformer"),
+            "manufacturing_floor": ((400, 320), "northwest_robot_cell"),
+            "warehouse_park": ((440, 360), "rack_west_north"),
+            "underground_passage": ((560, 160), "ventilation_duct"),
+        }
+        scene_root = ROOT / "ros_ws/src/qrs_patrol_bringup/scenes/industrial"
+        geometry_signatures = set()
+        map_hashes = set()
+        route_signatures = set()
+
+        for scene, (expected_size, landmark) in expected.items():
+            with self.subTest(scene=scene):
+                directory = scene_root / scene
+                root = ET.parse(str(directory / "world.world")).getroot()
+                world = root.find("world")
+                model_names = {model.attrib["name"] for model in world.findall("model")}
+                self.assertIn(landmark, model_names)
+
+                collision_geometry = []
+                for model in world.findall("model"):
+                    for collision in model.findall("./link/collision"):
+                        collision_geometry.append(
+                            (model.findtext("pose"), ET.tostring(collision))
+                        )
+                geometry_signatures.add(hashlib.sha256(repr(collision_geometry).encode()).hexdigest())
+
+                map_path = directory / "map.pgm"
+                width, height, pixels = read_pgm(map_path)
+                self.assertEqual((width, height), expected_size)
+                map_hashes.add(hashlib.sha256(map_path.read_bytes()).hexdigest())
+
+                map_config = yaml.safe_load((directory / "map.yaml").read_text(encoding="utf-8"))
+                route = yaml.safe_load((directory / "patrol_route.yaml").read_text(encoding="utf-8"))
+                route_signature = tuple(
+                    (waypoint["x"], waypoint["y"], waypoint["yaw"])
+                    for waypoint in route["waypoints"]
+                )
+                route_signatures.add(route_signature)
+
+                for x, y in [(0.0, 0.0), *((item["x"], item["y"]) for item in route["waypoints"])]:
+                    column = int((x - map_config["origin"][0]) / map_config["resolution"])
+                    world_row = int((y - map_config["origin"][1]) / map_config["resolution"])
+                    image_row = height - 1 - world_row
+                    self.assertGreaterEqual(pixels[image_row * width + column], 250)
+
+        self.assertEqual(len(geometry_signatures), 4)
+        self.assertEqual(len(map_hashes), 4)
+        self.assertEqual(len(route_signatures), 4)
 
 
 if __name__ == "__main__":

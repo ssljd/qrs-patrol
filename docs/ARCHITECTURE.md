@@ -88,8 +88,9 @@ simulation  navigation  perception  locomotion
 
 生产场景统一位于 `qrs_patrol_bringup/scenes/industrial/<场景ID>/`，每个目录自包含
 `world.world`、`map.yaml`、`map.pgm` 和 `patrol_route.yaml`；SDF 内部 world 名与场景 ID
-相同。可复用平地和传感器 world 放在 `scenes/functional/`，冻结验收 world 只放在
-`worlds/experiments/`，不得被生产场景直接引用。
+相同。四个场景拥有不同的空间尺度、碰撞几何、栅格地图和路线，测试会拒绝再次退化为同一
+布局的改名副本。可复用平地和传感器 world 放在 `scenes/functional/`，冻结验收 world 只
+放在 `worlds/experiments/`，不得被生产场景直接引用。
 
 `configs/runtime/benchmark.yaml` 固定 M0/M1 预算、C0～C4 覆盖和指标门槛。
 `qrs_patrol.benchmarking.campaign` 是与 ROS 解耦的计划/审计层，只从每回合原始记录重算结论，
