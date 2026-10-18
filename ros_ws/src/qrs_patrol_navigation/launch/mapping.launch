@@ -9,15 +9,15 @@
   </include>
 
   <node name="e11_m0_motion_adapter" pkg="qrs_patrol_navigation"
-        type="e11_m0_motion_adapter.py" ns="qrs_anymal" output="screen">
-    <rosparam command="load" file="$(find qrs_patrol_navigation)/config/experiments/e11_m0_odometry.yaml"/>
+        type="simulated_motion_adapter.py" ns="qrs_anymal" output="screen">
+    <rosparam command="load" file="$(find qrs_patrol_navigation)/config/experiments/simulated_odometry.yaml"/>
   </node>
 
   <node name="slam_gmapping" pkg="gmapping" type="slam_gmapping" output="screen">
-    <rosparam command="load" file="$(find qrs_patrol_navigation)/config/experiments/e11_gmapping.yaml"/>
+    <rosparam command="load" file="$(find qrs_patrol_navigation)/config/experiments/gmapping.yaml"/>
     <remap from="scan" to="/qrs_anymal/scan"/>
   </node>
 
   <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz"
-        args="-d $(find qrs_patrol_navigation)/rviz/experiments/e11_navigation.rviz" output="screen"/>
+        args="-d $(find qrs_patrol_navigation)/rviz/experiments/navigation.rviz" output="screen"/>
 </launch>

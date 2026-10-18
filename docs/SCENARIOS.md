@@ -186,7 +186,7 @@ make visualize SCENARIO=locomotion
 单项调试示例：
 
 ```bash
-scripts/experiments/p01_e15_validate_policy_integration.sh --debug-scenario reverse
+scripts/experiments/validate_policy_integration.sh --debug-scenario reverse
 ```
 
 ### 6.2 障碍条件
@@ -229,13 +229,13 @@ make fault FAULT=sensor_interruption
 CPU/GPU 和推理延迟压力。查看 M0 的四场景 40 回合计划：
 
 ```bash
-make e17-plan TIER=M0 OUTPUT=../../tmp/e17-m0-plan.json
+make benchmark-plan TIER=M0 OUTPUT=../../tmp/benchmark-m0-plan.json
 ```
 
 运行单个调试回合：
 
 ```bash
-scripts/experiments/p01_e17_validate_four_scenes.sh \
+scripts/experiments/validate_four_scenes.sh \
   --debug-episode warehouse_park sensor_interruption
 ```
 

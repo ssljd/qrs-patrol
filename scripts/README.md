@@ -1,32 +1,32 @@
 # 实验脚本
 
-这里保存可重复运行的 P01 实验编排脚本。命名固定为
-`p01_e<阶段>_<动作>_<对象>.<扩展名>`，避免使用含义不明的 `run_*`、`test_*`
-或 `audit_*` 文件名。
+这里保存可重复运行的 P01 实验编排脚本。现有脚本统一按功能命名，例如
+`validate_navigation.sh`、`validate_terrain.sh` 和 `validate_four_scenes.sh`；E01～E17
+只作为历史实验编号保留在实验 ID、来源说明和 `runs/` 不可变证据中。
 
 ## 已迁入脚本
 
-| 新名称 | 来源 | 作用 | 是否启动 GPU 任务 |
+| 当前脚本 | 历史来源（不是现有路径） | 作用 | 是否启动 GPU 任务 |
 |---|---|---|---|
-| `experiments/p01_e04_monitor_training_temperature.sh` | `tmp/e04-thermal-guard.sh` | 监控 E04 训练子进程，达到高温阈值时暂停、降温后恢复 | 否，只监控既有任务 |
-| `experiments/p01_e06_train_reward_ablations.sh` | `tmp/run_e06_training.sh` | 批量执行 3 个奖励变体、3 个训练种子，采集日志、资源和检查点证据 | 是，最多顺序执行 9 次训练 |
-| `experiments/p01_e06_evaluate_reward_ablations.sh` | `tmp/run_e06_evaluation.sh` | 对有效 E06 检查点运行 E05 的 6 场景冻结评测协议 | 是，最多顺序执行 54 次评测 |
-| `experiments/p01_e06_audit_reward_ablations.py` | `tmp/audit_e06.py` | 只读审计报告、1080 条回合记录、失败轨迹、日志与资源上限 | 否 |
-| `experiments/p01_e07_train_robustness_stages.sh` | E07 新增 | 顺序执行 DR0～DR3、每阶段 3 个种子的正式鲁棒训练 | 是，最多顺序执行 12 次训练 |
-| `experiments/p01_e07_evaluate_robustness_stages.sh` | E07 新增 | 对 12 个检查点运行 E05 的 6 场景冻结评测协议 | 是，最多顺序执行 72 次评测 |
-| `experiments/p01_e08_export_and_verify_policy.sh` | E08 新增 | 导出代表性 DR2 策略、保存接口和固定样本，并在无训练栈进程中复验数值与 batch-1 延迟 | 是，仅观测采集使用 Isaac Gym GPU |
-| `experiments/p01_e09_validate_ros_gazebo.sh` | E09 新增 | 隔离编译 catkin 工作区，启动最小四足场景并验收 ROS 时间、控制器、传感器、稳定性和实时率 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
-| `experiments/p01_e10_validate_tf_sensors.sh` | E10 新增 | 验收 TF 单根无环、传感器频率/方向/时间戳，LZ4 录包后在独立 ROS master 中真实回放复验 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
-| `experiments/p01_e11_validate_navigation.sh` | E11 新增 | 使用明确标注的带噪仿真里程计完成 GMapping、地图保存、AMCL、四类轨迹和重定位 M0 验收 | 否，顺序启动两次 Gazebo server；`--debug` 只写 `tmp/` |
-| `experiments/p01_e12_validate_patrol_mission.sh` | E12 新增 | 执行四检查点固定路线，验收暂停/继续，并重启 ROS 后从持久化检查点恢复 | 否，顺序启动两次 Gazebo server；`--debug` 只写 `tmp/` |
-| `experiments/p01_e13_validate_obstacle_avoidance.sh` | E13 新增 | 使用 move_base/DWA 重复执行五类障碍场景，验收完成率、碰撞、重规划延迟与封堵停车 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
-| `experiments/p01_e14_validate_anomaly_detection.sh` | E14 新增 | 采集五类受控视觉数据，运行轻量基线并审计数据隔离、逐类指标和 Macro-F1 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
-| `experiments/p01_e15_validate_policy_integration.sh` | E15 新增 | 独立回放冻结策略并在六个全新 Gazebo 实例中验收悬空、站立和四向低速运动 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
-| `experiments/p01_e15_validate_terrain.sh` | E15 M1 新增 | 在全新实例中审计 5° 坡道、三阶低台阶首阶和 μ=0.7 地面，不把真值反馈给策略 | 否，顺序启动三个 Gazebo server；`--debug` 只写 `tmp/` |
-| `experiments/p01_e15_validate_patrol.sh` | E15 M2 新增 | 验收 move_base/DWA、AMCL、腿式里程计、PPO 和四检查点任务的完整闭环 | 否，启动一个 Gazebo server；`--debug` 只写 `tmp/` |
-| `experiments/p01_e16_validate_fault_recovery.sh` | E16 新增 | 在八个隔离实例中验收监控、分级响应、safe-stop、有限恢复和资源指标 | 否，顺序启动八个 Gazebo server；`--debug` 只写 `tmp/` |
-| `experiments/p01_e17_validate_four_scenes.sh` | E17 新增 | 执行四场景 40 个隔离扰动回合、20 分钟连续巡检、严格组装与独立审计；`--resume` 严格校验冻结计划与已完成回合后续跑 | 是，仅 GPU profile 运行有界 CUDA 负载；调试与中断隔离产物写 `tmp/` |
-| `experiments/p01_e17_compute_load.py` | E17 新增 | 生成限定时长、可让步的 CPU/CUDA 真实计算负载 | 是，仅 `--resource gpu`；拒绝覆盖结果 |
+| `experiments/monitor_training_temperature.sh` | `tmp/e04-thermal-guard.sh` | 监控 E04 训练子进程，达到高温阈值时暂停、降温后恢复 | 否，只监控既有任务 |
+| `experiments/train_reward_ablations.sh` | `tmp/run_e06_training.sh` | 批量执行 3 个奖励变体、3 个训练种子，采集日志、资源和检查点证据 | 是，最多顺序执行 9 次训练 |
+| `experiments/evaluate_reward_ablations.sh` | `tmp/run_e06_evaluation.sh` | 对有效 E06 检查点运行 E05 的 6 场景冻结评测协议 | 是，最多顺序执行 54 次评测 |
+| `experiments/audit_reward_ablations.py` | `tmp/audit_e06.py` | 只读审计报告、1080 条回合记录、失败轨迹、日志与资源上限 | 否 |
+| `experiments/train_robustness_stages.sh` | E07 新增 | 顺序执行 DR0～DR3、每阶段 3 个种子的正式鲁棒训练 | 是，最多顺序执行 12 次训练 |
+| `experiments/evaluate_robustness_stages.sh` | E07 新增 | 对 12 个检查点运行 E05 的 6 场景冻结评测协议 | 是，最多顺序执行 72 次评测 |
+| `experiments/export_and_verify_policy.sh` | E08 新增 | 导出代表性 DR2 策略、保存接口和固定样本，并在无训练栈进程中复验数值与 batch-1 延迟 | 是，仅观测采集使用 Isaac Gym GPU |
+| `experiments/validate_ros_gazebo.sh` | E09 新增 | 隔离编译 catkin 工作区，启动最小四足场景并验收 ROS 时间、控制器、传感器、稳定性和实时率 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/validate_tf_sensors.sh` | E10 新增 | 验收 TF 单根无环、传感器频率/方向/时间戳，LZ4 录包后在独立 ROS master 中真实回放复验 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/validate_navigation.sh` | E11 新增 | 使用明确标注的带噪仿真里程计完成 GMapping、地图保存、AMCL、四类轨迹和重定位 M0 验收 | 否，顺序启动两次 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/validate_patrol_mission.sh` | E12 新增 | 执行四检查点固定路线，验收暂停/继续，并重启 ROS 后从持久化检查点恢复 | 否，顺序启动两次 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/validate_obstacle_avoidance.sh` | E13 新增 | 使用 move_base/DWA 重复执行五类障碍场景，验收完成率、碰撞、重规划延迟与封堵停车 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/validate_anomaly_detection.sh` | E14 新增 | 采集五类受控视觉数据，运行轻量基线并审计数据隔离、逐类指标和 Macro-F1 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/validate_policy_integration.sh` | E15 新增 | 独立回放冻结策略并在六个全新 Gazebo 实例中验收悬空、站立和四向低速运动 | 否，启动 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/validate_terrain.sh` | E15 M1 新增 | 在全新实例中审计 5° 坡道、三阶低台阶首阶和 μ=0.7 地面，不把真值反馈给策略 | 否，顺序启动三个 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/validate_integrated_patrol.sh` | E15 M2 新增 | 验收 move_base/DWA、AMCL、腿式里程计、PPO 和四检查点任务的完整闭环 | 否，启动一个 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/validate_fault_recovery.sh` | E16 新增 | 在八个隔离实例中验收监控、分级响应、safe-stop、有限恢复和资源指标 | 否，顺序启动八个 Gazebo server；`--debug` 只写 `tmp/` |
+| `experiments/validate_four_scenes.sh` | E17 新增 | 执行四场景 40 个隔离扰动回合、20 分钟连续巡检、严格组装与独立审计；`--resume` 严格校验冻结计划与已完成回合后续跑 | 是，仅 GPU profile 运行有界 CUDA 负载；调试与中断隔离产物写 `tmp/` |
+| `experiments/compute_benchmark_load.py` | E17 新增 | 生成限定时长、可让步的 CPU/CUDA 真实计算负载 | 是，仅 `--resource gpu`；拒绝覆盖结果 |
 | `run_system.sh` | 最终系统入口 | 从唯一组合配置启动 ANYmal C、PPO、导航、巡检、异常检测和安全监督 | 否；运行产物只写工作区顶层 `tmp/system/` |
 | `inject_fault.sh` | 系统手动验收 | 向显式启用注入的仿真发布一个白名单故障 | 否；普通系统启动会拒绝 |
 | `visualize.sh` | 可视化入口 | 列出或启动模型、传感器、SLAM、定位、巡检、避障、异常检测和 PPO 运动 GUI 场景 | 是；运行产物只写工作区顶层 `tmp/visual-demo/` |
@@ -39,12 +39,12 @@
 先激活固定的 `robotics_rl` Python 3.8 环境，然后从仓库根目录执行：
 
 ```bash
-scripts/experiments/p01_e06_train_reward_ablations.sh --dry-run
+scripts/experiments/train_reward_ablations.sh --dry-run
 BATCH_ID=20261012 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python \
-  scripts/experiments/p01_e06_train_reward_ablations.sh
+  scripts/experiments/train_reward_ablations.sh
 
 BATCH_ID=20261012 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python \
-  scripts/experiments/p01_e06_evaluate_reward_ablations.sh
+  scripts/experiments/evaluate_reward_ablations.sh
 
 make ablation-report BATCH_ID=20261012 \
   RUNS_ROOT=runs/P01/e06_ablations \
@@ -52,8 +52,8 @@ make ablation-report BATCH_ID=20261012 \
   OUTPUT_JSON=runs/P01/e06_ablations/e06-summary.json \
   OUTPUT_MD=runs/P01/e06_ablations/e06-summary.md
 
-scripts/experiments/p01_e06_audit_reward_ablations.py --batch-id 20261012
-# 等价入口：make e06-audit BATCH_ID=20261012 REPORT=<REPORT_JSON>
+scripts/experiments/audit_reward_ablations.py --batch-id 20261012
+# 等价入口：make ablation-audit BATCH_ID=20261012 REPORT=<REPORT_JSON>
 ```
 
 训练和评测入口可重复调用：完整成功的任务会跳过，失败 attempt 会保留；脚本拒绝覆盖
@@ -69,11 +69,11 @@ E07 的 DR0～DR3 是累积配置，而不是在同一检查点上继续训练�
 观测接口，因此可直接使用冻结的 E05 评测器。
 
 ```bash
-scripts/experiments/p01_e07_train_robustness_stages.sh --dry-run
-make e07-train-batch BATCH_ID=20261013 \
+scripts/experiments/train_robustness_stages.sh --dry-run
+make robustness-train-batch BATCH_ID=20261013 \
   PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
 
-make e07-eval-batch BATCH_ID=20261013 \
+make robustness-eval-batch BATCH_ID=20261013 \
   PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
 
 make robustness-report BATCH_ID=20261013 \
@@ -96,8 +96,8 @@ seed 2 的最终 `model_300.pt`。采集固定使用 4 个环境、种子 42、6
 更新或加载优化器状态。
 
 ```bash
-scripts/experiments/p01_e08_export_and_verify_policy.sh --dry-run
-make e08-export BATCH_ID=20261013 \
+scripts/experiments/export_and_verify_policy.sh --dry-run
+make policy-export-batch BATCH_ID=20261013 \
   PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
 ```
 
@@ -118,9 +118,9 @@ E09 正式批次最初使用仓库自带的 primitive 四足描述。当前默�
 指标证据写入 `runs/P01/e09_gazebo/<BATCH_ID>/evidence/`。
 
 ```bash
-scripts/experiments/p01_e09_validate_ros_gazebo.sh --dry-run
-scripts/experiments/p01_e09_validate_ros_gazebo.sh --debug
-make e09-preflight BATCH_ID=20261013
+scripts/experiments/validate_ros_gazebo.sh --dry-run
+scripts/experiments/validate_ros_gazebo.sh --debug
+make gazebo-validate BATCH_ID=20261013
 ```
 
 自动验收以无界面模式运行，同时开启 100 Hz IMU、10 Hz LiDAR 和 15 Hz 320×240 RGB-D。
@@ -139,9 +139,9 @@ LiDAR 正前方量测、RGB-D 中心深度和相机光轴。自动入口统计�
 同一组数据、方向、时间和 TF 检查。
 
 ```bash
-scripts/experiments/p01_e10_validate_tf_sensors.sh --dry-run
-scripts/experiments/p01_e10_validate_tf_sensors.sh --debug
-make e10-validate BATCH_ID=20261013
+scripts/experiments/validate_tf_sensors.sh --dry-run
+scripts/experiments/validate_tf_sensors.sh --debug
+make sensors-validate BATCH_ID=20261013
 ```
 
 实时可视化需要先加载 E10 的隔离 catkin 环境。以下命令从仓库根目录执行，运行日志仍放
@@ -175,9 +175,9 @@ E11 首先完成 M0 导航验证。专用房间包含非对称墙体、立柱和
 矩形、原路返回、闭环和 5 次受控初始偏差重定位。
 
 ```bash
-scripts/experiments/p01_e11_validate_navigation.sh --dry-run
-scripts/experiments/p01_e11_validate_navigation.sh --debug
-make e11-validate BATCH_ID=20261013
+scripts/experiments/validate_navigation.sh --dry-run
+scripts/experiments/validate_navigation.sh --debug
+make navigation-validate BATCH_ID=20261013
 ```
 
 手动可视化建图时，从仓库根目录加载正式 catkin 环境，并继续将 ROS/Gazebo 日志放到
@@ -207,7 +207,7 @@ roslaunch qrs_patrol_navigation localization.launch \
 
 ## E12 使用顺序
 
-E12 读取 `configs/experiments/e12_warehouse_route.yaml`，通过 AMCL 位姿闭环到达四个必需检查点，
+E12 读取 `configs/experiments/warehouse_route.yaml`，通过 AMCL 位姿闭环到达四个必需检查点，
 逐点执行检查并记录目标/实际位姿、误差、耗时、重试和结果。状态机提供暂停、继续和从头
 开始服务，并把路线哈希、当前索引和既有记录持久化；使用 `start_mode:=resume` 重启时会
 拒绝路线漂移并从当前检查点继续。
@@ -216,9 +216,9 @@ E12 读取 `configs/experiments/e12_warehouse_route.yaml`，通过 AMCL 位姿�
 重新启动并完成剩余路线。正式运行复用指定 E11 批次的地图：
 
 ```bash
-scripts/experiments/p01_e12_validate_patrol_mission.sh --dry-run
-scripts/experiments/p01_e12_validate_patrol_mission.sh --debug
-make e12-validate BATCH_ID=20261013 E11_BATCH_ID=20261013
+scripts/experiments/validate_patrol_mission.sh --dry-run
+scripts/experiments/validate_patrol_mission.sh --debug
+make mission-validate BATCH_ID=20261013 NAVIGATION_BATCH_ID=20261013
 ```
 
 手动可视化时，`progress_file`、事件日志、摘要及 ROS/Gazebo 日志均应放在顶层 `tmp/`：
@@ -229,7 +229,7 @@ source ../../tmp/e12-formal-20261013/catkin-devel/setup.bash
 export PYTHONPATH="$PWD/src:${PYTHONPATH:-}"
 roslaunch qrs_patrol_navigation kinematic_patrol.launch \
   map_file:="$PWD/runs/P01/e11_navigation/20261013/evidence/maps/e11_m0.yaml" \
-  route:="$PWD/configs/experiments/e12_warehouse_route.yaml" \
+  route:="$PWD/configs/experiments/warehouse_route.yaml" \
   progress_file:="$PWD/../../tmp/e12-manual/progress.json" \
   event_log:="$PWD/../../tmp/e12-manual/events.jsonl" \
   summary_file:="$PWD/../../tmp/e12-manual/summary.json" \
@@ -247,9 +247,9 @@ E13 在 E11 的 AMCL 与带噪 M0 里程计上增加 `move_base`、GlobalPlanner
 不高于 8%、局部重规划延迟不超过 1 秒，并要求完全封堵时安全停车。
 
 ```bash
-scripts/experiments/p01_e13_validate_obstacle_avoidance.sh --dry-run
-scripts/experiments/p01_e13_validate_obstacle_avoidance.sh --debug
-make e13-validate BATCH_ID=20261014 E11_BATCH_ID=20261013
+scripts/experiments/validate_obstacle_avoidance.sh --dry-run
+scripts/experiments/validate_obstacle_avoidance.sh --debug
+make obstacle-validate BATCH_ID=20261014 NAVIGATION_BATCH_ID=20261013
 ```
 
 手动可视化时继续把 ROS/Gazebo 日志和结果放到工作区顶层 `tmp/`：
@@ -261,7 +261,7 @@ export PYTHONPATH="$PWD/src:${PYTHONPATH:-}"
 mkdir -p "$PWD/../../tmp/e13-manual"
 roslaunch qrs_patrol_navigation obstacle_validation.launch \
   map_file:="$PWD/runs/P01/e11_navigation/20261013/evidence/maps/e11_m0.yaml" \
-  protocol:="$PWD/configs/experiments/e13_obstacle_scenarios.yaml" \
+  protocol:="$PWD/configs/experiments/obstacle_scenarios.yaml" \
   results_file:="$PWD/../../tmp/e13-manual/results.json" gui:=true rviz:=true
 ```
 
@@ -276,9 +276,9 @@ E14 将算法、ROS 适配器和实验验收分开。冻结协议在七个独立
 Macro-F1，并输出误检/漏检 JSONL。
 
 ```bash
-scripts/experiments/p01_e14_validate_anomaly_detection.sh --dry-run
-scripts/experiments/p01_e14_validate_anomaly_detection.sh --debug
-make e14-validate BATCH_ID=20261014
+scripts/experiments/validate_anomaly_detection.sh --dry-run
+scripts/experiments/validate_anomaly_detection.sh --debug
+make anomaly-validate BATCH_ID=20261014
 ```
 
 E14 的人工可视化命令只在 `docs/SCENARIOS.md` 维护。
@@ -296,15 +296,15 @@ Gazebo 实例。策略节点只读取 IMU、关节、接触、TF、上一动作�
 `/gazebo/model_states` 只允许独立探针读取。
 
 ```bash
-scripts/experiments/p01_e15_validate_policy_integration.sh --dry-run
-scripts/experiments/p01_e15_validate_policy_integration.sh --debug
-scripts/experiments/p01_e15_validate_policy_integration.sh --debug-scenario reverse
-make e15-validate BATCH_ID=20261016-r5
-scripts/experiments/p01_e15_validate_terrain.sh --debug-scenario stairs
-scripts/experiments/p01_e15_validate_terrain.sh --debug
-make e15-terrain-validate BATCH_ID=20261016-r5 M0_BATCH_ID=20261016-r5
-scripts/experiments/p01_e15_validate_patrol.sh --debug
-make e15-patrol-validate BATCH_ID=20261016-r6 \
+scripts/experiments/validate_policy_integration.sh --dry-run
+scripts/experiments/validate_policy_integration.sh --debug
+scripts/experiments/validate_policy_integration.sh --debug-scenario reverse
+make locomotion-validate BATCH_ID=20261016-r5
+scripts/experiments/validate_terrain.sh --debug-scenario stairs
+scripts/experiments/validate_terrain.sh --debug
+make terrain-validate BATCH_ID=20261016-r5 M0_BATCH_ID=20261016-r5
+scripts/experiments/validate_integrated_patrol.sh --debug
+make integrated-patrol-validate BATCH_ID=20261016-r6 \
   M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5
 ```
 
@@ -339,10 +339,10 @@ make fault FAULT=sensor_interruption
 完整验证命令为：
 
 ```bash
-scripts/experiments/p01_e16_validate_fault_recovery.sh --dry-run
-scripts/experiments/p01_e16_validate_fault_recovery.sh --debug-fault external_push
-scripts/experiments/p01_e16_validate_fault_recovery.sh --debug
-make e16-validate BATCH_ID=<新批次> \
+scripts/experiments/validate_fault_recovery.sh --dry-run
+scripts/experiments/validate_fault_recovery.sh --debug-fault external_push
+scripts/experiments/validate_fault_recovery.sh --debug
+make safety-validate BATCH_ID=<新批次> \
   M0_BATCH_ID=20261016-r5 \
   TERRAIN_BATCH_ID=20261016-r5 \
   PATROL_BATCH_ID=20261016-r6
@@ -358,8 +358,8 @@ make e16-validate BATCH_ID=<新批次> \
 先查看冻结的 M0 四场景 40 回合计划，再执行正式批次：
 
 ```bash
-make e17-plan TIER=M0 OUTPUT=../../tmp/e17-m0-plan.json
-make e17-validate BATCH_ID=<新批次>
+make benchmark-plan TIER=M0 OUTPUT=../../tmp/benchmark-m0-plan.json
+make benchmark-validate BATCH_ID=<新批次>
 ```
 
 正式入口为每个回合启动独立 ROS master/Gazebo，执行 40 个 C0～C4 扰动回合，再运行
@@ -369,20 +369,20 @@ make e17-validate BATCH_ID=<新批次>
 单回合和短连续运行只用于诊断，输出进入工作区顶层 `tmp/`：
 
 ```bash
-scripts/experiments/p01_e17_validate_four_scenes.sh \
+scripts/experiments/validate_four_scenes.sh \
   --debug-episode warehouse_park sensor_interruption
-scripts/experiments/p01_e17_validate_four_scenes.sh --debug-continuous 60
+scripts/experiments/validate_four_scenes.sh --debug-continuous 60
 ```
 
 正式运行中断后，应先确认原 ROS/Gazebo 进程已退出，再从干净工作树续跑：
 
 ```bash
-BATCH_ID=<原批次> scripts/experiments/p01_e17_validate_four_scenes.sh --resume
+BATCH_ID=<原批次> scripts/experiments/validate_four_scenes.sh --resume
 ```
 
 续跑会增量重建隔离 Catkin 工作区、比对冻结配置和计划、跳过严格校验通过的回合，并把
 未完成目录移入 `WORKSPACE_TMP/e17-formal-<BATCH_ID>/resume-quarantine/`。不得手工补写
-结果或状态文件。`make e17-plan TIER=M1` 可以生成四场景 120 回合、5 种子的计划，但当前
+结果或状态文件。`make benchmark-plan TIER=M1` 可以生成四场景 120 回合、5 种子的计划，但当前
 正式运行器和通过结论均限定为 M0，尚不能把计划生成表述为 M1 已验收。
 
 ## 路径和温控
@@ -410,13 +410,13 @@ BATCH_ID=<原批次> scripts/experiments/p01_e17_validate_four_scenes.sh --resum
   `GPU_COOLDOWN_C`、`GPU_PAUSE_C`、`GPU_RESUME_C` 调整，但正式实验不得静默改变。
 - E06/E07/E08 的五个批量 GPU 入口都支持 `--dry-run`；它只打印解析后的计划，不创建文件或启动任务。
 
-## E04 温控守护
+## 基线训练温控守护
 
-E04 脚本只用于已经启动的基线训练包装进程：
+该脚本只用于已经启动的基线训练包装进程：
 
 ```bash
-scripts/experiments/p01_e04_monitor_training_temperature.sh \
-  <MAKE_PID> 0 e04_s0 tmp/e04-temperature-events.csv
+scripts/experiments/monitor_training_temperature.sh \
+  <MAKE_PID> 0 baseline_s0 ../../tmp/baseline-temperature-events.csv
 ```
 
 该脚本会向指定 CSV 写入暂停、降温和恢复事件；退出时会尽力恢复被暂停的 Python 子进程。

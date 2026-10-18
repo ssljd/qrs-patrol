@@ -81,7 +81,7 @@ class VisualDemoTest(unittest.TestCase):
 
         self.assertIn("spawn_pitch:=-0.0872664626", slope["command"])
         self.assertIn("spawn_x:=-0.2", stairs["command"])
-        self.assertTrue(any("e15_slope.world" in item for item in slope["command"]))
+        self.assertTrue(any("slope.world" in item for item in slope["command"]))
 
     def test_obstacle_scenario_expands_paths_and_builds_roslaunch_command(self):
         registry = load_registry(PROJECT_ROOT / "configs" / "visual_scenarios.yaml")

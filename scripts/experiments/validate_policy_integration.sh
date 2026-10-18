@@ -14,7 +14,7 @@ debug_scenario=""
 
 usage() {
   printf '%s\n' \
-    'Usage: p01_e15_validate_policy_integration.sh [--dry-run|--debug|--debug-scenario NAME]' \
+    'Usage: validate_policy_integration.sh [--dry-run|--debug|--debug-scenario NAME]' \
     '' \
     'Verify the frozen E08 policy and run six independent E15 Gazebo probes.' \
     'All catkin, ROS, Gazebo, and Python intermediate files stay under WORKSPACE_TMP.' \
@@ -167,7 +167,7 @@ for scenario in "${scenarios[@]}"; do
   export GAZEBO_MASTER_URI="http://127.0.0.1:$gazebo_port"
   world="$project_root/ros_ws/src/qrs_patrol_bringup/worlds/flat.world"
   if [[ "$scenario" == "suspended" ]]; then
-    world="$project_root/ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_suspended.world"
+    world="$project_root/ros_ws/src/qrs_patrol_bringup/worlds/experiments/suspended.world"
   fi
   roslaunch qrs_patrol_control locomotion.launch \
     policy:="$policy" manifest:="$manifest" actuator_model:="$actuator_model" \
@@ -190,7 +190,7 @@ for scenario in "${scenarios[@]}"; do
     exit 1
   fi
   rostopic list >"$evidence/$scenario-topics.txt"
-  if rosrun qrs_patrol_control e15_locomotion_probe.py \
+  if rosrun qrs_patrol_control locomotion_probe.py \
       --scenario "$scenario" --config "$config" --output "$evidence/$scenario.json" \
       >"$evidence/$scenario-probe.log" 2>&1; then
     printf '0\n' >"$evidence/$scenario.status"

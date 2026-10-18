@@ -51,7 +51,7 @@ scenarios:
     launch: kinematic_patrol.launch
     arguments:
       map_file: ${PRODUCTION_MAP}
-      route: ${PROJECT_ROOT}/configs/experiments/e12_warehouse_route.yaml
+      route: ${PROJECT_ROOT}/configs/experiments/warehouse_route.yaml
       progress_file: ${SESSION_DIR}/patrol-progress.json
       event_log: ${SESSION_DIR}/patrol-events.jsonl
       summary_file: ${SESSION_DIR}/patrol-summary.json
@@ -60,7 +60,7 @@ scenarios:
       rviz: true
     required_paths:
       - ${PRODUCTION_MAP}
-      - ${PROJECT_ROOT}/configs/experiments/e12_warehouse_route.yaml
+      - ${PROJECT_ROOT}/configs/experiments/warehouse_route.yaml
 
   integrated_patrol:
     title: PPO 完整巡检
@@ -96,13 +96,13 @@ scenarios:
     launch: obstacle_validation.launch
     arguments:
       map_file: ${PRODUCTION_MAP}
-      protocol: ${PROJECT_ROOT}/configs/experiments/e13_obstacle_scenarios.yaml
+      protocol: ${PROJECT_ROOT}/configs/experiments/obstacle_scenarios.yaml
       results_file: ${SESSION_DIR}/obstacle-results.json
       gui: true
       rviz: true
     required_paths:
       - ${PRODUCTION_MAP}
-      - ${PROJECT_ROOT}/configs/experiments/e13_obstacle_scenarios.yaml
+      - ${PROJECT_ROOT}/configs/experiments/obstacle_scenarios.yaml
 
   anomaly:
     title: 仿真异常检测
@@ -146,7 +146,7 @@ scenarios:
       manifest: ${POLICY_ARTIFACT_ROOT}/manifest.json
       actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       config: ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
-      world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_slope.world
+      world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/slope.world
       spawn_z: 0.6075
       spawn_pitch: -0.0872664626
       gui: true
@@ -157,7 +157,7 @@ scenarios:
       - ${POLICY_ARTIFACT_ROOT}/manifest.json
       - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       - ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
-      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_slope.world
+      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/slope.world
 
   terrain_stairs:
     title: PPO 低台阶
@@ -169,7 +169,7 @@ scenarios:
       manifest: ${POLICY_ARTIFACT_ROOT}/manifest.json
       actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       config: ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
-      world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_stairs.world
+      world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/stairs.world
       spawn_x: -0.20
       gui: true
       auto_enable: true
@@ -179,7 +179,7 @@ scenarios:
       - ${POLICY_ARTIFACT_ROOT}/manifest.json
       - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       - ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
-      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_stairs.world
+      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/stairs.world
 
   terrain_low_friction:
     title: PPO 低摩擦验收场景
@@ -191,7 +191,7 @@ scenarios:
       manifest: ${POLICY_ARTIFACT_ROOT}/manifest.json
       actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       config: ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
-      world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_low_friction.world
+      world_name: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/low_friction.world
       gui: true
       auto_enable: true
       demo: true
@@ -200,4 +200,4 @@ scenarios:
       - ${POLICY_ARTIFACT_ROOT}/manifest.json
       - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       - ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
-      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_low_friction.world
+      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/worlds/experiments/low_friction.world

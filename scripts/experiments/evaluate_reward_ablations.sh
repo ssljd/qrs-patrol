@@ -20,7 +20,7 @@ dry_run=0
 
 usage() {
   printf '%s\n' \
-    'Usage: p01_e06_evaluate_reward_ablations.sh [--dry-run]' \
+    'Usage: evaluate_reward_ablations.sh [--dry-run]' \
     '' \
     'Evaluate every valid P01 E06 checkpoint with the frozen E05 six-scenario suite.' \
     'Passed scenarios are skipped; incomplete output directories are never overwritten.' \

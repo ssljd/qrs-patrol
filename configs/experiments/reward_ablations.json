@@ -42,7 +42,7 @@
     }
   },
   "evaluation": {
-    "config": "configs/experiments/e05_evaluation.json",
+    "config": "configs/experiments/policy_evaluation.json",
     "scenarios": [
       "flat_tracking",
       "slope",

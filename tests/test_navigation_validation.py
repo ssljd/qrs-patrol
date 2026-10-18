@@ -21,7 +21,7 @@ from qrs_patrol.navigation.validation.localization import (
 class NavigationValidationTest(unittest.TestCase):
     def setUp(self):
         self.config = json.loads(
-            (ROOT / "configs/experiments/e11_navigation_m0.json").read_text(encoding="utf-8")
+            (ROOT / "configs/experiments/navigation_validation.json").read_text(encoding="utf-8")
         )
 
     def test_angle_and_quaternion_round_trip(self):
@@ -87,11 +87,11 @@ class NavigationValidationTest(unittest.TestCase):
     def test_m0_adapter_declares_capability_boundary(self):
         adapter = (
             ROOT
-            / "ros_ws/src/qrs_patrol_navigation/scripts/experiments/e11_m0_motion_adapter.py"
+            / "ros_ws/src/qrs_patrol_navigation/scripts/experiments/simulated_motion_adapter.py"
         ).read_text(encoding="utf-8")
         metadata = (
             ROOT
-            / "scripts/experiments/p01_e11_validate_navigation.sh"
+            / "scripts/experiments/validate_navigation.sh"
         ).read_text(encoding="utf-8")
         self.assertIn("bypasses legged locomotion", adapter)
         self.assertIn("M1 legged state estimation and PPO control are not claimed", metadata)

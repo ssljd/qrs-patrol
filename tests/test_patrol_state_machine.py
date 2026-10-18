@@ -23,7 +23,7 @@ from qrs_patrol.navigation.mission import (
 
 class PatrolStateMachineTest(unittest.TestCase):
     def setUp(self):
-        self.route = load_route(ROOT / "configs/experiments/e12_warehouse_route.yaml")
+        self.route = load_route(ROOT / "configs/experiments/warehouse_route.yaml")
 
     def test_route_has_four_required_unique_checkpoints(self):
         self.assertEqual(len(self.route["waypoints"]), 4)

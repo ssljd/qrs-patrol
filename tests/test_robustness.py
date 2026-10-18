@@ -24,7 +24,7 @@ def config():
 
 class RobustnessTest(unittest.TestCase):
     def test_versioned_config_matches_frozen_stage_order_and_budget(self):
-        path = Path(__file__).resolve().parents[1] / "configs/experiments/e07_robustness.json"
+        path = Path(__file__).resolve().parents[1] / "configs/experiments/robustness_stages.json"
         data = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(data["stages"], list(ROBUST_STAGES))
         self.assertEqual(data["training"]["environments"], 2048)

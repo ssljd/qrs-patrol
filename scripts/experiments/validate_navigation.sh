@@ -11,7 +11,7 @@ mode="formal"
 
 usage() {
   printf '%s\n' \
-    'Usage: p01_e11_validate_navigation.sh [--dry-run|--debug]' \
+    'Usage: validate_navigation.sh [--dry-run|--debug]' \
     '' \
     'Run E11 M0 noisy-odometry SLAM, save a map, then validate AMCL localization.' \
     '' \
@@ -68,7 +68,7 @@ ros_home="$runtime_tmp/ros-home"
 ros_log_dir="$runtime_tmp/ros-log"
 gazebo_log_path="$runtime_tmp/gazebo-log"
 mkdir -p "$evidence" "$map_dir" "$tf_dir" "$catkin_base" "$ros_home" "$ros_log_dir" "$gazebo_log_path"
-cp "$project_root/configs/experiments/e11_navigation_m0.json" "$evidence/e11_navigation_m0.json"
+cp "$project_root/configs/experiments/navigation_validation.json" "$evidence/navigation_validation.json"
 printf 'run_dir=%s\nruntime_tmp=%s\n' "$run_dir" "$runtime_tmp"
 
 account_home="$(getent passwd "$(id -u)" | cut -d: -f6)"
@@ -141,7 +141,7 @@ sleep 5
 
 set +e
 PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.navigation.validation.localization \
-  --mode explore --config "$project_root/configs/experiments/e11_navigation_m0.json" \
+  --mode explore --config "$project_root/configs/experiments/navigation_validation.json" \
   --output "$evidence/mapping-exploration.json" >"$evidence/mapping-exploration.log" 2>&1
 explore_status=$?
 set -e
@@ -155,7 +155,7 @@ fi
 rosrun map_server map_saver -f "$map_dir/e11_m0" >"$evidence/map-saver.log" 2>&1
 printf '0\n' >"$evidence/map-saver.status"
 PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.navigation.validation.localization \
-  --mode map-audit --config "$project_root/configs/experiments/e11_navigation_m0.json" \
+  --mode map-audit --config "$project_root/configs/experiments/navigation_validation.json" \
   --map-yaml "$map_dir/e11_m0.yaml" --output "$evidence/map-audit.json" \
   >"$evidence/map-audit.log" 2>&1
 printf '0\n' >"$evidence/map-audit.status"
@@ -183,7 +183,7 @@ rostopic list >"$evidence/rostopic-list.txt"
 
 set +e
 PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.navigation.validation.localization \
-  --mode localize --config "$project_root/configs/experiments/e11_navigation_m0.json" \
+  --mode localize --config "$project_root/configs/experiments/navigation_validation.json" \
   --output "$evidence/localization-validation.json" >"$evidence/localization-validation.log" 2>&1
 localization_status=$?
 set -e

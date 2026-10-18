@@ -74,5 +74,5 @@ health supervision, safe-stop/recovery and anomaly detection from the single
 scenarios remain available as E12/E13 kinematic regressions.
 
 The terrain scenes are visual demonstrations, not substitutes for
-`make e15-terrain-validate`. All three terrain scenarios pass the final
+`make terrain-validate`. All three terrain scenarios pass the final
 `20261016-r5` formal audit.

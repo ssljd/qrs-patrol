@@ -6,7 +6,9 @@ from qrs_patrol.system.safety import load_system_config
 
 
 ROOT = Path(__file__).resolve().parents[1]
-STAGE_NAME = re.compile(r"(?:^|[_-])e(?:0[1-9]|1[0-7])(?:[_-]|\.|$)", re.IGNORECASE)
+STAGE_NAME = re.compile(
+    r"(?:^|[_-])e(?:0?[1-9]|1[0-7])(?:[_-]|\.|$)", re.IGNORECASE
+)
 
 
 class ProductionLayoutTest(unittest.TestCase):
@@ -19,7 +21,6 @@ class ProductionLayoutTest(unittest.TestCase):
         expected_domains = {
             "benchmarking",
             "environment",
-            "experiments",
             "locomotion",
             "navigation",
             "perception",
@@ -52,8 +53,8 @@ class ProductionLayoutTest(unittest.TestCase):
         self.assertNotIn("20261016-r1", documents)
         self.assertIn("20261018-r1", documents)
 
-    def test_stage_named_assets_are_isolated_as_experiments_or_evidence(self):
-        allowed_roots = {"docs", "interfaces", "runs", "tests"}
+    def test_stage_named_files_are_limited_to_immutable_evidence(self):
+        allowed_roots = {"runs"}
         leaks = []
         for path in ROOT.rglob("*"):
             if not path.is_file() or "__pycache__" in path.parts or ".git" in path.parts:
@@ -61,7 +62,7 @@ class ProductionLayoutTest(unittest.TestCase):
             relative = path.relative_to(ROOT)
             if not STAGE_NAME.search(path.name):
                 continue
-            if relative.parts[0] in allowed_roots or "experiments" in relative.parts:
+            if relative.parts[0] in allowed_roots:
                 continue
             leaks.append(str(relative))
         self.assertEqual(leaks, [])
@@ -86,6 +87,15 @@ class ProductionLayoutTest(unittest.TestCase):
             with self.subTest(path=relative):
                 self.assertTrue((ROOT / relative).is_file())
                 self.assertFalse(STAGE_NAME.search(Path(relative).name))
+
+    def test_make_targets_use_function_names(self):
+        target = re.compile(r"^([A-Za-z0-9_.-]+):(?:\s|$)")
+        stage_targets = []
+        for line in (ROOT / "Makefile").read_text(encoding="utf-8").splitlines():
+            match = target.match(line)
+            if match and STAGE_NAME.search(match.group(1)):
+                stage_targets.append(match.group(1))
+        self.assertEqual(stage_targets, [])
 
 
 if __name__ == "__main__":

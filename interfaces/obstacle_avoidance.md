@@ -25,7 +25,7 @@ linear and 0.8 rad/s angular speed, with acceleration limits of 0.7 m/s² and
 
 ## Frozen experiment
 
-`configs/experiments/e13_obstacle_scenarios.yaml` defines five scenarios, each repeated
+`configs/experiments/obstacle_scenarios.yaml` defines five scenarios, each repeated
 twice: unobstructed baseline, one static obstacle, a narrow passage, a slow
 crossing obstacle, and complete blockage. Every episode records collision,
 minimum signed safety-envelope clearance, stop count, local replanning latency,

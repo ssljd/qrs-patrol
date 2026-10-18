@@ -16,7 +16,7 @@ debug_fault=""
 case "${1:-}" in
   -h|--help)
     printf '%s\n' \
-      'Usage: p01_e16_validate_fault_recovery.sh [--dry-run|--debug|--debug-fault FAULT]' \
+      'Usage: validate_fault_recovery.sh [--dry-run|--debug|--debug-fault FAULT]' \
       '' \
       'Run eight isolated P01 E16 monitoring, safe-stop, and recovery scenarios.' \
       'Environment: BATCH_ID, M0_BATCH_ID, TERRAIN_BATCH_ID, PATROL_BATCH_ID, WORKSPACE_TMP, ROS_PYTHON'
@@ -53,7 +53,7 @@ fi
 system_config="$project_root/configs/runtime/system.yaml"
 locomotion_config="$project_root/configs/runtime/locomotion.yaml"
 map_file="$project_root/configs/runtime/warehouse_map.yaml"
-route="$project_root/configs/experiments/e16_fault_route.yaml"
+route="$project_root/configs/experiments/fault_route.yaml"
 world_name="$project_root/ros_ws/src/qrs_patrol_bringup/worlds/industrial/warehouse_park.world"
 anomaly_config="$project_root/configs/runtime/perception.yaml"
 benchmark_config="$project_root/configs/runtime/benchmark.yaml"

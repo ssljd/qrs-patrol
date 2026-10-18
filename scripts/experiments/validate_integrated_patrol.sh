@@ -16,7 +16,7 @@ mode="formal"
 case "${1:-}" in
   -h|--help)
     printf '%s\n' \
-      'Usage: p01_e15_validate_patrol.sh [--dry-run|--debug]' \
+      'Usage: validate_integrated_patrol.sh [--dry-run|--debug]' \
       '' \
       'Run and audit the four-checkpoint move_base -> PPO patrol.' \
       'Environment: BATCH_ID, M0_BATCH_ID, TERRAIN_BATCH_ID, WORKSPACE_TMP, POLICY_ROOT, ACTUATOR_MODEL, ROUTE'
@@ -115,7 +115,7 @@ policy_sha="$(sha256sum "$policy" | cut -d' ' -f1)"
   printf 'm0_batch_id=%s\nterrain_batch_id=%s\npolicy_sha256=%s\n' "$m0_batch_id" "$terrain_batch_id" "$policy_sha"
   printf 'navigation_chain=move_base/DWA -> /p01/cmd_vel_nav -> limiter/deadzone -> PPO -> joint position controllers\n'
   printf 'state_estimation=contact-foot leg odometry + IMU absolute heading; AMCL scan correction\n'
-  printf 'capability_boundary=Gazebo model states are consumed only by e15_patrol_probe.py.\n'
+  printf 'capability_boundary=Gazebo model states are consumed only by patrol_probe.py.\n'
 } >"$evidence/experiment-metadata.txt"
 
 progress="$evidence/mission-progress.json"
@@ -160,7 +160,7 @@ if sed -n '/Subscriptions:/,/Services:/p' "$evidence/locomotion-policy-node.txt"
   exit 1
 fi
 
-if rosrun qrs_patrol_navigation e15_patrol_probe.py \
+if rosrun qrs_patrol_navigation patrol_probe.py \
     --summary "$summary" --output "$probe" --wall-timeout 900 \
     >"$evidence/patrol-probe.log" 2>&1; then
   printf '0\n' >"$evidence/patrol-probe.status"
@@ -170,7 +170,7 @@ else
   exit 1
 fi
 
-if "$ros_python" -m qrs_patrol.experiments.e15_patrol_validation \
+if "$ros_python" -m qrs_patrol.navigation.validation.integrated_patrol \
     --route "$route" --summary "$summary" --probe "$probe" \
     --expected-policy-sha256 "$policy_sha" --output "$evidence/patrol-audit.json" \
     >"$evidence/patrol-audit.log" 2>&1; then

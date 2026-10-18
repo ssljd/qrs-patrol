@@ -14,7 +14,7 @@
 
   <node name="move_base" pkg="move_base" type="move_base" clear_params="true" output="screen">
     <rosparam command="load" file="$(find qrs_patrol_navigation)/config/move_base.yaml"/>
-    <rosparam command="load" file="$(find qrs_patrol_navigation)/config/experiments/e13_dwa_local_planner.yaml"/>
+    <rosparam command="load" file="$(find qrs_patrol_navigation)/config/experiments/dwa_local_planner.yaml"/>
     <rosparam command="load" file="$(find qrs_patrol_navigation)/config/costmap_common.yaml" ns="global_costmap"/>
     <rosparam command="load" file="$(find qrs_patrol_navigation)/config/costmap_common.yaml" ns="local_costmap"/>
     <rosparam command="load" file="$(find qrs_patrol_navigation)/config/global_costmap.yaml" ns="global_costmap"/>
@@ -23,7 +23,7 @@
   </node>
 
   <node name="e13_obstacle_probe" pkg="qrs_patrol_navigation"
-        type="e13_obstacle_probe.py" output="screen">
+        type="obstacle_probe.py" output="screen">
     <param name="protocol" value="$(arg protocol)"/>
     <param name="results_file" value="$(arg results_file)"/>
   </node>

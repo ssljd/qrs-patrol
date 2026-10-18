@@ -1,4 +1,4 @@
-route_id: warehouse_route_e16_fault_isolation
+route_id: warehouse_fault_isolation
 frame_id: map
 return_waypoint_id: monitor_checkpoint
 control:

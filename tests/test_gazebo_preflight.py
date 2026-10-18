@@ -29,7 +29,7 @@ JOINTS = (
 
 class GazeboPreflightTest(unittest.TestCase):
     def setUp(self):
-        config_path = ROOT / "configs/experiments/e09_gazebo_preflight.json"
+        config_path = ROOT / "configs/experiments/gazebo_preflight.json"
         self.config = json.loads(config_path.read_text(encoding="utf-8"))
 
     def test_stable_runtime_passes_frozen_thresholds(self):
@@ -86,7 +86,7 @@ class GazeboPreflightTest(unittest.TestCase):
             / "ros_ws/src/qrs_patrol_description/models/anymal_c/UPSTREAM.md"
         ).read_text(encoding="utf-8")
         controllers = (
-            ROOT / "ros_ws/src/qrs_patrol_control/config/experiments/e09_controllers.yaml"
+            ROOT / "ros_ws/src/qrs_patrol_control/config/experiments/gazebo_controllers.yaml"
         ).read_text(encoding="utf-8")
         launch = (
             ROOT / "ros_ws/src/qrs_patrol_bringup/launch/simulation.launch"

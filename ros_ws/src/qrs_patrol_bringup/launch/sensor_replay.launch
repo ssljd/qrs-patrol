@@ -3,7 +3,7 @@
   <arg name="rviz" default="true"/>
   <param name="use_sim_time" value="true"/>
   <param name="robot_description"
-         command="$(find xacro)/xacro '$(find qrs_patrol_description)/urdf/experiments/qrs_anymal_e09.urdf.xacro'"/>
+         command="$(find xacro)/xacro '$(find qrs_patrol_description)/urdf/experiments/qrs_anymal_primitive.urdf.xacro'"/>
   <node if="$(arg rviz)" name="rviz" pkg="rviz" type="rviz"
-        args="-d $(find qrs_patrol_bringup)/rviz/experiments/e10_sensors.rviz" output="screen"/>
+        args="-d $(find qrs_patrol_bringup)/rviz/experiments/sensor_validation.rviz" output="screen"/>
 </launch>

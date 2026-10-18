@@ -21,7 +21,7 @@ dry_run=0
 
 usage() {
   printf '%s\n' \
-    'Usage: p01_e06_train_reward_ablations.sh [--dry-run]' \
+    'Usage: train_reward_ablations.sh [--dry-run]' \
     '' \
     'Run the P01 E06 3-variant x 3-seed reward-ablation training matrix.' \
     'Completed runs are skipped; failed attempts are retained and never overwritten.' \
@@ -79,7 +79,7 @@ for variant in "${variants[@]}"; do
     training_root="$evidence/training"
     training_log="$evidence/training.log"
     mkdir -p "$evidence"
-    cp "$project_root/configs/experiments/e06_ablations.json" "$evidence/e06_ablations.json"
+    cp "$project_root/configs/experiments/reward_ablations.json" "$evidence/reward_ablations.json"
     : >"$training_log"
     qrs_cool_gpu "$cooldown_c" 10
     printf 'START variant=%s seed=%s run=%s\n' "$variant" "$seed" "$run_dir"
@@ -87,7 +87,7 @@ for variant in "${variants[@]}"; do
       cd "$project_root"
       make ablation PYTHON="$python" WORKSPACE_TMP="$workspace_tmp" \
         LOG_ROOT="$training_root" VARIANT="$variant" SEED="$seed" \
-        RUN_NAME="e06_${variant}_s${seed}"
+        RUN_NAME="ablation_${variant}_s${seed}"
     ) >>"$training_log" 2>&1 &
     training_pid=$!
     qrs_monitor_process "$training_pid" 5 "$evidence/training-monitor.csv" "$training_log" >"$evidence/training-monitor.log" 2>&1 &
@@ -117,7 +117,7 @@ for variant in "${variants[@]}"; do
       printf 'experiment_id=P01-E06\nvariant=%s\nseed=%s\nnum_envs=2048\nisaac_gym_preview=4\n' "$variant" "$seed"
       printf 'project_commit=%s\nlegged_gym_commit=%s\nrsl_rl_commit=%s\n' \
         "$(git -C "$project_root" rev-parse HEAD)" "$legged_commit" "$rsl_rl_expected"
-      printf 'command=make ablation LOG_ROOT=%s VARIANT=%s SEED=%s RUN_NAME=e06_%s_s%s\n' "$training_root" "$variant" "$seed" "$variant" "$seed"
+      printf 'command=make ablation LOG_ROOT=%s VARIANT=%s SEED=%s RUN_NAME=ablation_%s_s%s\n' "$training_root" "$variant" "$seed" "$variant" "$seed"
     } >"$evidence/experiment-metadata.txt"
     printf 'DONE variant=%s seed=%s load_run=%s\n' "$variant" "$seed" "$load_run"
   done

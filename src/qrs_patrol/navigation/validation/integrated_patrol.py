@@ -1,4 +1,4 @@
-"""Audit the formal E15 move_base-to-PPO patrol evidence."""
+"""Audit integrated move_base-to-PPO patrol evidence."""
 
 from __future__ import annotations
 
@@ -8,10 +8,10 @@ from pathlib import Path
 import sys
 from typing import Any, Dict, Mapping, Optional, Sequence
 
-from ..navigation.mission import load_json, load_route, write_json
+from qrs_patrol.navigation.mission import load_json, load_route, write_json
 
 
-def audit_e15_patrol(
+def audit_integrated_patrol(
     route: Mapping[str, Any],
     summary: Mapping[str, Any],
     probe: Mapping[str, Any],
@@ -75,8 +75,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     arguments = parser.parse_args(argv)
     try:
         if arguments.output.exists():
-            raise FileExistsError("E15 patrol audit output already exists: " + str(arguments.output))
-        report = audit_e15_patrol(
+            raise FileExistsError("integrated patrol audit output already exists: " + str(arguments.output))
+        report = audit_integrated_patrol(
             load_route(arguments.route),
             load_json(arguments.summary),
             load_json(arguments.probe),

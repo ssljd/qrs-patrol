@@ -11,14 +11,14 @@ batch_id="${BATCH_ID:-$(date +%Y%m%d)}"
 source_root="${SOURCE_ROOT:-$project_root/runs/P01/e07_robustness}"
 output_root="${OUTPUT_ROOT:-$project_root/runs/P01/e08_policy}"
 workspace_tmp="${WORKSPACE_TMP:-$workspace_root/tmp}"
-fixed_samples="${FIXED_SAMPLES:-$project_root/experiments/fixed_samples/e08_dr2_s2_fp32.json}"
+fixed_samples="${FIXED_SAMPLES:-$project_root/experiments/fixed_samples/policy_export_dr2_s2_fp32.json}"
 legged_commit="${LEGGED_GYM_COMMIT:-8fa29acc6fd1910c3d9659eef6310bdd301cde0a}"
 rsl_rl_tag="${RSL_RL_TAG:-v1.0.2}"
 dry_run=0
 
 usage() {
   printf '%s\n' \
-    'Usage: p01_e08_export_and_verify_policy.sh [--dry-run]' \
+    'Usage: export_and_verify_policy.sh [--dry-run]' \
     '' \
     'Export the representative E07 DR2/seed-2 checkpoint and run independent CPU verification.' \
     '' \
@@ -54,7 +54,7 @@ load_run="$(tr -d '[:space:]' <"$source_run/evidence/load-run.txt")"
 [[ ! -e "$fixed_samples" ]] || qrs_die "refusing to overwrite fixed samples: $fixed_samples"
 
 mkdir -p "$evidence"
-cp "$project_root/configs/experiments/e08_policy_export.json" "$evidence/e08_policy_export.json"
+cp "$project_root/configs/experiments/policy_export.json" "$evidence/policy_export.json"
 {
   printf 'experiment_id=P01-E08\nsource_phase=dr2\nsource_seed=2\nisaac_gym_preview=4\n'
   printf 'project_commit=%s\nlegged_gym_commit=%s\nrsl_rl_commit=%s\n' \

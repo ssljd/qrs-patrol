@@ -6,18 +6,18 @@ project_root="${PROJECT_ROOT:-$(cd "$script_dir/../.." && pwd)}"
 workspace_root="${WORKSPACE_ROOT:-$(cd "$project_root/../.." && pwd)}"
 workspace_tmp="${WORKSPACE_TMP:-$workspace_root/tmp}"
 batch_id="${BATCH_ID:-$(date +%Y%m%d)}"
-e11_batch_id="${E11_BATCH_ID:-20261013}"
+e11_batch_id="${NAVIGATION_BATCH_ID:-20261013}"
 ros_python="${ROS_PYTHON:-/usr/bin/python3}"
 mode="formal"
 
 usage() {
   printf '%s\n' \
-    'Usage: p01_e13_validate_obstacle_avoidance.sh [--dry-run|--debug]' \
+    'Usage: validate_obstacle_avoidance.sh [--dry-run|--debug]' \
     '' \
     'Run the frozen E13 move_base/DWA scenarios twice and audit route' \
     'completion, collisions, replanning latency, and blocked-path stopping.' \
     '' \
-    'Environment: BATCH_ID, E11_BATCH_ID, WORKSPACE_TMP, ROS_PYTHON'
+    'Environment: BATCH_ID, NAVIGATION_BATCH_ID, WORKSPACE_TMP, ROS_PYTHON'
 }
 
 case "${1:-}" in
@@ -28,11 +28,11 @@ case "${1:-}" in
   *) printf 'ERROR: unknown argument: %s\n' "$1" >&2; exit 64 ;;
 esac
 [[ "$batch_id" =~ ^[0-9]{8}$ ]] || { printf 'ERROR: BATCH_ID must use YYYYMMDD\n' >&2; exit 64; }
-[[ "$e11_batch_id" =~ ^[0-9]{8}$ ]] || { printf 'ERROR: E11_BATCH_ID must use YYYYMMDD\n' >&2; exit 64; }
+[[ "$e11_batch_id" =~ ^[0-9]{8}$ ]] || { printf 'ERROR: NAVIGATION_BATCH_ID must use YYYYMMDD\n' >&2; exit 64; }
 
 formal_run="$project_root/runs/P01/e13_obstacle_avoidance/$batch_id"
 source_map_root="$project_root/runs/P01/e11_navigation/$e11_batch_id/evidence/maps/e11_m0"
-protocol="$project_root/configs/experiments/e13_obstacle_scenarios.yaml"
+protocol="$project_root/configs/experiments/obstacle_scenarios.yaml"
 printf 'project_root=%s\nworkspace_tmp=%s\nbatch_id=%s\ne11_batch_id=%s\nmode=%s\n' \
   "$project_root" "$workspace_tmp" "$batch_id" "$e11_batch_id" "$mode"
 if [[ "$mode" == "dry-run" ]]; then
@@ -80,11 +80,11 @@ ros_home="$runtime_tmp/ros-home"
 ros_log_dir="$runtime_tmp/ros-log"
 gazebo_log_path="$runtime_tmp/gazebo-log"
 mkdir -p "$evidence" "$map_dir" "$planner_dir" "$catkin_base" "$ros_home" "$ros_log_dir" "$gazebo_log_path"
-cp "$protocol" "$evidence/e13_obstacle_scenarios.yaml"
+cp "$protocol" "$evidence/obstacle_scenarios.yaml"
 cp "$source_map_root.yaml" "$map_dir/e11_m0.yaml"
 cp "$source_map_root.pgm" "$map_dir/e11_m0.pgm"
 sed -i 's#^image:.*#image: e11_m0.pgm#' "$map_dir/e11_m0.yaml"
-cp "$project_root"/ros_ws/src/qrs_patrol_navigation/config/experiments/e13_*.yaml "$planner_dir/"
+cp "$project_root/ros_ws/src/qrs_patrol_navigation/config/experiments/dwa_local_planner.yaml" "$planner_dir/"
 printf 'run_dir=%s\nruntime_tmp=%s\n' "$run_dir" "$runtime_tmp"
 
 account_home="$(getent passwd "$(id -u)" | cut -d: -f6)"

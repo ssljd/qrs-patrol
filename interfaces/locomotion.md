@@ -107,9 +107,9 @@ stance because the frozen actor produces a non-zero action at zero command.
 The policy node deliberately has no `/gazebo/model_states` subscription. Its
 runtime inputs are `/p01/cmd_vel_nav`, joint state, IMU, four foot-contact
 topics, TF, and previous action. Gazebo truth is consumed only by the
-independent `e15_locomotion_probe.py` evaluator.
+independent `locomotion_probe.py` evaluator.
 
-E15 M1 terrain trials additionally use `e15_terrain_probe.py`. Only that
+E15 M1 terrain trials additionally use `terrain_probe.py`. Only that
 independent probe reads `/gazebo/model_states` and `/gazebo/link_states` to
 measure body progress, audited terrain rise, and foot lift. Neither topic is a
 policy input.
@@ -135,7 +135,7 @@ each actuator to a zero-travel joint.
 
 ## Verification and replacement boundary
 
-`make e15-validate` runs independent CPU replay and clean suspended, stand,
+`make locomotion-validate` runs independent CPU replay and clean suspended, stand,
 forward, reverse, lateral, and yaw Gazebo instances. Intermediates go to the
 workspace-level `tmp/`; formal JSON evidence goes to
 `runs/P01/e15_policy_integration/<BATCH_ID>/evidence/`. The audit recomputes
@@ -147,9 +147,9 @@ patrol, Gazebo truth, or evaluation logic inside the policy adapter. E15 M0
 covers manual low-speed commands; the final E15 chain additionally validates
 terrain and the `move_base`-driven full patrol route.
 
-`make e15-terrain-validate` freezes three fresh-instance trials: a 5-degree
+`make terrain-validate` freezes three fresh-instance trials: a 5-degree
 slope, a three-step world whose first required step is 1 cm, and a μ=0.7
-floor. `make e15-patrol-validate` then verifies the complete navigation-to-PPO
+floor. `make integrated-patrol-validate` then verifies the complete navigation-to-PPO
 chain. Formal batches `20261016-r5` and `20261016-r6` pass all three layers.
 Replacing the policy must preserve this contract and rerun M0, terrain, and
 patrol audits.

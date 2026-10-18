@@ -3,7 +3,7 @@ policy_config: configs/runtime/locomotion.yaml
 lower_level_controller: position
 scenarios:
   slope:
-    world: ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_slope.world
+    world: ros_ws/src/qrs_patrol_bringup/worlds/experiments/slope.world
     feature_model: slope_ramp
     slope_degrees: 5.0
     uphill_axis: positive_x
@@ -13,7 +13,7 @@ scenarios:
     minimum_forward_progress_m: 0.08
     minimum_terrain_elevation_gain_m: 0.005
   stairs:
-    world: ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_stairs.world
+    world: ros_ws/src/qrs_patrol_bringup/worlds/experiments/stairs.world
     feature_model_prefix: stair_
     step_count: 3
     step_height_m: 0.01
@@ -26,7 +26,7 @@ scenarios:
     minimum_forward_progress_m: 0.08
     minimum_foot_lift_m: 0.008
   low_friction:
-    world: ros_ws/src/qrs_patrol_bringup/worlds/experiments/e15_low_friction.world
+    world: ros_ws/src/qrs_patrol_bringup/worlds/experiments/low_friction.world
     feature_model: low_friction_floor
     friction_coefficient: 0.70
     spawn: [0.0, 0.0, 0.52, 0.0, 0.0, 0.0]

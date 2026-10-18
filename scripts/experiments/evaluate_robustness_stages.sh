@@ -20,7 +20,7 @@ dry_run=0
 
 usage() {
   printf '%s\n' \
-    'Usage: p01_e07_evaluate_robustness_stages.sh [--dry-run]' \
+    'Usage: evaluate_robustness_stages.sh [--dry-run]' \
     '' \
     'Evaluate every formal E07 checkpoint with the frozen E05 six-scenario protocol.' \
     'Environment: PYTHON, BATCH_ID, RUNS_ROOT, WORKSPACE_TMP, PHASES, SEEDS, SCENARIOS'

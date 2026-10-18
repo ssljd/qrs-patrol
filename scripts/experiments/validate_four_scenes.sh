@@ -16,10 +16,10 @@ debug_profile="nominal_a"
 
 usage() {
   printf '%s\n' \
-    'Usage: p01_e17_validate_four_scenes.sh [--run|--resume|--dry-run]' \
-    '       p01_e17_validate_four_scenes.sh --debug-episode [SCENE PROFILE]' \
-    '       p01_e17_validate_four_scenes.sh --debug-continuous [SECONDS]' \
-    '       p01_e17_validate_four_scenes.sh --audit RESULTS_JSON' \
+    'Usage: validate_four_scenes.sh [--run|--resume|--dry-run]' \
+    '       validate_four_scenes.sh --debug-episode [SCENE PROFILE]' \
+    '       validate_four_scenes.sh --debug-continuous [SECONDS]' \
+    '       validate_four_scenes.sh --audit RESULTS_JSON' \
     '' \
     'Run, assemble, and independently audit the P01 E17 M0 campaign.' \
     'Formal mode runs 40 isolated episodes plus a 1200-second continuous run.' \
@@ -91,7 +91,7 @@ anomaly_config="$project_root/configs/runtime/perception.yaml"
 policy="$project_root/runs/P01/e15_policy/20261015-r2/artifact/policy.pt"
 manifest="$project_root/runs/P01/e15_policy/20261015-r2/artifact/manifest.json"
 actuator_model="$workspace_root/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt"
-load_script="$project_root/scripts/experiments/p01_e17_compute_load.py"
+load_script="$project_root/scripts/experiments/compute_benchmark_load.py"
 formal_run="$project_root/runs/P01/e17_four_scene/$batch_id"
 
 for path in "$system_config" "$benchmark_config" "$scenes_config" "$locomotion_config" \

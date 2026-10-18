@@ -11,7 +11,7 @@ mode="formal"
 
 usage() {
   printf '%s\n' \
-    'Usage: p01_e14_validate_anomaly_detection.sh [--dry-run|--debug]' \
+    'Usage: validate_anomaly_detection.sh [--dry-run|--debug]' \
     '' \
     'Capture the frozen five-class Gazebo anomaly dataset, run the' \
     'replaceable color-rule baseline, and audit split isolation plus Macro-F1.' \

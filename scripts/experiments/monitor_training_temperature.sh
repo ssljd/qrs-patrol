@@ -7,7 +7,7 @@ source "$script_dir/_p01_experiment_common.sh"
 
 usage() {
   printf '%s\n' \
-    'Usage: p01_e04_monitor_training_temperature.sh WRAPPER_PID SEED RUN_NAME OUTPUT' \
+    'Usage: monitor_training_temperature.sh WRAPPER_PID SEED RUN_NAME OUTPUT' \
     '' \
     'Monitor an E04 training child and pause it when the GPU reaches the thermal limit.' \
     'Environment: PAUSE_AT_C=82 RESUME_AT_C=70 SAMPLE_INTERVAL_S=2'

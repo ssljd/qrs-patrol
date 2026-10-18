@@ -16,24 +16,24 @@ class ExperimentScriptTest(unittest.TestCase):
 
     def test_public_scripts_have_offline_help(self):
         names = (
-            "p01_e04_monitor_training_temperature.sh",
-            "p01_e06_train_reward_ablations.sh",
-            "p01_e06_evaluate_reward_ablations.sh",
-            "p01_e06_audit_reward_ablations.py",
-            "p01_e07_train_robustness_stages.sh",
-            "p01_e07_evaluate_robustness_stages.sh",
-            "p01_e08_export_and_verify_policy.sh",
-            "p01_e09_validate_ros_gazebo.sh",
-            "p01_e10_validate_tf_sensors.sh",
-            "p01_e11_validate_navigation.sh",
-            "p01_e12_validate_patrol_mission.sh",
-            "p01_e13_validate_obstacle_avoidance.sh",
-            "p01_e14_validate_anomaly_detection.sh",
-            "p01_e15_select_and_export_policy.sh",
-            "p01_e15_validate_policy_integration.sh",
-            "p01_e15_validate_terrain.sh",
-            "p01_e17_compute_load.py",
-            "p01_e17_validate_four_scenes.sh",
+            "monitor_training_temperature.sh",
+            "train_reward_ablations.sh",
+            "evaluate_reward_ablations.sh",
+            "audit_reward_ablations.py",
+            "train_robustness_stages.sh",
+            "evaluate_robustness_stages.sh",
+            "export_and_verify_policy.sh",
+            "validate_ros_gazebo.sh",
+            "validate_tf_sensors.sh",
+            "validate_navigation.sh",
+            "validate_patrol_mission.sh",
+            "validate_obstacle_avoidance.sh",
+            "validate_anomaly_detection.sh",
+            "select_and_export_policy.sh",
+            "validate_policy_integration.sh",
+            "validate_terrain.sh",
+            "compute_benchmark_load.py",
+            "validate_four_scenes.sh",
         )
         for name in names:
             with self.subTest(name=name):
@@ -43,20 +43,20 @@ class ExperimentScriptTest(unittest.TestCase):
 
     def test_gpu_entrypoints_support_side_effect_free_dry_run(self):
         for name in (
-            "p01_e06_train_reward_ablations.sh",
-            "p01_e06_evaluate_reward_ablations.sh",
-            "p01_e07_train_robustness_stages.sh",
-            "p01_e07_evaluate_robustness_stages.sh",
-            "p01_e08_export_and_verify_policy.sh",
-            "p01_e09_validate_ros_gazebo.sh",
-            "p01_e10_validate_tf_sensors.sh",
-            "p01_e11_validate_navigation.sh",
-            "p01_e12_validate_patrol_mission.sh",
-            "p01_e13_validate_obstacle_avoidance.sh",
-            "p01_e14_validate_anomaly_detection.sh",
-            "p01_e15_select_and_export_policy.sh",
-            "p01_e15_validate_policy_integration.sh",
-            "p01_e15_validate_terrain.sh",
+            "train_reward_ablations.sh",
+            "evaluate_reward_ablations.sh",
+            "train_robustness_stages.sh",
+            "evaluate_robustness_stages.sh",
+            "export_and_verify_policy.sh",
+            "validate_ros_gazebo.sh",
+            "validate_tf_sensors.sh",
+            "validate_navigation.sh",
+            "validate_patrol_mission.sh",
+            "validate_obstacle_avoidance.sh",
+            "validate_anomaly_detection.sh",
+            "select_and_export_policy.sh",
+            "validate_policy_integration.sh",
+            "validate_terrain.sh",
         ):
             with self.subTest(name=name):
                 result = subprocess.run(
@@ -69,7 +69,7 @@ class ExperimentScriptTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertIn("Dry run", result.stdout)
 
-    def test_e16_fault_probe_timeout_is_independent_of_simulation_clock(self):
+    def test_fault_probe_timeout_is_independent_of_simulation_clock(self):
         probe = (
             ROOT
             / "ros_ws/src/qrs_patrol_system/scripts/experiments/fault_probe.py"
@@ -78,11 +78,11 @@ class ExperimentScriptTest(unittest.TestCase):
         self.assertIn("time.monotonic()", probe)
         self.assertIn("time.sleep(0.05)", probe)
 
-    def test_e17_formal_campaign_has_strict_resume_support(self):
-        result = self.run_help("p01_e17_validate_four_scenes.sh")
+    def test_formal_benchmark_campaign_has_strict_resume_support(self):
+        result = self.run_help("validate_four_scenes.sh")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--resume", result.stdout)
-        script = (SCRIPTS / "p01_e17_validate_four_scenes.sh").read_text(
+        script = (SCRIPTS / "validate_four_scenes.sh").read_text(
             encoding="utf-8"
         )
         self.assertIn("resume plan differs from frozen evidence", script)

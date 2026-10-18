@@ -15,7 +15,7 @@ debug_scenario=""
 
 usage() {
   printf '%s\n' \
-    'Usage: p01_e15_validate_terrain.sh [--dry-run|--debug|--debug-scenario NAME]' \
+    'Usage: validate_terrain.sh [--dry-run|--debug|--debug-scenario NAME]' \
     '' \
     'Run independent slope, stairs, and low-friction Gazebo trials for E15 M1.' \
     'All build/runtime intermediates stay beneath WORKSPACE_TMP.' \
@@ -41,7 +41,7 @@ esac
 [[ "$batch_id" =~ ^[0-9]{8}(-r[0-9]+)?$ ]] || { printf 'ERROR: BATCH_ID must use YYYYMMDD or YYYYMMDD-rN\n' >&2; exit 64; }
 [[ "$m0_batch_id" =~ ^[0-9]{8}(-r[0-9]+)?$ ]] || { printf 'ERROR: M0_BATCH_ID must use YYYYMMDD or YYYYMMDD-rN\n' >&2; exit 64; }
 
-protocol="$project_root/configs/experiments/e15_terrain.yaml"
+protocol="$project_root/configs/experiments/terrain_validation.yaml"
 policy_config="$project_root/configs/runtime/locomotion.yaml"
 policy="$policy_root/policy.pt"
 manifest="$policy_root/manifest.json"
@@ -89,7 +89,7 @@ ros_home="$runtime_tmp/ros-home"
 ros_log_dir="$runtime_tmp/ros-log"
 gazebo_log_path="$runtime_tmp/gazebo-log"
 mkdir -p "$evidence" "$catkin_base" "$ros_home" "$ros_log_dir" "$gazebo_log_path"
-cp "$protocol" "$evidence/e15_terrain.yaml"
+cp "$protocol" "$evidence/terrain_validation.yaml"
 
 account_home="$(getent passwd "$(id -u)" | cut -d: -f6)"
 if [[ -d "$account_home/.ros/rosdep" ]]; then
@@ -177,7 +177,7 @@ for scenario in "${scenarios[@]}"; do
     exit 1
   fi
   rostopic list >"$evidence/$scenario-topics.txt"
-  if rosrun qrs_patrol_control e15_terrain_probe.py --scenario "$scenario" \
+  if rosrun qrs_patrol_control terrain_probe.py --scenario "$scenario" \
       --protocol "$protocol" --output "$evidence/$scenario.json" \
       >"$evidence/$scenario-probe.log" 2>&1; then
     printf '0\n' >"$evidence/$scenario.status"

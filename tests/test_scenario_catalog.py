@@ -21,7 +21,7 @@ class ScenarioCatalogTest(unittest.TestCase):
             (ROOT / "configs/visual_scenarios.yaml").read_text(encoding="utf-8")
         )
         obstacles = yaml.safe_load(
-            (ROOT / "configs/experiments/e13_obstacle_scenarios.yaml").read_text(
+            (ROOT / "configs/experiments/obstacle_scenarios.yaml").read_text(
                 encoding="utf-8"
             )
         )

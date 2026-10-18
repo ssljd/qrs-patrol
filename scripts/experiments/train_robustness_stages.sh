@@ -21,7 +21,7 @@ dry_run=0
 
 usage() {
   printf '%s\n' \
-    'Usage: p01_e07_train_robustness_stages.sh [--dry-run]' \
+    'Usage: train_robustness_stages.sh [--dry-run]' \
     '' \
     'Run the formal P01 E07 4-stage x 3-seed robustness training matrix.' \
     'Complete runs are skipped and failed attempts are retained.' \
@@ -75,14 +75,14 @@ for phase in "${phases[@]}"; do
     training_root="$evidence/training"
     training_log="$evidence/training.log"
     mkdir -p "$evidence"
-    cp "$project_root/configs/experiments/e07_robustness.json" "$evidence/e07_robustness.json"
+    cp "$project_root/configs/experiments/robustness_stages.json" "$evidence/robustness_stages.json"
     : >"$training_log"
     qrs_cool_gpu "$cooldown_c" 10
     printf 'START phase=%s seed=%s run=%s\n' "$phase" "$seed" "$run_dir"
     (
       cd "$project_root"
       make robust PYTHON="$python" WORKSPACE_TMP="$workspace_tmp" LOG_ROOT="$training_root" \
-        PHASE="$phase" SEED="$seed" RUN_NAME="e07_${phase}_s${seed}"
+        PHASE="$phase" SEED="$seed" RUN_NAME="robust_${phase}_s${seed}"
     ) >>"$training_log" 2>&1 &
     training_pid=$!
     qrs_monitor_process "$training_pid" 5 "$evidence/training-monitor.csv" "$training_log" >"$evidence/training-monitor.log" 2>&1 &

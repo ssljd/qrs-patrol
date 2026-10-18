@@ -66,45 +66,45 @@ make preflight \
   LEGGED_GYM_ROOT=<LEGGED_GYM_ROOT> \
   RSL_RL_ROOT=<RSL_RL_ROOT> \
   RECOVERY_ROOT=<OPTIONAL_RECOVERY_EVIDENCE>
-make train LOG_ROOT=<RUN_DIR>/evidence/training SEED=0 RUN_NAME=e02_s0
+make train LOG_ROOT=<RUN_DIR>/evidence/training SEED=0 RUN_NAME=smoke_s0
 make scale LOG_ROOT=<RUN_DIR>/evidence/training/env-512 NUM_ENVS=512 SEED=0
-make baseline LOG_ROOT=<RUN_DIR>/evidence/training SEED=0 RUN_NAME=e04_s0
-make ablation LOG_ROOT=<RUN_DIR>/evidence/training SEED=0 VARIANT=orientation_x2 RUN_NAME=e06_orientation_x2_s0
+make baseline LOG_ROOT=<RUN_DIR>/evidence/training SEED=0 RUN_NAME=baseline_s0
+make ablation LOG_ROOT=<RUN_DIR>/evidence/training SEED=0 VARIANT=orientation_x2 RUN_NAME=ablation_orientation_x2_s0
 make robust-debug LOG_ROOT=<TMP_DIR>/training PHASE=dr3 SEED=0
 make robust-scale LOG_ROOT=<TMP_DIR>/training PHASE=dr3 NUM_ENVS=2048 SEED=0
-make robust LOG_ROOT=<RUN_DIR>/evidence/training PHASE=dr3 SEED=0 RUN_NAME=e07_dr3_s0
+make robust LOG_ROOT=<RUN_DIR>/evidence/training PHASE=dr3 SEED=0 RUN_NAME=robust_dr3_s0
 make metrics LOG=<RUN_DIR>/evidence/training.log OUTPUT=<RUN_DIR>/evidence/training-metrics.json
 make eval-suite TRAINING_ROOT=<RUN_DIR>/evidence/training LOAD_RUN=<TRAINING_SUBDIR> OUTPUT_ROOT=<EVAL_DIR>
 make ablation-report RUNS_ROOT=runs/P01/e06_ablations BASELINE=runs/P01/ppo_base/e05-summary.json OUTPUT_JSON=runs/P01/e06_ablations/e06-summary.json OUTPUT_MD=runs/P01/e06_ablations/e06-summary.md
-make e06-train-batch BATCH_ID=20261012 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
-make e06-eval-batch BATCH_ID=20261012 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
-make e06-audit BATCH_ID=20261012 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
-make e07-train-batch BATCH_ID=20261013 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
-make e07-eval-batch BATCH_ID=20261013 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
+make ablation-train-batch BATCH_ID=20261012 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
+make ablation-eval-batch BATCH_ID=20261012 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
+make ablation-audit BATCH_ID=20261012 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
+make robustness-train-batch BATCH_ID=20261013 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
+make robustness-eval-batch BATCH_ID=20261013 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
 make robustness-report BATCH_ID=20261013 RUNS_ROOT=runs/P01/e07_robustness BASELINE=runs/P01/ppo_base/e05-summary.json OUTPUT_JSON=runs/P01/e07_robustness/e07-summary.json OUTPUT_MD=runs/P01/e07_robustness/e07-summary.md
-make e08-export BATCH_ID=20261013 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
-make e09-preflight BATCH_ID=20261013
-make e10-validate BATCH_ID=20261013
-make e11-validate BATCH_ID=20261013
-make e12-validate BATCH_ID=20261013 E11_BATCH_ID=20261013
-make e13-validate BATCH_ID=20261014 E11_BATCH_ID=20261013
-make e14-validate BATCH_ID=20261014
-make e15-validate BATCH_ID=20261016-r5
-make e15-terrain-validate BATCH_ID=20261016-r5 M0_BATCH_ID=20261016-r5
-make e15-patrol-validate BATCH_ID=20261016-r6 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5
-make e16-validate BATCH_ID=<新批次> M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5 PATROL_BATCH_ID=20261016-r6
-make e17-plan TIER=M0 OUTPUT=../../tmp/e17-m0-plan.json
-make e17-validate BATCH_ID=<新批次>
-make e17-audit RESULTS=<CAMPAIGN_RESULTS_JSON> OUTPUT=../../tmp/e17-audit.json
+make policy-export-batch BATCH_ID=20261013 PYTHON=/home/sljd/anaconda3/envs/robotics_rl/bin/python
+make gazebo-validate BATCH_ID=20261013
+make sensors-validate BATCH_ID=20261013
+make navigation-validate BATCH_ID=20261013
+make mission-validate BATCH_ID=20261013 NAVIGATION_BATCH_ID=20261013
+make obstacle-validate BATCH_ID=20261014 NAVIGATION_BATCH_ID=20261013
+make anomaly-validate BATCH_ID=20261014
+make locomotion-validate BATCH_ID=20261016-r5
+make terrain-validate BATCH_ID=20261016-r5 M0_BATCH_ID=20261016-r5
+make integrated-patrol-validate BATCH_ID=20261016-r6 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5
+make safety-validate BATCH_ID=<新批次> M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5 PATROL_BATCH_ID=20261016-r6
+make benchmark-plan TIER=M0 OUTPUT=../../tmp/benchmark-m0-plan.json
+make benchmark-validate BATCH_ID=<新批次>
+make benchmark-audit RESULTS=<CAMPAIGN_RESULTS_JSON> OUTPUT=../../tmp/benchmark-audit.json
 make viewer LOG_ROOT=<RUN_DIR>/evidence/training LOAD_RUN=<TRAINING_SUBDIR> CHECKPOINT=5 # 历史底层Viewer入口
 make system
 make report
 make test
 ```
 
-`preflight` 采集 P01 E01 证据。`train`～`e15-patrol-validate` 覆盖训练、评测、导出、ROS/Gazebo、导航和
-PPO 巡检闭环；`e16-validate` 验证监控、safe-stop 和有限恢复；`e17-validate` 在隔离实例中执行
-冻结的四场景 C0～C4 回合与连续运行，`e17-audit` 可从已有原始记录重新计算结论。`system` 是最终
+`preflight` 采集 P01 E01 证据。`train`～`integrated-patrol-validate` 覆盖训练、评测、导出、ROS/Gazebo、导航和
+PPO 巡检闭环；`safety-validate` 验证监控、safe-stop 和有限恢复；`benchmark-validate` 在隔离实例中执行
+冻结的四场景 C0～C4 回合与连续运行，`benchmark-audit` 可从已有原始记录重新计算结论。`system` 是最终
 一键可视化入口；`fault` 只在启动时显式允许注入后生效。
 
 E02 要求种子 0、1 连续各成功一次。Viewer 默认运行 600 个仿真步；它证明图形窗口和检查点加载链路可用，不证明机器人已学会稳定行走。
@@ -147,7 +147,7 @@ seed 2，并导出最终 `model_300.pt`。正式批次 `20261013` 使用种子 4
   推理频率目标均通过。
 
 本地策略、manifest 和原始证据位于 `runs/P01/e08_policy/20261013/`；版本化固定样本是
-`experiments/fixed_samples/e08_dr2_s2_fp32.json`。E08 只证明导出一致性和独立推理，不表示 E07 的
+`experiments/fixed_samples/policy_export_dr2_s2_fp32.json`。E08 只证明导出一致性和独立推理，不表示 E07 的
 运动质量 M0 已通过，也不表示 PPO 已接入 Gazebo；后者从 E09 预检开始继续实施。
 
 ## E09 正式结果
@@ -335,7 +335,7 @@ I/O 边界、状态机和可替换算法位置见
 冻结配置和续跑历史位于同一批次的 `evidence/` 下。详细门槛和跨提交恢复说明见
 [`docs/ACCEPTANCE.md`](docs/ACCEPTANCE.md)。
 
-E04/E06～E17 的批量训练、评测、导出、仿真预检、温控与结果审计脚本位于 `scripts/experiments/`，并采用 `p01_e<阶段>_<动作>_<对象>` 命名。脚本不写死工作区路径或依赖个人 `.codex` 工具目录；完整参数、执行顺序、续跑规则和温控阈值见 [`scripts/README.md`](scripts/README.md)。`tmp/` 只保留调试、构建、容量测试等中间产物，不作为正式证据。
+批量训练、评测、导出、仿真预检、温控与结果审计脚本位于 `scripts/experiments/`，当前文件和命令均按功能命名；E01～E17 只作为历史实验编号保留在实验 ID 与 `runs/` 不可变证据中。脚本不写死工作区路径或依赖个人 `.codex` 工具目录；完整参数、执行顺序、续跑规则和温控阈值见 [`scripts/README.md`](scripts/README.md)。`tmp/` 只保留调试、构建、容量测试等中间产物，不作为正式证据。
 
 ## 可视化场景入口
 

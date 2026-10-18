@@ -33,16 +33,16 @@ opt-in fault injection. Algorithm parameters remain in their owning packages.
 Use the repository entry point for a reproducible headless build and test:
 
 ```bash
-make e09-preflight BATCH_ID=20261013
-make e10-validate BATCH_ID=20261013
-make e11-validate BATCH_ID=20261013
-make e12-validate BATCH_ID=20261013 E11_BATCH_ID=20261013
-make e13-validate BATCH_ID=20261014 E11_BATCH_ID=20261013
-make e15-validate BATCH_ID=20261016-r5
-make e15-terrain-validate BATCH_ID=20261016-r5 M0_BATCH_ID=20261016-r5
-make e15-patrol-validate BATCH_ID=20261016-r6 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5
-make e16-validate BATCH_ID=<new-batch> M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5 PATROL_BATCH_ID=20261016-r6
-make e17-validate BATCH_ID=<new-batch>
+make gazebo-validate BATCH_ID=20261013
+make sensors-validate BATCH_ID=20261013
+make navigation-validate BATCH_ID=20261013
+make mission-validate BATCH_ID=20261013 NAVIGATION_BATCH_ID=20261013
+make obstacle-validate BATCH_ID=20261014 NAVIGATION_BATCH_ID=20261013
+make locomotion-validate BATCH_ID=20261016-r5
+make terrain-validate BATCH_ID=20261016-r5 M0_BATCH_ID=20261016-r5
+make integrated-patrol-validate BATCH_ID=20261016-r6 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5
+make safety-validate BATCH_ID=<new-batch> M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5 PATROL_BATCH_ID=20261016-r6
+make benchmark-validate BATCH_ID=<new-batch>
 ```
 
 After a successful run, display the robot and live sensors with:
@@ -54,7 +54,7 @@ roslaunch qrs_patrol_bringup simulation.launch gui:=true
 ```
 
 For E10, use `sensor_validation.launch gui:=true rviz:=true` and enable the
-numbered RViz displays one at a time. Use `e10_replay_visualization.launch`
+numbered RViz displays one at a time. Use `sensor_replay.launch`
 before playing the recorded bag when reviewing replay evidence.
 
 For E11 M0, create and save a map with `mapping.launch`, then load that
@@ -69,7 +69,7 @@ log and summary paths. Select `start_mode:=start` for a new task or
 
 For E13, launch `obstacle_validation.launch` with explicit map, protocol
 and results paths. It starts AMCL, move_base/DWA, the scenario probe and,
-optionally, `e13_obstacle_avoidance.rviz`; see
+optionally, `navigation.rviz`; see
 `interfaces/obstacle_avoidance.md`.
 
 For the final production program accepted by E16 and E17, use the

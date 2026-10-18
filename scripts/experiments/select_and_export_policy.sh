@@ -12,12 +12,12 @@ batch_id="${BATCH_ID:-20261015-r2}"
 source_batch_id="${SOURCE_BATCH_ID:-20261013}"
 source_root="${SOURCE_ROOT:-$project_root/runs/P01/e07_robustness}"
 output_root="${OUTPUT_ROOT:-$project_root/runs/P01/e15_policy}"
-selection="$project_root/configs/experiments/e15_policy_selection.json"
+selection="$project_root/configs/experiments/policy_selection.json"
 mode="formal"
 
 usage() {
   printf '%s\n' \
-    'Usage: p01_e15_select_and_export_policy.sh [--dry-run|--debug]' \
+    'Usage: select_and_export_policy.sh [--dry-run|--debug]' \
     '' \
     'Export the E15-selected DR2 seed-0 policy and verify it in an independent CPU process.' \
     'All caches and debug output stay beneath WORKSPACE_TMP.' \
