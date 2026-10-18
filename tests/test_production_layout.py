@@ -10,6 +10,20 @@ STAGE_NAME = re.compile(r"(?:^|[_-])e(?:0[1-9]|1[0-7])(?:[_-]|\.|$)", re.IGNOREC
 
 
 class ProductionLayoutTest(unittest.TestCase):
+    def test_current_release_docs_do_not_reference_superseded_e16_batch(self):
+        current_docs = (
+            ROOT / "README.md",
+            ROOT / "release/README.md",
+            ROOT / "interfaces/system_safety.md",
+            ROOT / "scripts/README.md",
+            ROOT / "ros_ws/src/README.md",
+        )
+        documents = "\n".join(path.read_text(encoding="utf-8") for path in current_docs)
+
+        self.assertNotIn("20261016-r3", documents)
+        self.assertNotIn("20261016-r1", documents)
+        self.assertIn("20261018-r1", documents)
+
     def test_stage_named_assets_are_isolated_as_experiments_or_evidence(self):
         allowed_roots = {"docs", "interfaces", "runs", "tests"}
         leaks = []

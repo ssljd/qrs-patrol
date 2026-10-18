@@ -88,7 +88,7 @@ requests.
 Formal E16 validation uses one fresh ROS master and Gazebo instance per fault:
 
 ```bash
-make e16-validate BATCH_ID=20261016-r3 \
+make e16-validate BATCH_ID=<new-batch> \
   M0_BATCH_ID=20261016-r5 \
   TERRAIN_BATCH_ID=20261016-r5 \
   PATROL_BATCH_ID=20261016-r6
@@ -97,4 +97,7 @@ make e16-validate BATCH_ID=20261016-r3 \
 Formal evidence is written to `runs/P01/e16_fault_recovery/<BATCH_ID>/`.
 Catkin builds, ROS/Gazebo logs, Python caches and other intermediate files are
 written only beneath the workspace-level `tmp/e16-formal-<BATCH_ID>/`.
+The current accepted E16 batch is `20261018-r1`; the complete current release
+status and configuration fingerprint are recorded in
+[`docs/ACCEPTANCE.md`](../docs/ACCEPTANCE.md).
 

@@ -36,7 +36,8 @@ make e13-validate BATCH_ID=20261014 E11_BATCH_ID=20261013
 make e15-validate BATCH_ID=20261016-r5
 make e15-terrain-validate BATCH_ID=20261016-r5 M0_BATCH_ID=20261016-r5
 make e15-patrol-validate BATCH_ID=20261016-r6 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5
-make e16-validate BATCH_ID=20261016-r1 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5 PATROL_BATCH_ID=20261016-r6
+make e16-validate BATCH_ID=<new-batch> M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5 PATROL_BATCH_ID=20261016-r6
+make e17-validate BATCH_ID=<new-batch>
 ```
 
 After a successful run, display the robot and live sensors with:
@@ -66,7 +67,8 @@ and results paths. It starts AMCL, move_base/DWA, the scenario probe and,
 optionally, `e13_obstacle_avoidance.rviz`; see
 `interfaces/obstacle_avoidance.md`.
 
-For the final E16 program, use the repository-level one-command launcher:
+For the final production program accepted by E16 and E17, use the
+repository-level one-command launcher:
 
 ```bash
 make system
@@ -77,6 +79,9 @@ move_base/DWA, the four-checkpoint mission, anomaly detection, guarded I/O,
 health supervision, Gazebo and RViz. Runtime output is kept under the
 workspace-level `tmp/system/` directory. Use
 `make visualize SCENARIO=integrated_patrol` only for the E15 regression view.
+The current system-level results are E16 `20261018-r1` and E17 M0
+`20261018-r1`; see
+[`docs/ACCEPTANCE.md`](../../docs/ACCEPTANCE.md) from the repository root.
 
 The relative `tmp` path above assumes the command runs from `ros_ws/src`; from
 the repository root use `../../tmp/e09-formal-20261013/catkin-devel/setup.bash`.

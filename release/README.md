@@ -35,8 +35,15 @@ root and `production.yaml` as the accepted-artifact manifest. The
 resource supervision, latched safe-stop, bounded recovery, and the formal
 fault campaign. Component-specific values remain in the functional runtime,
 localization, planner and perception files referenced by the root.
-The accepted batches are `20261016-r5` for M0/terrain, `20261016-r6` for
-patrol, and `20261016-r3` for production-convergence fault recovery. The operational entry is:
+The accepted component batches are `20261016-r5` for locomotion/terrain and
+`20261016-r6` for patrol. The current system-level acceptance batches are
+`20261018-r1` for E16 fault recovery and `20261018-r1` for the E17 M0
+four-scene campaign. Their conclusions are recorded in
+[`docs/ACCEPTANCE.md`](../docs/ACCEPTANCE.md); they are intentionally not inserted into
+`production.yaml`, because that manifest participates in the configuration
+fingerprint evaluated by those same campaigns. This avoids circular
+provenance while preserving the immutable evidence paths and configuration
+hash in the acceptance document. The operational entry is:
 
 ```bash
 make system

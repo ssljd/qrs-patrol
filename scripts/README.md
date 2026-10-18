@@ -341,7 +341,7 @@ make fault FAULT=sensor_interruption
 scripts/experiments/p01_e16_validate_fault_recovery.sh --dry-run
 scripts/experiments/p01_e16_validate_fault_recovery.sh --debug-fault external_push
 scripts/experiments/p01_e16_validate_fault_recovery.sh --debug
-make e16-validate BATCH_ID=20261016-r3 \
+make e16-validate BATCH_ID=<新批次> \
   M0_BATCH_ID=20261016-r5 \
   TERRAIN_BATCH_ID=20261016-r5 \
   PATROL_BATCH_ID=20261016-r6
@@ -349,8 +349,40 @@ make e16-validate BATCH_ID=20261016-r3 \
 
 正式模式要求工作树干净、三个 E15 前置审计均通过，并拒绝覆盖已有批次。八种故障各使用
 全新的 ROS master 和 Gazebo；`SAFE_STOP` 必须显式恢复，`WARNING`/`DEGRADED` 在稳定窗口
-后自动恢复。生产化收敛批次 `20261016-r3` 的 8/8 场景、资源指标和 59/59 项独立审计
+后自动恢复。当前生产化收敛批次 `20261018-r1` 的 8/8 场景、资源指标和 59/59 项独立审计
 检查全部通过。
+
+## E17 使用顺序
+
+先查看冻结的 M0 四场景 40 回合计划，再执行正式批次：
+
+```bash
+make e17-plan TIER=M0 OUTPUT=../../tmp/e17-m0-plan.json
+make e17-validate BATCH_ID=<新批次>
+```
+
+正式入口为每个回合启动独立 ROS master/Gazebo，执行 40 个 C0～C4 扰动回合，再运行
+至少 1,200 秒连续巡检并独立审计。当前通过的 M0 批次是 `20261018-r1`；原始回合、连续
+运行结果和审计位于 `runs/P01/e17_four_scene/20261018-r1/evidence/`。
+
+单回合和短连续运行只用于诊断，输出进入工作区顶层 `tmp/`：
+
+```bash
+scripts/experiments/p01_e17_validate_four_scenes.sh \
+  --debug-episode warehouse_park sensor_interruption
+scripts/experiments/p01_e17_validate_four_scenes.sh --debug-continuous 60
+```
+
+正式运行中断后，应先确认原 ROS/Gazebo 进程已退出，再从干净工作树续跑：
+
+```bash
+BATCH_ID=<原批次> scripts/experiments/p01_e17_validate_four_scenes.sh --resume
+```
+
+续跑会增量重建隔离 Catkin 工作区、比对冻结配置和计划、跳过严格校验通过的回合，并把
+未完成目录移入 `WORKSPACE_TMP/e17-formal-<BATCH_ID>/resume-quarantine/`。不得手工补写
+结果或状态文件。`make e17-plan TIER=M1` 可以生成四场景 120 回合、5 种子的计划，但当前
+正式运行器和通过结论均限定为 M0，尚不能把计划生成表述为 M1 已验收。
 
 ## 路径和温控
 
@@ -367,6 +399,7 @@ make e16-validate BATCH_ID=20261016-r3 \
 - E15 M1 地形的隔离 catkin、三个 ROS/Gazebo 实例和缓存写入 `WORKSPACE_TMP`；正式场景 JSON 与审计写入 `runs/P01/e15_terrain/`。
 - E15 M2 巡检的隔离 catkin、ROS/Gazebo 日志和缓存写入 `WORKSPACE_TMP`；正式任务状态、探针和审计写入 `runs/P01/e15_patrol/`。
 - E16 的隔离 catkin、八组 ROS/Gazebo 日志和缓存写入 `WORKSPACE_TMP/e16-formal-<BATCH_ID>/`；正式逐故障结果和审计写入 `runs/P01/e16_fault_recovery/`。
+- E17 的隔离 catkin、逐回合 ROS/Gazebo 日志、续跑隔离目录和缓存写入 `WORKSPACE_TMP/e17-formal-<BATCH_ID>/`；正式 40 回合、连续运行和独立审计写入 `runs/P01/e17_four_scene/`。
 - `RUNS_ROOT` 默认按阶段使用 `runs/P01/e06_ablations` 或 `runs/P01/e07_robustness`；实验日志、检查点和证据仍放在这里，不提交大型产物。
 - 默认在 65°C 以下启动任务，82°C 暂停、70°C 恢复。可以通过
   `GPU_COOLDOWN_C`、`GPU_PAUSE_C`、`GPU_RESUME_C` 调整，但正式实验不得静默改变。
