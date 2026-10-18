@@ -28,6 +28,7 @@ from qrs_patrol.locomotion_integration import (
     clamp_joint_targets,
     compensate_translation_deadzone,
     integrate_planar_odometry,
+    limit_joint_target_step,
     load_policy_contract,
     ordered_joint_state,
     projected_gravity,
@@ -96,6 +97,13 @@ class LocomotionPolicyNode:
         self.state_timeout = float(self.config["state"]["timeout_seconds"])
         self.maximum_torque = float(self.config["safety"]["maximum_torque_nm"])
         self.maximum_target_step = float(self.config["safety"]["maximum_target_step_rad"])
+        self.maximum_turn_target_step = float(
+            self.config["safety"]["maximum_turn_target_step_rad"]
+        )
+        if not 0.0 < self.maximum_turn_target_step <= self.maximum_target_step:
+            raise ValueError(
+                "turn joint target step must be positive and no larger than the general limit"
+            )
         self.minimum_turning_linear_speed = float(
             self.config["command"]["minimum_turning_linear_speed"]
         )
@@ -282,9 +290,10 @@ class LocomotionPolicyNode:
         )
         self.status_timer = rospy.Timer(rospy.Duration(0.2), self.status_callback)
 
-    def reset_runtime(self):
+    def reset_runtime(self, reset_targets=True):
         self.previous_action = (0.0,) * 12
-        self.joint_targets = self.defaults
+        if reset_targets:
+            self.joint_targets = self.defaults
         self.policy_mode = "stand"
         self.limiter.reset()
         self.velocity_estimator.reset()
@@ -328,7 +337,10 @@ class LocomotionPolicyNode:
             self.enabled = False
             self.auto_enable_pending = False
             self.safe_stop_active = True
-            self.reset_runtime()
+            # Preserve the current joint target here.  The policy loop ramps it
+            # to the default stance with the same per-cycle limit used during
+            # locomotion, avoiding a destabilizing target discontinuity.
+            self.reset_runtime(reset_targets=False)
             self.safety_reason = "service_request"
         return TriggerResponse(success=True, message="safe stop active; command zero and default stance requested")
 
@@ -600,12 +612,15 @@ class LocomotionPolicyNode:
             bounded, clipped = clamp_joint_targets(
                 raw_targets, self.lower_limits, self.upper_limits
             )
-            stepped = tuple(
-                previous + max(
-                    -self.maximum_target_step,
-                    min(self.maximum_target_step, target - previous),
-                )
-                for previous, target in zip(self.joint_targets, bounded)
+            target_step = (
+                self.maximum_turn_target_step
+                if turn_priority_active
+                or turn_arc_active
+                or abs(limited[2]) >= self.stand_threshold
+                else self.maximum_target_step
+            )
+            stepped = limit_joint_target_step(
+                self.joint_targets, bounded, target_step
             )
             stand_requested = max(abs(value) for value in limited) < self.stand_threshold
             if self.enabled and not self.safe_stop_active and not stand_requested:
@@ -616,7 +631,9 @@ class LocomotionPolicyNode:
                 self.previous_action = action
                 self.policy_mode = "locomotion"
             else:
-                self.joint_targets = self.defaults
+                self.joint_targets = limit_joint_target_step(
+                    self.joint_targets, self.defaults, self.maximum_target_step
+                )
                 self.previous_action = (0.0,) * 12
                 self.policy_mode = "stand"
             self.policy_latencies_ms.append(elapsed_ms)
@@ -643,7 +660,6 @@ class LocomotionPolicyNode:
         self.safety_reason = str(reason)
         self.last_error = str(reason)
         self.previous_action = (0.0,) * 12
-        self.joint_targets = self.defaults
         self.limiter.reset()
 
     def update_safety_condition(self, reason, active):

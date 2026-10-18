@@ -54,6 +54,24 @@ def command_guard_delay_exceeded(
     return float(now) - float(pending_since) > float(maximum_delay_seconds)
 
 
+def update_pending_command(
+    pending_since: Optional[float], command_speed: float, now: float, deadband: float = 0.01
+) -> Optional[float]:
+    """Track only a currently outstanding non-zero raw command.
+
+    A newer zero command withdraws the previous motion request, so waiting for
+    an older guarded non-zero message after that point would create a false
+    command-delay safe stop.
+    """
+
+    speed = float(command_speed)
+    timestamp = float(now)
+    threshold = float(deadband)
+    if speed <= threshold:
+        return None
+    return timestamp if pending_since is None else float(pending_since)
+
+
 def _project_root(config_path: Path, explicit_root: Optional[Path]) -> Path:
     if explicit_root is not None:
         return explicit_root.resolve()

@@ -12,6 +12,7 @@ from qrs_patrol.locomotion_integration import (
     command_is_in_place_turn,
     compensate_translation_deadzone,
     integrate_planar_odometry,
+    limit_joint_target_step,
     load_policy_contract,
     ordered_joint_state,
     projected_gravity,
@@ -32,9 +33,20 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class LocomotionIntegrationTest(unittest.TestCase):
     def test_frozen_e08_artifact_is_the_e15_contract(self):
+        import yaml
+
         artifact = ROOT / "runs" / "P01" / "e08_policy" / "20261013" / "artifact"
         manifest = load_policy_contract(artifact / "manifest.json", artifact / "policy.pt")
         self.assertEqual(tuple(manifest["interface"]["joint_order"]), JOINT_NAMES)
+        config = yaml.safe_load((ROOT / "configs/runtime/locomotion.yaml").read_text())
+        self.assertLessEqual(
+            config["safety"]["maximum_turn_target_step_rad"],
+            config["safety"]["maximum_target_step_rad"],
+        )
+        self.assertEqual(config["safety"]["maximum_joint_velocity_radps"], 18.0)
+        self.assertGreaterEqual(
+            config["safety"]["joint_velocity_violation_seconds"], 0.25
+        )
 
     def test_observation_reorders_joints_and_has_exact_48_values(self):
         names = list(reversed(JOINT_NAMES))
@@ -94,9 +106,13 @@ class LocomotionIntegrationTest(unittest.TestCase):
         velocity = stabilize_navigation_velocity((0.1, -0.2, 0.3), (0.2, -0.1, 0), 0.03)
         self.assertEqual(velocity, (0.1, -0.2, 0.0))
 
-    def test_navigation_velocity_holds_translation_during_commanded_turn(self):
+    def test_navigation_velocity_preserves_holonomic_translation_while_steering(self):
         velocity = stabilize_navigation_velocity(
-            (0.30, -0.20, 0.0), (0.10, 0.0, 0.15), 0.03
+            (0.30, -0.20, 0.0), (0.10, -0.10, 0.15), 0.03
+        )
+        self.assertEqual(velocity, (0.30, -0.20, 0.0))
+        velocity = stabilize_navigation_velocity(
+            (0.30, -0.20, 0.0), (0.0, 0.0, 0.15), 0.03
         )
         self.assertEqual(velocity, (0.0, 0.0, 0.0))
 
@@ -104,6 +120,16 @@ class LocomotionIntegrationTest(unittest.TestCase):
         targets, count = clamp_joint_targets([2.0] * 12, [-1.0] * 12, [1.0] * 12)
         self.assertEqual(targets, (1.0,) * 12)
         self.assertEqual(count, 12)
+
+    def test_joint_targets_return_to_stance_without_a_discontinuous_jump(self):
+        previous = tuple(0.5 if index % 2 == 0 else -0.5 for index in range(12))
+        limited = limit_joint_target_step(previous, (0.0,) * 12, 0.08)
+        self.assertEqual(
+            limited,
+            tuple(0.42 if index % 2 == 0 else -0.42 for index in range(12)),
+        )
+        with self.assertRaisesRegex(ValueError, "finite and positive"):
+            limit_joint_target_step(previous, (0.0,) * 12, 0.0)
 
     def test_in_place_turn_is_adapted_to_small_forward_arc(self):
         self.assertTrue(command_is_in_place_turn((0.0, 0.0, 0.3), 0.03))

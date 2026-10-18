@@ -11,6 +11,7 @@ from qrs_patrol.system_safety import (
     command_guard_delay_exceeded,
     load_system_config,
     system_config_fingerprint,
+    update_pending_command,
 )
 
 
@@ -49,6 +50,12 @@ class HealthSupervisorTest(unittest.TestCase):
         self.assertFalse(command_guard_delay_exceeded(None, 20.0, 0.35))
         self.assertFalse(command_guard_delay_exceeded(10.0, 10.35, 0.35))
         self.assertTrue(command_guard_delay_exceeded(10.0, 10.351, 0.35))
+
+    def test_zero_raw_command_cancels_an_outstanding_motion_command(self):
+        pending = update_pending_command(None, 0.2, 10.0)
+        self.assertEqual(pending, 10.0)
+        self.assertEqual(update_pending_command(pending, 0.3, 10.1), 10.0)
+        self.assertIsNone(update_pending_command(pending, 0.0, 10.2))
 
     def test_critical_fault_requires_explicit_bounded_recovery(self):
         supervisor = HealthSupervisor(stable_seconds=1.0, maximum_attempts=2)

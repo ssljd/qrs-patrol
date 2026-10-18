@@ -21,6 +21,7 @@ import tf2_ros
 from qrs_patrol.system_safety import (
     HealthSupervisor,
     command_guard_delay_exceeded,
+    update_pending_command,
     load_system_config,
 )
 
@@ -270,11 +271,13 @@ class SystemHealthNode:
 
     def raw_command_callback(self, message):
         with self.lock:
-            if _speed(message) > 0.01:
-                now = self.wall_now()
+            now = self.wall_now()
+            speed = _speed(message)
+            self.pending_raw_nonzero_since = update_pending_command(
+                self.pending_raw_nonzero_since, speed, now
+            )
+            if speed > 0.01:
                 self.last_raw_nonzero = now
-                if self.pending_raw_nonzero_since is None:
-                    self.pending_raw_nonzero_since = now
 
     def guarded_command_callback(self, message):
         with self.lock:

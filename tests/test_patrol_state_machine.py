@@ -4,6 +4,8 @@ import sys
 import tempfile
 import unittest
 
+import yaml
+
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -30,6 +32,16 @@ class PatrolStateMachineTest(unittest.TestCase):
             {"checkpoint_01", "checkpoint_02", "checkpoint_03", "checkpoint_04"},
         )
         self.assertTrue(all(item["required"] for item in self.route["waypoints"]))
+
+    def test_dwa_uses_holonomic_tracking_without_aggressive_body_turning(self):
+        path = (
+            ROOT
+            / "ros_ws/src/qrs_patrol_navigation/config/dwa_local_planner.yaml"
+        )
+        planner = yaml.safe_load(path.read_text())["DWAPlannerROS"]
+        self.assertTrue(planner["holonomic_robot"])
+        self.assertEqual(planner["forward_point_distance"], 0.0)
+        self.assertLessEqual(planner["max_vel_theta"], 0.10)
 
     def test_required_checkpoint_cannot_silently_skip(self):
         document = {

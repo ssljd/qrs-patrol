@@ -8,9 +8,11 @@ DWAPlannerROS:
   min_vel_y: -0.15
   max_vel_trans: 0.25
   min_vel_trans: 0.04
-  max_vel_theta: 0.50
-  min_vel_theta: 0.12
-  min_in_place_vel_theta: 0.12
+  # The robot is holonomic: prefer lateral tracking and reserve yaw motion for
+  # gentle heading correction instead of rotating the body toward every path.
+  max_vel_theta: 0.10
+  min_vel_theta: 0.04
+  min_in_place_vel_theta: 0.04
   holonomic_robot: true
   penalize_negative_x: false
   yaw_goal_tolerance: 0.20
@@ -23,12 +25,12 @@ DWAPlannerROS:
   angular_sim_granularity: 0.025
   vx_samples: 12
   vy_samples: 10
-  vtheta_samples: 24
+  vtheta_samples: 9
   controller_frequency: 10.0
   path_distance_bias: 32.0
   goal_distance_bias: 24.0
   occdist_scale: 0.10
-  forward_point_distance: 0.30
+  forward_point_distance: 0.0
   stop_time_buffer: 0.20
   scaling_speed: 0.20
   max_scaling_factor: 0.20

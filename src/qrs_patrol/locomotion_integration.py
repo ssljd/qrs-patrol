@@ -280,6 +280,22 @@ def clamp_joint_targets(
     return clipped, sum(value != bounded for value, bounded in zip(values, clipped))
 
 
+def limit_joint_target_step(
+    previous: Sequence[float], targets: Sequence[float], maximum_step: float
+) -> Tuple[float, ...]:
+    """Move every joint target toward its destination without discontinuities."""
+
+    previous_values = _finite_vector(previous, 12, "previous joint targets")
+    target_values = _finite_vector(targets, 12, "joint targets")
+    step = float(maximum_step)
+    if not math.isfinite(step) or step <= 0.0:
+        raise ValueError("maximum joint target step must be finite and positive")
+    return tuple(
+        current + max(-step, min(step, target - current))
+        for current, target in zip(previous_values, target_values)
+    )
+
+
 def command_is_in_place_turn(
     command: Sequence[float], motion_threshold: float
 ) -> bool:
@@ -406,9 +422,10 @@ def stabilize_navigation_velocity(
     command = _finite_vector(command_xyz, 3, "command")
     if not math.isfinite(motion_threshold) or motion_threshold <= 0.0:
         raise ValueError("motion threshold must be positive")
-    # Small DWA steering corrections must still accumulate forward progress.
-    # Freeze only a deliberate turn (four times the general motion deadband).
-    if abs(command[2]) >= 4.0 * motion_threshold:
+    # A holonomic gait can translate while steering.  Suppress translation
+    # only for a true zero-radius turn; clearing it for every mixed angular
+    # command makes move_base believe that lateral/forward progress stopped.
+    if command_is_in_place_turn(command, motion_threshold):
         return (0.0, 0.0, 0.0)
     for index in (0, 1):
         if abs(command[index]) < motion_threshold:
