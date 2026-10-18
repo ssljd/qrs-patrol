@@ -3,12 +3,52 @@ import unittest
 from qrs_patrol.benchmark_episode import (
     assemble_episode_result,
     is_fall_sample,
+    observe_until,
     quaternion_tilt,
     resource_maxima,
 )
 
 
 class BenchmarkEpisodeTest(unittest.TestCase):
+    def test_bounded_observation_returns_false_instead_of_raising(self):
+        clock = {"now": 0.0}
+
+        def monotonic():
+            return clock["now"]
+
+        def sleep(seconds):
+            clock["now"] += seconds
+
+        observed = observe_until(
+            lambda: False,
+            0.2,
+            monotonic=monotonic,
+            sleep=sleep,
+            interval_seconds=0.05,
+        )
+
+        self.assertFalse(observed)
+        self.assertAlmostEqual(clock["now"], 0.2)
+
+    def test_bounded_observation_returns_true_when_outcome_arrives(self):
+        clock = {"now": 0.0}
+
+        def monotonic():
+            return clock["now"]
+
+        def sleep(seconds):
+            clock["now"] += seconds
+
+        self.assertTrue(
+            observe_until(
+                lambda: clock["now"] >= 0.1,
+                0.2,
+                monotonic=monotonic,
+                sleep=sleep,
+                interval_seconds=0.05,
+            )
+        )
+
     def test_quaternion_tilt_distinguishes_upright_from_fallen(self):
         self.assertAlmostEqual(quaternion_tilt(0.0, 0.0, 0.0, 1.0), 0.0)
         self.assertGreater(quaternion_tilt(0.8, 0.0, 0.0, 0.6), 1.0)

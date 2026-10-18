@@ -4,7 +4,36 @@ from __future__ import annotations
 
 import math
 import statistics
-from typing import Any, Dict, Mapping, Sequence
+import time
+from typing import Any, Callable, Dict, Mapping, Optional, Sequence
+
+
+def observe_until(
+    predicate: Callable[[], bool],
+    timeout_seconds: float,
+    *,
+    shutdown: Optional[Callable[[], bool]] = None,
+    monotonic: Callable[[], float] = time.monotonic,
+    sleep: Callable[[float], None] = time.sleep,
+    interval_seconds: float = 0.05,
+) -> bool:
+    """Observe a runtime outcome for a bounded wall-clock interval.
+
+    A missing benchmark outcome is a measured failure, not a probe crash.  The
+    caller can therefore persist ``False`` in its result while genuine setup or
+    I/O errors continue to raise normally.
+    """
+
+    deadline = monotonic() + max(0.0, float(timeout_seconds))
+    is_shutdown = shutdown or (lambda: False)
+    while not is_shutdown():
+        if predicate():
+            return True
+        remaining = deadline - monotonic()
+        if remaining <= 0.0:
+            return False
+        sleep(min(max(0.001, float(interval_seconds)), remaining))
+    return False
 
 
 def quaternion_tilt(x: float, y: float, z: float, w: float) -> float:

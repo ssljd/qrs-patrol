@@ -27,6 +27,7 @@ from qrs_patrol.benchmark import load_benchmark_protocol, profile_perturbations
 from qrs_patrol.benchmark_episode import (
     assemble_episode_result,
     is_fall_sample,
+    observe_until,
     quaternion_tilt,
 )
 from qrs_patrol.patrol_state_machine import build_mission_summary, load_route
@@ -750,10 +751,10 @@ class EpisodeProbe:
             summary = json.loads(self.arguments.summary.read_text(encoding="utf-8"))
         self.finalize_perturbation_evidence()
         if self.fault_expected:
-            self.wait_for(
+            observe_until(
                 lambda: self.fault_detected and self.fault_recovered,
                 15.0,
-                "fault detection and automatic recovery",
+                shutdown=rospy.is_shutdown,
             )
         if set(self.perturbation_evidence) != set(self.perturbations):
             raise RuntimeError("runtime perturbation evidence does not match the frozen profile")
