@@ -54,6 +54,11 @@ make visualize SCENARIO=<场景ID>
 只有需要新的运行编排行为时才修改 `src/qrs_patrol/visualization/launcher.py`。视觉识别算法
 属于 `perception/`，不能放进 `visualization/`。
 
+Isaac Gym场景不是ROS launch。新增强化学习场景时，应在
+`src/qrs_patrol/training/evaluation.py` 同时增加场景参数和说明，让正式Evaluator与
+`make rl-visualize` 共用同一实现，并更新[`SCENARIOS.md`](SCENARIOS.md)。禁止为Viewer
+复制一套独立地形参数。
+
 ## 添加或修改完整场景
 
 修改 `configs/runtime/scenes.yaml` 和对应的 Gazebo world，不要复制 `system.launch`。

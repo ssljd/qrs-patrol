@@ -5,6 +5,12 @@ E09--E16 acceptance scripts. Its default registry is
 `configs/visual_scenarios.yaml`; every scenario resolves to one ROS1 launch
 file and a declared set of launch arguments.
 
+The authoritative cross-backend catalog is `docs/SCENARIOS.md`. This contract
+covers ROS/Gazebo entries only. Isaac Gym scenes use
+`qrs_patrol.training.visualize` and `make rl-visualize SCENARIO=<id>` so that
+the interactive viewer and the formal evaluator share exactly the same scene
+configuration.
+
 ## Built-in scenarios
 
 - `model`: ANYmal C in the flat Gazebo world.

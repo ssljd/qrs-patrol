@@ -35,6 +35,8 @@ make test
 | `make visualize-list` | 列出可单独运行的可视化场景 | 否 |
 | `make visualize SCENARIO=locomotion` | 单独显示 PPO 四足运动 | 是 |
 | `make visualize SCENARIO=integrated_patrol` | 显示导航到 PPO 的完整巡检链 | 是 |
+| `make rl-visualize-list` | 列出六个 Isaac Gym 强化学习场景 | 否 |
+| `make rl-visualize SCENARIO=stairs` | 在 Preview 4 中显示一个强化学习场景 | 是 |
 | `make test` | Python 回归测试和生产目录约束 | 否 |
 
 日常演示优先使用 `make system`。它是唯一完整生产入口；`make visualize` 用于观察某个
@@ -74,6 +76,9 @@ scripts/run_system.sh --route /绝对路径/自定义路线.yaml
 不启动异常检测。自定义路线必须符合 `configs/runtime/patrol_route.yaml` 的结构。
 
 ## 4. 切换四个完整场景
+
+所有工业、Gazebo、Isaac Gym和验收子场景的完整说明集中在
+[`SCENARIOS.md`](SCENARIOS.md)，本节保留日常生产入口。
 
 四个场景不是四套系统；下面四条命令只替换 world/map/route：
 
@@ -130,6 +135,25 @@ scripts/visualize.sh terrain_slope --set spawn_x=-0.5
 ```
 
 新增可视化通常只需在 `configs/visual_scenarios.yaml` 增加一项，无需修改 Python。
+
+### 5.1 Isaac Gym训练/评测场景
+
+强化学习Viewer与Gazebo入口分开，使用固定的Preview 4环境：
+
+```bash
+make rl-visualize-list
+make rl-visualize-dry-run SCENARIO=flat_tracking
+make rl-visualize SCENARIO=flat_tracking
+make rl-visualize SCENARIO=slope
+make rl-visualize SCENARIO=stairs
+make rl-visualize SCENARIO=random_terrain
+make rl-visualize SCENARIO=push
+make rl-visualize SCENARIO=low_friction
+```
+
+默认Viewer加载当前生产策略对应的原始训练检查点。查看其他训练阶段时传入
+`CHECKPOINT_FILE=/绝对路径/model_300.pt`；显示步数使用 `STEPS=<数量>`。训练制度和每个
+场景的扰动含义见[场景手册](SCENARIOS.md#4-六个-isaac-gym-强化学习场景)。
 
 ## 6. 运行状态与故障注入
 

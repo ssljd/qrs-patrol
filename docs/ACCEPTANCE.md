@@ -81,8 +81,11 @@ make test
 make system-dry-run HEADLESS=1
 make visualize SCENARIO=locomotion
 make visualize SCENARIO=integrated_patrol
+make rl-visualize-dry-run SCENARIO=random_terrain
+make rl-visualize SCENARIO=flat_tracking
 make system
 ```
 
 快速验收用于交付检查，不会生成新的正式结论。正式结论必须使用 `scripts/experiments/`
 中的冻结入口并写入新的 `runs/P01/<实验>/<批次>/evidence/`。
+人工逐场景检查顺序和全部命令见[`SCENARIOS.md`](SCENARIOS.md)。

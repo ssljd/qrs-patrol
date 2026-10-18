@@ -16,6 +16,32 @@ EVALUATION_SCENARIOS: Tuple[str, ...] = (
     "push",
     "low_friction",
 )
+EVALUATION_SCENARIO_INFO: Dict[str, Dict[str, str]] = {
+    "flat_tracking": {
+        "title": "平地速度跟踪",
+        "description": "平整高摩擦地面，无外部推扰，用于观察基础步态和速度跟踪。",
+    },
+    "slope": {
+        "title": "坡地",
+        "description": "Isaac Gym 三角网格坡地，用于观察上坡、下坡和姿态稳定性。",
+    },
+    "stairs": {
+        "title": "台阶",
+        "description": "上、下台阶混合地形，用于观察抬脚、落脚和越障能力。",
+    },
+    "random_terrain": {
+        "title": "随机混合地形",
+        "description": "随机组合坡地、粗糙坡、台阶和离散地形的综合压力场景。",
+    },
+    "push": {
+        "title": "外力推扰",
+        "description": "平地运行期间周期性施加横向外扰，用于观察恢复和平衡能力。",
+    },
+    "low_friction": {
+        "title": "低摩擦",
+        "description": "降低接触摩擦的压力场景，用于观察打滑、姿态和步态恢复。",
+    },
+}
 EVALUATION_SEED = 42
 EVALUATION_EPISODES = 20
 EVALUATION_CHECKPOINT = 300
@@ -90,6 +116,45 @@ def scenario_settings(scenario: str) -> Dict[str, Any]:
             friction_range=[0.0, 0.0],
         )
     return common
+
+
+def configure_scenario_environment(
+    env_cfg: Any,
+    scenario: str,
+    num_envs: int,
+    seed: int,
+    episode_length_s: float = 20.0,
+) -> Dict[str, Any]:
+    """Apply one frozen evaluation scene to a legged_gym environment config."""
+
+    if num_envs < 1:
+        raise ValueError("scenario visualization requires at least one environment")
+    if episode_length_s <= 0:
+        raise ValueError("scenario episode length must be positive")
+    settings = scenario_settings(scenario)
+    env_cfg.seed = seed
+    env_cfg.env.num_envs = num_envs
+    env_cfg.env.episode_length_s = episode_length_s
+    env_cfg.noise.add_noise = False
+    env_cfg.commands.curriculum = False
+    env_cfg.domain_rand.randomize_base_mass = False
+    env_cfg.domain_rand.randomize_friction = settings["randomize_friction"]
+    env_cfg.domain_rand.friction_range = settings["friction_range"]
+    env_cfg.domain_rand.push_robots = settings["push_robots"]
+    env_cfg.domain_rand.push_interval_s = settings["push_interval_s"]
+    env_cfg.domain_rand.max_push_vel_xy = settings["max_push_vel_xy"]
+    env_cfg.asset.terminate_after_contacts_on = []
+    env_cfg.terrain.mesh_type = settings["mesh_type"]
+    env_cfg.terrain.measure_heights = False
+    env_cfg.terrain.curriculum = False
+    env_cfg.terrain.selected = False
+    env_cfg.terrain.num_rows = 4
+    env_cfg.terrain.num_cols = 5
+    env_cfg.terrain.max_init_terrain_level = 3
+    env_cfg.terrain.terrain_proportions = settings["terrain_proportions"]
+    env_cfg.terrain.static_friction = settings["static_friction"]
+    env_cfg.terrain.dynamic_friction = settings["dynamic_friction"]
+    return settings
 
 
 def summarize_episodes(episodes: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:

@@ -1,11 +1,14 @@
 PYTHON ?= python3
+RL_PYTHON ?= /home/sljd/anaconda3/envs/robotics_rl/bin/python
 PYTHON_BIN_DIR := $(patsubst %/,%,$(dir $(PYTHON)))
+RL_PYTHON_BIN_DIR := $(patsubst %/,%,$(dir $(RL_PYTHON)))
 QRS := PYTHONPATH=src $(PYTHON) -m qrs_patrol
 WORKSPACE_TMP ?= $(abspath ../../tmp)
 export PYTHONPYCACHEPREFIX := $(WORKSPACE_TMP)/pycache
 LEGACY_ENV := PATH=$(PYTHON_BIN_DIR):$(PATH) TORCH_EXTENSIONS_DIR=$(WORKSPACE_TMP)/cache/torch_extensions MPLCONFIGDIR=$(WORKSPACE_TMP)/cache/matplotlib PYTHONPYCACHEPREFIX=$(WORKSPACE_TMP)/pycache
+RL_VIEW_ENV := PATH=$(RL_PYTHON_BIN_DIR):$(PATH) TORCH_EXTENSIONS_DIR=$(WORKSPACE_TMP)/cache/torch_extensions MPLCONFIGDIR=$(WORKSPACE_TMP)/cache/matplotlib PYTHONPYCACHEPREFIX=$(WORKSPACE_TMP)/pycache
 
-.PHONY: smoke ros-build preflight train scale baseline ablation robust-debug robust-scale robust robustness-report export-policy verify-policy viewer metrics eval eval-suite ablation-report e06-train-batch e06-eval-batch e06-audit e07-train-batch e07-eval-batch e08-export e09-preflight e10-validate e11-validate e12-validate e13-validate e14-validate e15-select-policy e15-validate e15-terrain-validate e15-patrol-validate e16-validate e17-plan e17-audit e17-validate visualize-list visualize-dry-run visualize system-dry-run system fault report test
+.PHONY: smoke ros-build preflight train scale baseline ablation robust-debug robust-scale robust robustness-report export-policy verify-policy viewer rl-visualize-list rl-visualize-dry-run rl-visualize metrics eval eval-suite ablation-report e06-train-batch e06-eval-batch e06-audit e07-train-batch e07-eval-batch e08-export e09-preflight e10-validate e11-validate e12-validate e13-validate e14-validate e15-select-policy e15-validate e15-terrain-validate e15-patrol-validate e16-validate e17-plan e17-audit e17-validate visualize-list visualize-dry-run visualize system-dry-run system fault report test
 
 smoke:
 	$(QRS) smoke
@@ -81,6 +84,16 @@ viewer:
 	@test -n "$(LOG_ROOT)" || (echo "LOG_ROOT is required" >&2; exit 2)
 	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
 	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.runner viewer --log-root "$(LOG_ROOT)" --viewer-steps "$(or $(STEPS),600)" --task anymal_c_flat --num_envs 1 $(if $(LOAD_RUN),--load_run "$(LOAD_RUN)",) $(if $(CHECKPOINT),--checkpoint "$(CHECKPOINT)",)
+rl-visualize-list:
+	PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.visualize --list
+rl-visualize-dry-run:
+	@case "$(SCENARIO)" in flat_tracking|slope|stairs|random_terrain|push|low_friction) ;; *) echo "SCENARIO must be flat_tracking, slope, stairs, random_terrain, push, or low_friction" >&2; exit 2;; esac
+	PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.visualize --scenario "$(SCENARIO)" --steps "$(or $(STEPS),600)" --dry-run $(if $(CHECKPOINT_FILE),--checkpoint-file "$(CHECKPOINT_FILE)",)
+rl-visualize:
+	@case "$(SCENARIO)" in flat_tracking|slope|stairs|random_terrain|push|low_friction) ;; *) echo "SCENARIO must be flat_tracking, slope, stairs, random_terrain, push, or low_friction" >&2; exit 2;; esac
+	@test -x "$(RL_PYTHON)" || (echo "RL_PYTHON is not executable: $(RL_PYTHON)" >&2; exit 2)
+	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
+	$(RL_VIEW_ENV) PYTHONPATH=src $(RL_PYTHON) -m qrs_patrol.training.visualize --scenario "$(SCENARIO)" --steps "$(or $(STEPS),600)" $(if $(CHECKPOINT_FILE),--checkpoint-file "$(CHECKPOINT_FILE)",)
 metrics:
 	@test -n "$(LOG)" || (echo "LOG is required" >&2; exit 2)
 	@test -n "$(OUTPUT)" || (echo "OUTPUT is required" >&2; exit 2)

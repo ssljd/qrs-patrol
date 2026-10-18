@@ -1,5 +1,8 @@
 # E13 obstacle-avoidance contract
 
+The five obstacle scenarios and their visualization command are indexed in
+[`docs/SCENARIOS.md`](../docs/SCENARIOS.md).
+
 E13 adds a ROS1 `move_base` navigation layer above the E11 M0 localization
 baseline. The global planner is `global_planner/GlobalPlanner`; the local
 planner is `dwa_local_planner/DWAPlannerROS`. Planner velocity output is

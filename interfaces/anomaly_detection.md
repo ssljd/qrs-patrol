@@ -1,5 +1,8 @@
 # E14 visual-anomaly contract
 
+The five visual states and their launch command are indexed in
+[`docs/SCENARIOS.md`](../docs/SCENARIOS.md).
+
 E14 separates the replaceable image algorithm from ROS transport and the
 experiment harness. `qrs_patrol.perception.anomaly.detect_bgr` is the
 current lightweight baseline; `anomaly_detector_node.py` only converts camera

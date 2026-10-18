@@ -17,9 +17,9 @@ from qrs_patrol.training.evaluation import (
     FALL_MAXIMUM_BASE_HEIGHT_M,
     FALL_MINIMUM_DURATION_S,
     FALL_MINIMUM_TILT_DEG,
+    configure_scenario_environment,
     fall_duration_steps,
     prepare_output_directory,
-    scenario_settings,
     sha256_file,
     summarize_episodes,
     validate_evaluation_arguments,
@@ -49,33 +49,6 @@ def _legged_gym_arguments(argv: Sequence[str]):
         return get_args()
     finally:
         sys.argv = original
-
-
-def _configure_environment(env_cfg, scenario: str, episodes: int, seed: int) -> Dict[str, Any]:
-    settings = scenario_settings(scenario)
-    env_cfg.seed = seed
-    env_cfg.env.num_envs = episodes
-    env_cfg.env.episode_length_s = 20.0
-    env_cfg.noise.add_noise = False
-    env_cfg.commands.curriculum = False
-    env_cfg.domain_rand.randomize_base_mass = False
-    env_cfg.domain_rand.randomize_friction = settings["randomize_friction"]
-    env_cfg.domain_rand.friction_range = settings["friction_range"]
-    env_cfg.domain_rand.push_robots = settings["push_robots"]
-    env_cfg.domain_rand.push_interval_s = settings["push_interval_s"]
-    env_cfg.domain_rand.max_push_vel_xy = settings["max_push_vel_xy"]
-    env_cfg.asset.terminate_after_contacts_on = []
-    env_cfg.terrain.mesh_type = settings["mesh_type"]
-    env_cfg.terrain.measure_heights = False
-    env_cfg.terrain.curriculum = False
-    env_cfg.terrain.selected = False
-    env_cfg.terrain.num_rows = 4
-    env_cfg.terrain.num_cols = 5
-    env_cfg.terrain.max_init_terrain_level = 3
-    env_cfg.terrain.terrain_proportions = settings["terrain_proportions"]
-    env_cfg.terrain.static_friction = settings["static_friction"]
-    env_cfg.terrain.dynamic_friction = settings["dynamic_friction"]
-    return settings
 
 
 def _tensor_list(value) -> List[float]:
@@ -242,7 +215,9 @@ def run(argv: Sequence[str]) -> Dict[str, Any]:
     registered_env_cfg, registered_train_cfg = task_registry.get_cfgs(name=gym_args.task)
     env_cfg = copy.deepcopy(registered_env_cfg)
     train_cfg = copy.deepcopy(registered_train_cfg)
-    settings = _configure_environment(env_cfg, qrs_args.scenario, qrs_args.episodes, gym_args.seed)
+    settings = configure_scenario_environment(
+        env_cfg, qrs_args.scenario, qrs_args.episodes, gym_args.seed
+    )
     protocol = {
         "task": gym_args.task,
         "scenario": qrs_args.scenario,

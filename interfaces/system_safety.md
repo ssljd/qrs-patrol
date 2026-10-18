@@ -1,5 +1,8 @@
 # P01 unified system and safety contract
 
+The four production worlds, eight fault cases and manual launch commands are
+indexed in [`docs/SCENARIOS.md`](../docs/SCENARIOS.md).
+
 The production runtime replaces stage-by-stage entry points with one composition root:
 `configs/runtime/system.yaml`. The file selects the accepted robot, world, policy,
 map, route, navigation, perception and safety components. It deliberately does

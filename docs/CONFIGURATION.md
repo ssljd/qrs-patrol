@@ -44,6 +44,9 @@ move_base 清图与重规划，连续 6 秒后进入 `DEGRADED`，并由运动�
 
 ## 场景和验收矩阵
 
+所有场景ID、用途、启动与可视化命令见[`SCENARIOS.md`](SCENARIOS.md)。生产工业场景、
+Gazebo功能场景和Isaac Gym训练评测场景分别由不同配置拥有，修改时不得复制参数。
+
 场景 ID 为 `substation_room`、`manufacturing_floor`、`warehouse_park` 和
 `underground_passage`。修改可通行结构时，必须同步地图和路线，并重跑定位、避障、巡检与 E17。
 
@@ -52,6 +55,10 @@ M0 每场景 10 回合、不少于 3 个种子；M1 每场景 30 回合、不少
 `benchmark.yaml` 维护，审计器重算覆盖、比率、最大值和 Macro-F1。每回合必须记录
 `profile`、`applied_perturbations` 和逐项 `perturbation_evidence`；条件名称本身不作为扰动
 已实施的证据。M0 每个条件恰有两个 profile，二者的扰动并集覆盖该条件全部要求。
+
+六个强化学习场景的冻结参数由 `src/qrs_patrol/training/evaluation.py` 拥有，并由正式
+Evaluator和交互Viewer共同调用。修改 `scenario_settings()` 后必须同时重跑单元测试、
+六场景评测和 `make rl-visualize-dry-run SCENARIO=<场景>`，不能只更新文档。
 
 ## 运动配置
 

@@ -13,6 +13,18 @@ E01～E17 是项目形成过程中的可复现实验编号，不是当前生产�
 这些文件不会由 `make system` 直接选择。生产系统只通过中性的组合根和发布清单引用已经
 验收的策略与地图证据。
 
+场景名称、训练制度、Viewer入口和生产入口的统一对照见
+[`SCENARIOS.md`](SCENARIOS.md)。E05/E06/E07共享六场景评测集：`flat_tracking`、`slope`、
+`stairs`、`random_terrain`、`push`、`low_friction`。正式评测无窗口；人工复核使用：
+
+```bash
+make rl-visualize-list
+make rl-visualize SCENARIO=random_terrain
+```
+
+`ppo_base`、`dr0`、`dr1`、`dr2`、`dr3` 是训练制度，不是另外五个固定地形。可通过
+`CHECKPOINT_FILE=<检查点>` 把任一制度的策略放进同一个六场景Viewer比较。
+
 实验入口仍保留在 Makefile，例如：
 
 ```bash

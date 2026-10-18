@@ -1,5 +1,8 @@
 # P01 catkin source space
 
+The complete industrial, Gazebo/RViz and Isaac Gym scene catalog is maintained
+in [`docs/SCENARIOS.md`](../../docs/SCENARIOS.md).
+
 Production packages use functional launch and configuration names. Stage-named
 assets are retained only inside package-level `experiments/` directories.
 

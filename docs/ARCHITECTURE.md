@@ -90,6 +90,19 @@ simulation  navigation  perception  locomotion
 `qrs_patrol.benchmarking.campaign` 是与 ROS 解耦的计划/审计层，只从每回合原始记录重算结论，
 不会把评测真值反馈给策略或导航。
 
+## 场景分层
+
+项目场景由三个互不替代的入口管理：`configs/runtime/scenes.yaml` 管理4个完整工业系统，
+`configs/visual_scenarios.yaml` 管理12个Gazebo/RViz组件演示，
+`qrs_patrol.training.evaluation` 管理6个Isaac Gym训练评测环境。工业场景通过
+`make system SCENE=...` 启动，Gazebo功能场景通过 `make visualize SCENARIO=...` 启动，
+强化学习场景通过 `make rl-visualize SCENARIO=...` 启动。完整映射见
+[`SCENARIOS.md`](SCENARIOS.md)。
+
+Isaac Gym Viewer只复用场景配置和检查点，不参与生产ROS数据流，也不生成正式验收结论。
+训练制度 `ppo_base/dr0～dr3` 描述随机化如何逐层加入；六个Viewer场景描述策略被放到什么
+环境中观察，二者不能混为同一维度。
+
 ## 稳定接口
 
 - 策略输入：48 维观测；策略输出：12 维动作。

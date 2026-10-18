@@ -386,6 +386,10 @@ BATCH_ID=<原批次> scripts/experiments/p01_e17_validate_four_scenes.sh --resum
 
 ## 路径和温控
 
+所有场景的分类、说明和逐项可视化命令见 `docs/SCENARIOS.md`。ROS/Gazebo入口使用
+`make visualize SCENARIO=...`，Isaac Gym Preview 4入口使用
+`make rl-visualize SCENARIO=...`；二者均把缓存写入工作区顶层 `tmp/`。
+
 - 项目路径由脚本自身位置推导，不再写死用户主目录。
 - E06/E07 训练在启动前核对 `legged_gym` 固定提交和 `rsl_rl` 的 `v1.0.2` 提交，版本漂移时立即停止。
 - `WORKSPACE_TMP` 默认指向工作区顶层的 `tmp/`，Torch 扩展、Matplotlib 和 Python 缓存均写入其中。
