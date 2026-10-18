@@ -10,7 +10,7 @@ from pathlib import Path
 import time
 from typing import Any, Dict, Mapping, Optional
 
-from qrs_patrol.patrol_state_machine import (
+from qrs_patrol.navigation.mission import (
     build_mission_summary,
     compute_guidance,
     load_json,

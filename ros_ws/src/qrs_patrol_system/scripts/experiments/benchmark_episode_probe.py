@@ -23,14 +23,14 @@ from std_msgs.msg import String
 from std_srvs.srv import Trigger
 import yaml
 
-from qrs_patrol.benchmark import load_benchmark_protocol, profile_perturbations
-from qrs_patrol.benchmark_episode import (
+from qrs_patrol.benchmarking.campaign import load_benchmark_protocol, profile_perturbations
+from qrs_patrol.benchmarking.episode import (
     assemble_episode_result,
     is_fall_sample,
     observe_until,
     quaternion_tilt,
 )
-from qrs_patrol.patrol_state_machine import build_mission_summary, load_route
+from qrs_patrol.navigation.mission import build_mission_summary, load_route
 
 
 ANOMALY_CLASSES = (

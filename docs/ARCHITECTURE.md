@@ -28,7 +28,16 @@ Gazebo 原始传感器。健康监督可以请求 locomotion safe-stop，但不�
 |---|---|
 | `configs/runtime/` | 生产系统的组合、场景、验收、运动、路线、地图和感知参数 |
 | `release/` | 选择已验收策略和证据的发布清单 |
-| `src/qrs_patrol/` | 与 ROS 解耦的算法、校验、启动编排和审计逻辑 |
+| `src/qrs_patrol/locomotion/` | 运动接口、观测/限幅/里程计、策略封装及地形验收 |
+| `src/qrs_patrol/navigation/` | 巡检状态机、障碍处理、定位和任务验收 |
+| `src/qrs_patrol/perception/` | 计算机视觉异常检测及独立验收 |
+| `src/qrs_patrol/training/` | Isaac Gym/PPO 训练、评测、导出、消融和鲁棒性报告 |
+| `src/qrs_patrol/simulation/` | Gazebo 模型与传感器链审计 |
+| `src/qrs_patrol/benchmarking/` | 四场景计划、逐回合组装和独立审计 |
+| `src/qrs_patrol/system/` | 最终生产启动和安全状态机 |
+| `src/qrs_patrol/visualization/` | Gazebo/RViz 场景注册和启动编排，不包含视觉识别算法 |
+| `src/qrs_patrol/environment/` | Isaac Gym、ROS 和外部仓库环境预检 |
+| `src/qrs_patrol/experiments/` | 必须保留的历史实验专用审计，不作为生产入口 |
 | `ros_ws/src/qrs_patrol_bringup` | Gazebo 世界、机器人生成和基础仿真 launch |
 | `ros_ws/src/qrs_patrol_control` | 策略观测、命令限制、关节控制和腿式里程计 |
 | `ros_ws/src/qrs_patrol_navigation` | AMCL、move_base/DWA、路线任务 |
@@ -42,7 +51,7 @@ Gazebo 原始传感器。健康监督可以请求 locomotion safe-stop，但不�
 ```text
 make system
   -> scripts/run_system.sh
-  -> qrs_patrol.system_launcher
+  -> qrs_patrol.system.launcher
   -> configs/runtime/system.yaml
   -> release/production.yaml
   -> qrs_patrol_system/launch/system.launch
@@ -50,8 +59,26 @@ make system
   -> locomotion.launch + simulation.launch
 ```
 
-`system_launcher` 在启动前验证所有组件文件和发布产物，计算组合指纹，然后把每次运行输出
+`qrs_patrol.system.launcher` 在启动前验证所有组件文件和发布产物，计算组合指纹，然后把每次运行输出
 定向到工作区顶层 `tmp/system/`。正式 E16 审计会记录同一套配置指纹。
+
+## Python 包依赖方向
+
+```text
+training ──导出──> policy.pt ──加载──> locomotion
+                                      │
+simulation  navigation  perception  locomotion
+          \       |          |       /
+           \------ benchmarking ----/
+                       |
+                 system / visualization
+                       |
+                   ROS 适配层
+```
+
+生产领域包不得反向依赖 `training` 或 `experiments`。`perception` 表示图像算法，
+`visualization` 仅表示 Gazebo/RViz 展示；二者不能混用。ROS 消息转换继续留在
+`ros_ws/src/`，可独立测试的计算、协议和审计逻辑留在 `src/qrs_patrol/`。
 
 ## 四场景统一方式
 
@@ -60,7 +87,7 @@ make system
 校验场景资源，所以切换场景不会绕过生产配置和发布清单。
 
 `configs/runtime/benchmark.yaml` 固定 M0/M1 预算、C0～C4 覆盖和指标门槛。
-`qrs_patrol.benchmark` 是与 ROS 解耦的计划/审计层，只从每回合原始记录重算结论，
+`qrs_patrol.benchmarking.campaign` 是与 ROS 解耦的计划/审计层，只从每回合原始记录重算结论，
 不会把评测真值反馈给策略或导航。
 
 ## 稳定接口

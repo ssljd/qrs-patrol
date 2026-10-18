@@ -228,7 +228,7 @@ rostopic list >"$evidence/rostopic-list.txt"
 rostopic echo -n 1 /p01/patrol/state >"$evidence/final-state-topic.txt"
 grep -q 'FINISHED' "$evidence/final-state-topic.txt"
 
-"$ros_python" -m qrs_patrol.mission_validation \
+"$ros_python" -m qrs_patrol.navigation.validation.mission \
   --route "$route" --summary "$summary" --output "$evidence/mission-audit.json" \
   >"$evidence/mission-audit.log" 2>&1
 printf '0\n' >"$evidence/mission-audit.status"

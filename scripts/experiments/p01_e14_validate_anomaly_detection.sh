@@ -157,7 +157,7 @@ rostopic list >"$evidence/rostopic-list.txt"
 "$ros_python" -c 'import json,sys; p=json.load(open(sys.argv[1])); assert p["status"] == "complete" and p["samples"] == 105; print("FINISHED")' \
   "$dataset/COMPLETE.json" >"$evidence/final-state.txt"
 
-"$ros_python" -m qrs_patrol.anomaly_validation \
+"$ros_python" -m qrs_patrol.perception.validation \
   --protocol "$protocol" --dataset "$dataset" \
   --output "$evidence/anomaly-audit.json" \
   --predictions "$evidence/anomaly-predictions.jsonl" \

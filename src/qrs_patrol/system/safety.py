@@ -12,7 +12,7 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 import yaml
 
-from .benchmark import load_benchmark_protocol, load_scene_catalog
+from qrs_patrol.benchmarking.campaign import load_benchmark_protocol, load_scene_catalog
 
 
 STATES = ("NORMAL", "WARNING", "DEGRADED", "SAFE_STOP", "RECOVERY", "ABORTED")

@@ -18,7 +18,7 @@ from std_msgs.msg import Bool, Float64MultiArray, String
 from std_srvs.srv import SetBool, Trigger, TriggerResponse
 import tf2_ros
 
-from qrs_patrol.system_safety import (
+from qrs_patrol.system.safety import (
     HealthSupervisor,
     command_guard_delay_exceeded,
     update_pending_command,

@@ -20,78 +20,78 @@ preflight:
 train:
 	@test -n "$(LOG_ROOT)" || (echo "LOG_ROOT is required" >&2; exit 2)
 	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
-	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy train --log-root "$(LOG_ROOT)" --task anymal_c_flat --num_envs 64 --seed "$(or $(SEED),0)" --max_iterations 5 --run_name "$(or $(RUN_NAME),e02_s$(or $(SEED),0))" --headless
+	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.runner train --log-root "$(LOG_ROOT)" --task anymal_c_flat --num_envs 64 --seed "$(or $(SEED),0)" --max_iterations 5 --run_name "$(or $(RUN_NAME),e02_s$(or $(SEED),0))" --headless
 scale:
 	@test -n "$(LOG_ROOT)" || (echo "LOG_ROOT is required" >&2; exit 2)
 	@case "$(NUM_ENVS)" in 512|1024|2048) ;; *) echo "NUM_ENVS must be 512, 1024, or 2048" >&2; exit 2;; esac
 	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
-	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy train --scale-stage --log-root "$(LOG_ROOT)" --task anymal_c_flat --num_envs "$(NUM_ENVS)" --seed "$(or $(SEED),0)" --max_iterations 5 --run_name "$(or $(RUN_NAME),e03_n$(NUM_ENVS)_s$(or $(SEED),0))" --headless
+	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.runner train --scale-stage --log-root "$(LOG_ROOT)" --task anymal_c_flat --num_envs "$(NUM_ENVS)" --seed "$(or $(SEED),0)" --max_iterations 5 --run_name "$(or $(RUN_NAME),e03_n$(NUM_ENVS)_s$(or $(SEED),0))" --headless
 baseline:
 	@test -n "$(LOG_ROOT)" || (echo "LOG_ROOT is required" >&2; exit 2)
 	@case "$(SEED)" in 0|1|2) ;; *) echo "SEED must be 0, 1, or 2" >&2; exit 2;; esac
 	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
-	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy train --baseline-stage --log-root "$(LOG_ROOT)" --task anymal_c_flat --num_envs 2048 --seed "$(SEED)" --max_iterations 300 --run_name "$(or $(RUN_NAME),e04_s$(SEED))" --headless
+	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.runner train --baseline-stage --log-root "$(LOG_ROOT)" --task anymal_c_flat --num_envs 2048 --seed "$(SEED)" --max_iterations 300 --run_name "$(or $(RUN_NAME),e04_s$(SEED))" --headless
 ablation:
 	@test -n "$(LOG_ROOT)" || (echo "LOG_ROOT is required" >&2; exit 2)
 	@case "$(SEED)" in 0|1|2) ;; *) echo "SEED must be 0, 1, or 2" >&2; exit 2;; esac
 	@case "$(VARIANT)" in orientation_x2|tracking_lin_vel_x2|action_rate_x2) ;; *) echo "invalid VARIANT" >&2; exit 2;; esac
 	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
-	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy train --ablation-stage --ablation "$(VARIANT)" --log-root "$(LOG_ROOT)" --task anymal_c_flat --num_envs 2048 --seed "$(SEED)" --max_iterations 300 --run_name "$(or $(RUN_NAME),e06_$(VARIANT)_s$(SEED))" --headless
+	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.runner train --ablation-stage --ablation "$(VARIANT)" --log-root "$(LOG_ROOT)" --task anymal_c_flat --num_envs 2048 --seed "$(SEED)" --max_iterations 300 --run_name "$(or $(RUN_NAME),e06_$(VARIANT)_s$(SEED))" --headless
 robust-debug:
 	@test -n "$(LOG_ROOT)" || (echo "LOG_ROOT is required" >&2; exit 2)
 	@case "$(PHASE)" in dr0|dr1|dr2|dr3) ;; *) echo "PHASE must be dr0, dr1, dr2, or dr3" >&2; exit 2;; esac
 	@case "$(or $(SEED),0)" in 0|1|2) ;; *) echo "SEED must be 0, 1, or 2" >&2; exit 2;; esac
 	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
-	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy train --robust-stage "$(PHASE)" --robust-debug --log-root "$(LOG_ROOT)" --task qrs_anymal_c_robust --num_envs 64 --seed "$(or $(SEED),0)" --max_iterations 5 --run_name "$(or $(RUN_NAME),e07_debug_$(PHASE)_s$(or $(SEED),0))" --headless
+	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.runner train --robust-stage "$(PHASE)" --robust-debug --log-root "$(LOG_ROOT)" --task qrs_anymal_c_robust --num_envs 64 --seed "$(or $(SEED),0)" --max_iterations 5 --run_name "$(or $(RUN_NAME),e07_debug_$(PHASE)_s$(or $(SEED),0))" --headless
 robust-scale:
 	@test -n "$(LOG_ROOT)" || (echo "LOG_ROOT is required" >&2; exit 2)
 	@case "$(PHASE)" in dr0|dr1|dr2|dr3) ;; *) echo "PHASE must be dr0, dr1, dr2, or dr3" >&2; exit 2;; esac
 	@case "$(NUM_ENVS)" in 512|1024|2048) ;; *) echo "NUM_ENVS must be 512, 1024, or 2048" >&2; exit 2;; esac
 	@case "$(or $(SEED),0)" in 0|1|2) ;; *) echo "SEED must be 0, 1, or 2" >&2; exit 2;; esac
 	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
-	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy train --robust-stage "$(PHASE)" --robust-scale-stage --log-root "$(LOG_ROOT)" --task qrs_anymal_c_robust --num_envs "$(NUM_ENVS)" --seed "$(or $(SEED),0)" --max_iterations 5 --run_name "$(or $(RUN_NAME),e07_scale_$(PHASE)_n$(NUM_ENVS)_s$(or $(SEED),0))" --headless
+	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.runner train --robust-stage "$(PHASE)" --robust-scale-stage --log-root "$(LOG_ROOT)" --task qrs_anymal_c_robust --num_envs "$(NUM_ENVS)" --seed "$(or $(SEED),0)" --max_iterations 5 --run_name "$(or $(RUN_NAME),e07_scale_$(PHASE)_n$(NUM_ENVS)_s$(or $(SEED),0))" --headless
 robust:
 	@test -n "$(LOG_ROOT)" || (echo "LOG_ROOT is required" >&2; exit 2)
 	@case "$(PHASE)" in dr0|dr1|dr2|dr3) ;; *) echo "PHASE must be dr0, dr1, dr2, or dr3" >&2; exit 2;; esac
 	@case "$(SEED)" in 0|1|2) ;; *) echo "SEED must be 0, 1, or 2" >&2; exit 2;; esac
 	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
-	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy train --robust-stage "$(PHASE)" --log-root "$(LOG_ROOT)" --task qrs_anymal_c_robust --num_envs 2048 --seed "$(SEED)" --max_iterations 300 --run_name "$(or $(RUN_NAME),e07_$(PHASE)_s$(SEED))" --headless
+	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.runner train --robust-stage "$(PHASE)" --log-root "$(LOG_ROOT)" --task qrs_anymal_c_robust --num_envs 2048 --seed "$(SEED)" --max_iterations 300 --run_name "$(or $(RUN_NAME),e07_$(PHASE)_s$(SEED))" --headless
 robustness-report:
 	@test -n "$(RUNS_ROOT)" || (echo "RUNS_ROOT is required" >&2; exit 2)
 	@test -n "$(BASELINE)" || (echo "BASELINE is required" >&2; exit 2)
 	@test -n "$(BATCH_ID)" || (echo "BATCH_ID is required" >&2; exit 2)
 	@test -n "$(OUTPUT_JSON)" || (echo "OUTPUT_JSON is required" >&2; exit 2)
 	@test -n "$(OUTPUT_MD)" || (echo "OUTPUT_MD is required" >&2; exit 2)
-	PYTHONPATH=src $(PYTHON) -m qrs_patrol.robustness_report --runs-root "$(RUNS_ROOT)" --baseline "$(BASELINE)" --config configs/experiments/e07_robustness.json --batch-id "$(BATCH_ID)" --output-json "$(OUTPUT_JSON)" --output-md "$(OUTPUT_MD)"
+	PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.reports.robustness --runs-root "$(RUNS_ROOT)" --baseline "$(BASELINE)" --config configs/experiments/e07_robustness.json --batch-id "$(BATCH_ID)" --output-json "$(OUTPUT_JSON)" --output-md "$(OUTPUT_MD)"
 export-policy:
 	@test -n "$(TRAINING_ROOT)" || (echo "TRAINING_ROOT is required" >&2; exit 2)
 	@test -n "$(LOAD_RUN)" || (echo "LOAD_RUN is required" >&2; exit 2)
 	@test -n "$(OUTPUT)" || (echo "OUTPUT is required" >&2; exit 2)
 	@test -n "$(FIXED_SAMPLES)" || (echo "FIXED_SAMPLES is required" >&2; exit 2)
 	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
-	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy_export --training-log-root "$(TRAINING_ROOT)" --output "$(OUTPUT)" --fixed-samples "$(FIXED_SAMPLES)" --source-phase dr2 --source-seed 2 --sample-count 64 --task anymal_c_flat --num_envs 4 --seed 42 --load_run "$(LOAD_RUN)" --checkpoint 300 --headless
+	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.export --training-log-root "$(TRAINING_ROOT)" --output "$(OUTPUT)" --fixed-samples "$(FIXED_SAMPLES)" --source-phase dr2 --source-seed 2 --sample-count 64 --task anymal_c_flat --num_envs 4 --seed 42 --load_run "$(LOAD_RUN)" --checkpoint 300 --headless
 verify-policy:
 	@test -n "$(MODEL)" || (echo "MODEL is required" >&2; exit 2)
 	@test -n "$(MANIFEST)" || (echo "MANIFEST is required" >&2; exit 2)
 	@test -n "$(SAMPLES)" || (echo "SAMPLES is required" >&2; exit 2)
 	@test -n "$(OUTPUT)" || (echo "OUTPUT is required" >&2; exit 2)
 	@mkdir -p "$(WORKSPACE_TMP)/pycache"
-	CUDA_VISIBLE_DEVICES= PYTHONPYCACHEPREFIX=$(WORKSPACE_TMP)/pycache PYTHONPATH=src $(PYTHON) -m qrs_patrol.policy_inference --model "$(MODEL)" --manifest "$(MANIFEST)" --samples "$(SAMPLES)" --output "$(OUTPUT)" --warmup 1000 --iterations 10000 --threads 1
+	CUDA_VISIBLE_DEVICES= PYTHONPYCACHEPREFIX=$(WORKSPACE_TMP)/pycache PYTHONPATH=src $(PYTHON) -m qrs_patrol.locomotion.inference --model "$(MODEL)" --manifest "$(MANIFEST)" --samples "$(SAMPLES)" --output "$(OUTPUT)" --warmup 1000 --iterations 10000 --threads 1
 viewer:
 	@test -n "$(LOG_ROOT)" || (echo "LOG_ROOT is required" >&2; exit 2)
 	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
-	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy viewer --log-root "$(LOG_ROOT)" --viewer-steps "$(or $(STEPS),600)" --task anymal_c_flat --num_envs 1 $(if $(LOAD_RUN),--load_run "$(LOAD_RUN)",) $(if $(CHECKPOINT),--checkpoint "$(CHECKPOINT)",)
+	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.runner viewer --log-root "$(LOG_ROOT)" --viewer-steps "$(or $(STEPS),600)" --task anymal_c_flat --num_envs 1 $(if $(LOAD_RUN),--load_run "$(LOAD_RUN)",) $(if $(CHECKPOINT),--checkpoint "$(CHECKPOINT)",)
 metrics:
 	@test -n "$(LOG)" || (echo "LOG is required" >&2; exit 2)
 	@test -n "$(OUTPUT)" || (echo "OUTPUT is required" >&2; exit 2)
-	PYTHONPATH=src $(PYTHON) -m qrs_patrol.training_metrics --log "$(LOG)" --output "$(OUTPUT)"
+	PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.metrics --log "$(LOG)" --output "$(OUTPUT)"
 eval:
 	@test -n "$(TRAINING_ROOT)" || (echo "TRAINING_ROOT is required" >&2; exit 2)
 	@test -n "$(LOAD_RUN)" || (echo "LOAD_RUN is required" >&2; exit 2)
 	@test -n "$(OUTPUT)" || (echo "OUTPUT is required" >&2; exit 2)
 	@case "$(SCENARIO)" in flat_tracking|slope|stairs|random_terrain|push|low_friction) ;; *) echo "invalid SCENARIO" >&2; exit 2;; esac
 	@mkdir -p "$(WORKSPACE_TMP)/cache/torch_extensions" "$(WORKSPACE_TMP)/cache/matplotlib" "$(WORKSPACE_TMP)/pycache"
-	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.legacy_eval --training-log-root "$(TRAINING_ROOT)" --output "$(OUTPUT)" --scenario "$(SCENARIO)" --episodes 20 --task anymal_c_flat --num_envs 20 --seed 42 --load_run "$(LOAD_RUN)" --checkpoint 300 --headless
+	$(LEGACY_ENV) PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.evaluate --training-log-root "$(TRAINING_ROOT)" --output "$(OUTPUT)" --scenario "$(SCENARIO)" --episodes 20 --task anymal_c_flat --num_envs 20 --seed 42 --load_run "$(LOAD_RUN)" --checkpoint 300 --headless
 eval-suite:
 	@test -n "$(TRAINING_ROOT)" || (echo "TRAINING_ROOT is required" >&2; exit 2)
 	@test -n "$(LOAD_RUN)" || (echo "LOAD_RUN is required" >&2; exit 2)
@@ -104,7 +104,7 @@ ablation-report:
 	@test -n "$(BASELINE)" || (echo "BASELINE is required" >&2; exit 2)
 	@test -n "$(OUTPUT_JSON)" || (echo "OUTPUT_JSON is required" >&2; exit 2)
 	@test -n "$(OUTPUT_MD)" || (echo "OUTPUT_MD is required" >&2; exit 2)
-	PYTHONPATH=src $(PYTHON) -m qrs_patrol.ablation_report --runs-root "$(RUNS_ROOT)" --baseline "$(BASELINE)" --config configs/experiments/e06_ablations.json --output-json "$(OUTPUT_JSON)" --output-md "$(OUTPUT_MD)" $(if $(BATCH_ID),--batch-id "$(BATCH_ID)",)
+	PYTHONPATH=src $(PYTHON) -m qrs_patrol.training.reports.ablation --runs-root "$(RUNS_ROOT)" --baseline "$(BASELINE)" --config configs/experiments/e06_ablations.json --output-json "$(OUTPUT_JSON)" --output-md "$(OUTPUT_MD)" $(if $(BATCH_ID),--batch-id "$(BATCH_ID)",)
 e06-train-batch:
 	PYTHON="$(PYTHON)" WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) scripts/experiments/p01_e06_train_reward_ablations.sh
 e06-eval-batch:
@@ -140,11 +140,11 @@ e15-patrol-validate:
 e16-validate:
 	WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) $(if $(M0_BATCH_ID),M0_BATCH_ID="$(M0_BATCH_ID)",) $(if $(TERRAIN_BATCH_ID),TERRAIN_BATCH_ID="$(TERRAIN_BATCH_ID)",) $(if $(PATROL_BATCH_ID),PATROL_BATCH_ID="$(PATROL_BATCH_ID)",) scripts/experiments/p01_e16_validate_fault_recovery.sh
 e17-plan:
-	PYTHONPATH=src $(PYTHON) -m qrs_patrol.benchmark plan --tier "$(if $(TIER),$(TIER),M0)" $(if $(OUTPUT),--output "$(OUTPUT)",)
+	PYTHONPATH=src $(PYTHON) -m qrs_patrol.benchmarking.campaign plan --tier "$(if $(TIER),$(TIER),M0)" $(if $(OUTPUT),--output "$(OUTPUT)",)
 e17-audit:
 	@test -n "$(RESULTS)" || (echo "RESULTS is required" >&2; exit 2)
 	@test -n "$(OUTPUT)" || (echo "OUTPUT is required" >&2; exit 2)
-	PYTHONPATH=src $(PYTHON) -m qrs_patrol.benchmark audit --results "$(RESULTS)" --output "$(OUTPUT)"
+	PYTHONPATH=src $(PYTHON) -m qrs_patrol.benchmarking.campaign audit --results "$(RESULTS)" --output "$(OUTPUT)"
 e17-validate:
 	PYTHON="$(PYTHON)" WORKSPACE_TMP="$(WORKSPACE_TMP)" $(if $(BATCH_ID),BATCH_ID="$(BATCH_ID)",) scripts/experiments/p01_e17_validate_four_scenes.sh --run
 visualize-list:

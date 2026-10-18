@@ -9,7 +9,7 @@ import sys
 import time
 from typing import Any, Dict, Optional, Sequence
 
-from qrs_patrol.export_protocol import percentile, sha256_file
+from qrs_patrol.locomotion.contract import percentile, sha256_file
 
 
 def run(

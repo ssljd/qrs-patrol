@@ -1,7 +1,7 @@
 from pathlib import Path
 import unittest
 
-from qrs_patrol.obstacle_avoidance import (
+from qrs_patrol.navigation.obstacles import (
     audit_results,
     load_protocol,
     oriented_footprint_clearance,

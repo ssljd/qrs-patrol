@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from qrs_patrol.legacy import (
+from qrs_patrol.training.runner import (
     _prepare_log_root,
     split_qrs_arguments,
     validate_ablation_arguments,

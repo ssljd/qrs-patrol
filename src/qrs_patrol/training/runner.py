@@ -6,8 +6,8 @@ from pathlib import Path
 import sys
 from typing import Optional, Sequence, Tuple
 
-from qrs_patrol.ablation import apply_reward_ablation, get_ablation, protocol_record
-from qrs_patrol.robustness import (
+from qrs_patrol.training.ablation import apply_reward_ablation, get_ablation, protocol_record
+from qrs_patrol.training.robustness import (
     ROBUST_ENVIRONMENT_COUNT,
     ROBUST_ITERATIONS,
     ROBUST_SEEDS,
@@ -310,7 +310,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 "--robust-debug and --robust-scale-stage require --robust-stage"
             )
         if qrs_args.robust_stage is not None:
-            from qrs_patrol.robust_runtime import register_robust_task
+            from qrs_patrol.training.robust_runtime import register_robust_task
 
             register_robust_task(qrs_args.robust_stage)
         gym_args = _legged_gym_arguments(passthrough)

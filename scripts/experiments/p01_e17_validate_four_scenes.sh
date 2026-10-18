@@ -50,7 +50,7 @@ esac
 }
 
 if [[ "$mode" == "dry-run" ]]; then
-  PYTHONPATH="$project_root/src" "$ros_python" -m qrs_patrol.benchmark plan --tier M0
+  PYTHONPATH="$project_root/src" "$ros_python" -m qrs_patrol.benchmarking.campaign plan --tier M0
   printf 'Dry run: no build, ROS, Gazebo, episode, continuous-run, or evidence files created.\n'
   exit 0
 fi
@@ -75,7 +75,7 @@ if [[ "$mode" == "audit" ]]; then
   cp "$results" "$evidence/campaign-results.json"
   cp "$project_root/configs/runtime/scenes.yaml" "$evidence/scenes.yaml"
   cp "$project_root/configs/runtime/benchmark.yaml" "$evidence/benchmark.yaml"
-  PYTHONPATH="$project_root/src" "$ros_python" -m qrs_patrol.benchmark audit \
+  PYTHONPATH="$project_root/src" "$ros_python" -m qrs_patrol.benchmarking.campaign audit \
     --results "$evidence/campaign-results.json" --output "$evidence/e17-audit.json" \
     >"$evidence/e17-audit.log" 2>&1
   printf '0\n' >"$evidence/e17-audit.status"
@@ -187,7 +187,7 @@ source "$catkin_devel/setup.bash"
 
 if ((resume == 1)); then
   resume_plan="$runtime_tmp/resume-plan-$(date +%s)-$$.json"
-  PYTHONPATH="$project_root/src" "$ros_python" -m qrs_patrol.benchmark plan \
+  PYTHONPATH="$project_root/src" "$ros_python" -m qrs_patrol.benchmarking.campaign plan \
     --tier M0 --output "$resume_plan"
   "$ros_python" - "$evidence/episode-plan.json" "$resume_plan" <<'PY'
 import json, pathlib, sys
@@ -200,7 +200,7 @@ PY
     "$(git -C "$project_root" rev-parse HEAD)" "$(date --iso-8601=seconds)" \
     >>"$evidence/resume-history.txt"
 else
-  PYTHONPATH="$project_root/src" "$ros_python" -m qrs_patrol.benchmark plan \
+  PYTHONPATH="$project_root/src" "$ros_python" -m qrs_patrol.benchmarking.campaign plan \
     --tier M0 --output "$evidence/episode-plan.json"
   "$ros_python" - "$evidence/episode-plan.json" "$scenes_config" "$evidence/episode-plan.tsv" <<'PY'
 import json, pathlib, sys, yaml
@@ -218,7 +218,7 @@ PY
 fi
 
 if ((resume == 0)); then
-  config_sha="$("$ros_python" -m qrs_patrol.system_safety --config "$system_config" \
+  config_sha="$("$ros_python" -m qrs_patrol.system.safety --config "$system_config" \
     --project-root "$project_root" | "$ros_python" -c 'import json,sys; print(json.load(sys.stdin)["config_sha256"])')"
   {
     printf 'experiment_id=P01-E17\nmode=%s\nproject_commit=%s\n' "$mode" "$(git -C "$project_root" rev-parse HEAD)"
@@ -468,11 +468,11 @@ if [[ "$mode" == "debug-continuous" ]]; then
   exit 0
 fi
 
-PYTHONPATH="$project_root/src" "$ros_python" -m qrs_patrol.benchmark assemble \
+PYTHONPATH="$project_root/src" "$ros_python" -m qrs_patrol.benchmarking.campaign assemble \
   --plan "$evidence/episode-plan.json" --episodes-root "$evidence/episodes" \
   --continuous "$continuous_evidence/result.json" --output "$evidence/campaign-results.json" \
   >"$evidence/assemble.log" 2>&1
-if PYTHONPATH="$project_root/src" "$ros_python" -m qrs_patrol.benchmark audit \
+if PYTHONPATH="$project_root/src" "$ros_python" -m qrs_patrol.benchmarking.campaign audit \
     --results "$evidence/campaign-results.json" --output "$evidence/e17-audit.json" \
     >"$evidence/e17-audit.log" 2>&1; then
   printf '0\n' >"$evidence/e17-audit.status"

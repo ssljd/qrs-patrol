@@ -14,7 +14,7 @@ import rospy
 from sensor_msgs.msg import Image
 from std_msgs.msg import String
 
-from qrs_patrol.algorithms.anomaly_detection import (
+from qrs_patrol.perception.anomaly import (
     ANOMALY_CLASSES,
     NORMAL_CLASS,
     load_protocol,

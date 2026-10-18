@@ -171,7 +171,7 @@ rostopic list >"$evidence/rostopic-list.txt"
   "$results" >"$evidence/final-state.txt"
 rosparam get /move_base >"$evidence/move-base-parameters.yaml"
 
-"$ros_python" -m qrs_patrol.obstacle_validation \
+"$ros_python" -m qrs_patrol.navigation.validation.obstacles \
   --protocol "$protocol" --results "$results" --output "$evidence/obstacle-audit.json" \
   >"$evidence/obstacle-audit.log" 2>&1
 printf '0\n' >"$evidence/obstacle-audit.status"

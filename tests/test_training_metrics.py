@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from qrs_patrol.training_metrics import main, parse_training_log
+from qrs_patrol.training.metrics import main, parse_training_log
 
 
 COMPLETE_LOG = """

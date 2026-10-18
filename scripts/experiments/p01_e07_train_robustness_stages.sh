@@ -101,7 +101,7 @@ for phase in "${phases[@]}"; do
       tail -n 100 "$training_log" >&2
       exit "$training_status"
     fi
-    PYTHONPATH="$project_root/src" "$python" -m qrs_patrol.training_metrics --log "$training_log" --output "$evidence/training-metrics.json"
+    PYTHONPATH="$project_root/src" "$python" -m qrs_patrol.training.metrics --log "$training_log" --output "$evidence/training-metrics.json"
     mapfile -t checkpoints < <(find "$training_root" -type f -name model_300.pt -print)
     [[ "${#checkpoints[@]}" -eq 1 ]] || qrs_die "expected one model_300.pt, found ${#checkpoints[@]}"
     load_run="$(basename "$(dirname "${checkpoints[0]}")")"

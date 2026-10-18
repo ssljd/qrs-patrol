@@ -15,7 +15,7 @@ import rospy
 from std_msgs.msg import String
 from std_srvs.srv import Empty
 
-from qrs_patrol.obstacle_avoidance import (
+from qrs_patrol.navigation.obstacles import (
     load_protocol,
     oriented_footprint_clearance,
     write_json,

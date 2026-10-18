@@ -15,8 +15,8 @@ import rospy
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray, String
 
-from qrs_patrol.locomotion_integration import JOINT_NAMES, ordered_joint_state
-from qrs_patrol.terrain_validation import TERRAIN_SCENARIOS, load_terrain_protocol
+from qrs_patrol.locomotion.control import JOINT_NAMES, ordered_joint_state
+from qrs_patrol.locomotion.terrain import TERRAIN_SCENARIOS, load_terrain_protocol
 
 
 FOOT_LINKS = tuple("qrs_anymal::{}_FOOT".format(prefix) for prefix in ("LF", "LH", "RF", "RH"))

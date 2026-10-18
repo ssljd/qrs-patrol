@@ -8,7 +8,7 @@ import math
 from pathlib import Path
 from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 
-from qrs_patrol.export_protocol import sha256_file
+from qrs_patrol.locomotion.contract import sha256_file
 
 
 JOINT_NAMES = (

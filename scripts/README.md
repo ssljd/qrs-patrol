@@ -283,7 +283,7 @@ make visualize SCENARIO=anomaly
 ```
 
 当前轻量算法是 HSV 规则基线，并用 5 帧窗口内至少 3 帧一致来确认事件。它位于
-`src/qrs_patrol/algorithms/`，可替换为学习算法；ROS Topic、事件字段、数据集和验收器保持
+`src/qrs_patrol/perception/anomaly.py`，可替换为学习算法；ROS Topic、事件字段、数据集和验收器保持
 稳定。彩色物体仅是可控仿真代理，不证明真实烟火、仪表或工业异常检测能力。接口字段和
 替换边界见 `interfaces/anomaly_detection.md`。
 

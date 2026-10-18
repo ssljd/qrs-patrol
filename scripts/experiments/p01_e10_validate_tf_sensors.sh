@@ -155,7 +155,7 @@ rosbag_pid=$!
 sleep 1
 
 set +e
-PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.sensor_validation \
+PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.simulation.sensors \
   --config "$project_root/configs/experiments/e10_sensor_validation.json" \
   --output "$evidence/live-validation.json" --mode live >"$evidence/live-validation.log" 2>&1
 live_status=$?
@@ -205,7 +205,7 @@ done
 rosparam set /use_sim_time true
 
 set +e
-PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.sensor_validation \
+PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.simulation.sensors \
   --config "$project_root/configs/experiments/e10_sensor_validation.json" \
   --output "$evidence/replay-validation.json" --mode replay >"$evidence/replay-validation.log" 2>&1 &
 replay_probe_pid=$!

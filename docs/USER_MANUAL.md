@@ -247,7 +247,12 @@ jq '.' runs/P01/e17_four_scene/20261018-r1/evidence/continuous/result.json
 - `configs/runtime/`：生产参数，允许调优。
 - `release/production.yaml`：生产版本所选策略及正式证据来源。
 - `ros_ws/src/`：ROS 节点、launch、机器人模型、世界和 RViz。
-- `src/qrs_patrol/algorithms/`：可独立测试的算法逻辑。
+- `src/qrs_patrol/locomotion/`：四足运动、策略接口和运动验收。
+- `src/qrs_patrol/navigation/`：定位、避障和巡检任务逻辑。
+- `src/qrs_patrol/perception/`：计算机视觉异常检测；不要与显示功能混淆。
+- `src/qrs_patrol/training/`：Isaac Gym/PPO 训练、评测、导出和实验报告。
+- `src/qrs_patrol/system/`、`benchmarking/`：生产组合、安全监督和四场景审计。
+- `src/qrs_patrol/visualization/`：Gazebo/RViz 启动编排。
 - `experiments/`、`configs/experiments/`、`scripts/experiments/`：历史实验复现。
 - `runs/`：不可随意改写的正式实验与验收证据。
 - 工作区顶层 `tmp/`：日志、缓存、catkin build/devel、运行会话等中间产物。

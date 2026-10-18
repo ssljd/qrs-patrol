@@ -2,8 +2,13 @@
 
 ## 开发原则
 
-算法逻辑优先写在 `src/qrs_patrol/algorithms/` 或独立 Python 模块中，ROS 节点只负责消息
-转换、参数读取、发布和服务。这样可以用普通单元测试验证算法，而不必每次启动 Gazebo。
+算法逻辑写入对应的领域包：运动放在 `locomotion/`，定位和巡检放在 `navigation/`，
+计算机视觉放在 `perception/`，训练流程放在 `training/`。ROS 节点只负责消息转换、参数读取、
+发布和服务。这样可以用普通单元测试验证算法，而不必每次启动 Gazebo。
+
+不要创建新的通用 `algorithms/` 目录，也不要把所有算法重新平铺到 `src/qrs_patrol/` 根目录。
+根目录只保留包元数据和统一 CLI；四场景评测、生产启动和显示编排分别归
+`benchmarking/`、`system/` 和 `visualization/`。
 
 不要新增 `e17_*` 一类生产文件。新算法以功能名命名，并通过现有生产配置选择；一次性
 对比、消融和验收脚本放入 `experiments/`。
@@ -17,8 +22,10 @@
 5. 依次运行运动、地形、完整巡检和故障恢复验收。
 6. 在四个生产场景重跑 E17，不得只使用仓储默认场景。
 
-关键实现位于 `qrs_patrol_control/scripts/locomotion_policy_node.py`；命令限幅、观测构造、
-里程计和安全逻辑都有单元测试。不要把 Gazebo `/model_states` 反馈给策略。
+关键运行适配位于 `qrs_patrol_control/scripts/locomotion_policy_node.py`；与 ROS 解耦的
+命令限幅、观测构造和里程计位于 `src/qrs_patrol/locomotion/control.py`，策略接口位于
+`locomotion/contract.py`，TorchScript 封装位于 `locomotion/policy.py`。不要把 Gazebo
+`/model_states` 反馈给策略。
 
 ## 替换定位或规划算法
 
@@ -28,7 +35,8 @@ guard。配置放在 `qrs_patrol_navigation/config/`，不要写进 system launc
 
 ## 替换异常检测
 
-核心算法位于 `src/qrs_patrol/algorithms/anomaly_detection.py`，ROS 适配位于
+核心算法位于 `src/qrs_patrol/perception/anomaly.py`，独立验收位于
+`src/qrs_patrol/perception/validation.py`，ROS 适配位于
 `qrs_patrol_perception`。可以替换 HSV 基线，但应保持类别映射、时间确认、事件 JSON 和
 证据图像接口。真实数据算法不得把受控彩色代理的指标表述为真实场景泛化能力。
 
@@ -43,7 +51,8 @@ make visualize-dry-run SCENARIO=<场景ID>
 make visualize SCENARIO=<场景ID>
 ```
 
-只有需要新的运行编排行为时才修改 `src/qrs_patrol/visual_demo.py`。
+只有需要新的运行编排行为时才修改 `src/qrs_patrol/visualization/launcher.py`。视觉识别算法
+属于 `perception/`，不能放进 `visualization/`。
 
 ## 添加或修改完整场景
 
@@ -60,7 +69,7 @@ make ros-build
 make system-dry-run HEADLESS=1
 ```
 
-生产文件名边界由 `tests/test_production_layout.py` 自动检查。所有新临时产物必须进入工作区
+生产文件名和 Python 领域目录边界由 `tests/test_production_layout.py` 自动检查。所有新临时产物必须进入工作区
 顶层 `tmp/`；正式证据进入 `runs/`，源码目录不存放构建缓存。
 
 ## 提交建议

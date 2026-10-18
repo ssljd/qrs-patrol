@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from qrs_patrol.robustness import ROBUST_TASK, apply_robust_stage
+from qrs_patrol.training.robustness import ROBUST_TASK, apply_robust_stage
 
 
 def register_robust_task(stage_name: str) -> str:

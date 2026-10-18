@@ -31,6 +31,25 @@ make test                          # 运行自动化测试
 参数修改见[配置手册](docs/CONFIGURATION.md)，算法替换见[开发指南](docs/DEVELOPMENT.md)，
 历史复现实验见[实验说明](docs/EXPERIMENTS.md)，正式验收记录见[验收说明](docs/ACCEPTANCE.md)。
 
+## 代码导航
+
+Python 源码按业务领域组织，不再把算法、训练和启动器平铺在包根目录：
+
+| 目录 | 修改场景 |
+|---|---|
+| `src/qrs_patrol/locomotion/` | 四足观测、速度限制、策略接口、关节目标和运动验收 |
+| `src/qrs_patrol/navigation/` | 定位、避障、路线和巡检状态机 |
+| `src/qrs_patrol/perception/` | 图像异常检测算法和验收 |
+| `src/qrs_patrol/training/` | Isaac Gym/PPO 训练、评测、策略导出和报告 |
+| `src/qrs_patrol/simulation/` | Gazebo 模型及传感器链检查 |
+| `src/qrs_patrol/benchmarking/` | 四场景计划、逐回合结果组装和审计 |
+| `src/qrs_patrol/system/` | 最终系统启动、安全状态和恢复逻辑 |
+| `src/qrs_patrol/visualization/` | Gazebo/RViz 显示编排；不包含计算机视觉算法 |
+| `src/qrs_patrol/environment/` | 环境和外部依赖预检 |
+
+ROS 消息适配仍位于 `ros_ws/src/`。算法优化优先修改对应领域包；只有消息、Topic、服务或
+launch 发生变化时才修改 ROS 包。历史实验专用逻辑继续隔离在 `experiments/`。
+
 ## 固定环境
 
 - Ubuntu 20.04、Python 3.8。

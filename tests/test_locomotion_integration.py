@@ -2,7 +2,7 @@ import math
 from pathlib import Path
 import unittest
 
-from qrs_patrol.locomotion_integration import (
+from qrs_patrol.locomotion.control import (
     CommandLimits,
     JOINT_NAMES,
     LegVelocityEstimator,
@@ -22,7 +22,7 @@ from qrs_patrol.locomotion_integration import (
     raw_observation,
     stabilize_navigation_velocity,
 )
-from qrs_patrol.locomotion_validation import (
+from qrs_patrol.locomotion.validation import (
     REQUIRED_SCENARIOS,
     audit_locomotion_results,
 )

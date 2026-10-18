@@ -17,9 +17,9 @@ from std_msgs.msg import Float64, Float64MultiArray, String
 from std_srvs.srv import SetBool, SetBoolResponse, Trigger, TriggerResponse
 import tf2_ros
 
-from qrs_patrol.export_protocol import sha256_file
-from qrs_patrol.benchmark import load_benchmark_protocol, profile_perturbations
-from qrs_patrol.locomotion_integration import (
+from qrs_patrol.locomotion.contract import sha256_file
+from qrs_patrol.benchmarking.campaign import load_benchmark_protocol, profile_perturbations
+from qrs_patrol.locomotion.control import (
     CommandLimits,
     JOINT_NAMES,
     LegVelocityEstimator,

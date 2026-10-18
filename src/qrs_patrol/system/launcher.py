@@ -15,12 +15,12 @@ from typing import Any, Dict, Mapping, Optional, Sequence
 
 import yaml
 
-from .benchmark import load_scene_catalog
-from .system_safety import load_system_config, system_config_fingerprint
+from qrs_patrol.benchmarking.campaign import load_scene_catalog
+from qrs_patrol.system.safety import load_system_config, system_config_fingerprint
 
 
 def repository_root() -> Path:
-    return Path(__file__).resolve().parents[2]
+    return Path(__file__).resolve().parents[3]
 
 
 def default_workspace_tmp(project_root: Path) -> Path:

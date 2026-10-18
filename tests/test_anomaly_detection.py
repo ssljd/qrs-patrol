@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from qrs_patrol.algorithms.anomaly_detection import (
+from qrs_patrol.perception.anomaly import (
     ANOMALY_CLASSES,
     TemporalConfirmer,
     audit_dataset,

@@ -150,7 +150,7 @@ rosparam get /use_sim_time >"$evidence/use-sim-time.txt"
 rostopic echo -n 1 /clock >"$evidence/clock-sample.txt"
 
 set +e
-PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.gazebo_preflight \
+PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.simulation.gazebo \
   --config "$project_root/configs/experiments/e09_gazebo_preflight.json" \
   --output "$evidence/runtime-preflight.json" \
   >"$evidence/runtime-preflight.log" 2>&1

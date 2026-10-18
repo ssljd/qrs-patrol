@@ -83,7 +83,7 @@ for audit in "$m0_audit" "$terrain_audit" "$patrol_audit"; do
     printf 'ERROR: prerequisite audit did not pass: %s\n' "$audit" >&2; exit 64;
   }
 done
-PYTHONPATH="$project_root/src" "$ros_python" -m qrs_patrol.system_safety \
+PYTHONPATH="$project_root/src" "$ros_python" -m qrs_patrol.system.safety \
   --config "$system_config" --project-root "$project_root" >/dev/null
 
 source /opt/ros/noetic/setup.bash
@@ -129,7 +129,7 @@ catkin_make -C "$catkin_base" --source "$project_root/ros_ws/src" --build "$catk
 printf '0\n' >"$evidence/catkin-build.status"
 source "$catkin_devel/setup.bash"
 
-config_sha="$($ros_python -m qrs_patrol.system_safety --config "$system_config" --project-root "$project_root" | \
+config_sha="$($ros_python -m qrs_patrol.system.safety --config "$system_config" --project-root "$project_root" | \
   "$ros_python" -c 'import json,sys; print(json.load(sys.stdin)["config_sha256"])')"
 {
   printf 'experiment_id=P01-E16\nmode=%s\nproject_commit=%s\n' "$mode" "$(git -C "$project_root" rev-parse HEAD)"
@@ -217,7 +217,7 @@ done
 if [[ ${#faults[@]} -eq 8 ]]; then
   "$ros_python" -c 'import json,pathlib,sys; root=pathlib.Path(sys.argv[1]); ids=sys.argv[2:-1]; results=[json.loads((root/i/"result.json").read_text()) for i in ids]; resources=sorted({name for result in results for name,value in result.get("resources",{}).items() if value.get("available")}); payload={"schema_version":1,"experiment_id":"P01-E16","results":results,"resource_metrics":resources}; pathlib.Path(sys.argv[-1]).write_text(json.dumps(payload,indent=2,sort_keys=True)+"\n")' \
     "$evidence/scenarios" "${faults[@]}" "$evidence/campaign-results.json"
-  if "$ros_python" -m qrs_patrol.system_safety --config "$system_config" \
+  if "$ros_python" -m qrs_patrol.system.safety --config "$system_config" \
       --project-root "$project_root" --results "$evidence/campaign-results.json" \
       --output "$evidence/e16-audit.json" >"$evidence/e16-audit.log" 2>&1; then
     printf '0\n' >"$evidence/e16-audit.status"

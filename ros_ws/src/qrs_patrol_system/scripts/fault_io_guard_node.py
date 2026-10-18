@@ -15,8 +15,8 @@ import rospy
 from sensor_msgs.msg import Image, Imu, JointState, LaserScan
 from std_msgs.msg import Float64MultiArray, String
 
-from qrs_patrol.system_safety import load_system_config
-from qrs_patrol.benchmark import load_benchmark_protocol, profile_perturbations
+from qrs_patrol.system.safety import load_system_config
+from qrs_patrol.benchmarking.campaign import load_benchmark_protocol, profile_perturbations
 
 
 class FaultIoGuard:

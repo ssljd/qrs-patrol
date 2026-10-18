@@ -8,7 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from qrs_patrol.gazebo_preflight import quaternion_to_roll_pitch, summarize_samples
+from qrs_patrol.simulation.gazebo import quaternion_to_roll_pitch, summarize_samples
 
 
 JOINTS = (

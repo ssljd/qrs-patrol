@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from qrs_patrol.system_safety import (
+from qrs_patrol.system.safety import (
     HealthSupervisor,
     REQUIRED_FAULTS,
     audit_fault_campaign,

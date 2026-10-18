@@ -12,7 +12,7 @@ import sys
 import time
 from typing import Any, Deque, Dict, List, Optional, Sequence, Tuple
 
-from qrs_patrol.evaluation import (
+from qrs_patrol.training.evaluation import (
     FAILURE_TRACE_STEPS,
     FALL_MAXIMUM_BASE_HEIGHT_M,
     FALL_MINIMUM_DURATION_S,

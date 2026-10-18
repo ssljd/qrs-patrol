@@ -10,8 +10,8 @@ import subprocess
 import sys
 from typing import Any, Dict, Optional, Sequence, Tuple
 
-from qrs_patrol.evaluation import write_json
-from qrs_patrol.export_protocol import (
+from qrs_patrol.training.evaluation import write_json
+from qrs_patrol.locomotion.contract import (
     ACTION_CLIP,
     ACTION_SCALE,
     BENCHMARK_CPU_THREADS,
@@ -105,7 +105,7 @@ def run(argv: Sequence[str]) -> Dict[str, Any]:
     import legged_gym.envs  # noqa: F401 - registers tasks
     from legged_gym.utils import task_registry
 
-    from qrs_patrol.policy_module import ExportedLocomotionPolicy
+    from qrs_patrol.locomotion.policy import ExportedLocomotionPolicy
 
     qrs_args, passthrough = split_export_arguments(argv)
     gym_args = _legged_gym_arguments(passthrough)
@@ -298,7 +298,7 @@ def run(argv: Sequence[str]) -> Dict[str, Any]:
         qrs_args.fixed_samples.parent.mkdir(parents=True, exist_ok=True)
         qrs_args.fixed_samples.write_text(fixed_content, encoding="utf-8")
 
-        project_root = Path(__file__).resolve().parents[2]
+        project_root = Path(__file__).resolve().parents[3]
         manifest = {
             "schema_version": 1,
             "experiment_id": "P01-E08",

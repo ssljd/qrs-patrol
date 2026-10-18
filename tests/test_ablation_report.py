@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from qrs_patrol.ablation_report import (
+from qrs_patrol.training.reports.ablation import (
     hypothesis_assessment,
     select_valid_run,
     weighted_mean,

@@ -21,6 +21,6 @@ export ROS_PACKAGE_PATH="$project_root/ros_ws/src:${ROS_PACKAGE_PATH:-}"
 export PYTHONPATH="$project_root/src:${PYTHONPATH:-}"
 export PYTHONPYCACHEPREFIX="$workspace_tmp/pycache"
 
-exec /usr/bin/python3 -m qrs_patrol.system_launcher \
+exec /usr/bin/python3 -m qrs_patrol.system.launcher \
   --config "$project_root/configs/runtime/system.yaml" \
   --workspace-tmp "$workspace_tmp" "$@"

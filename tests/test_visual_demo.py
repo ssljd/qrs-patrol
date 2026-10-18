@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from qrs_patrol.visual_demo import (
+from qrs_patrol.visualization.launcher import (
     expansion_context,
     policy_artifact_root,
     load_registry,

@@ -84,7 +84,7 @@ TORCH_EXTENSIONS_DIR="$workspace_tmp/cache/torch_extensions" \
 MPLCONFIGDIR="$workspace_tmp/cache/matplotlib" \
 PYTHONPYCACHEPREFIX="$workspace_tmp/pycache" \
 PYTHONPATH="$project_root/src" \
-"$python" -m qrs_patrol.legacy_export \
+"$python" -m qrs_patrol.training.export \
   --training-log-root "$training_root" \
   --output "$artifact" \
   --fixed-samples "$fixed_samples" \
@@ -97,7 +97,7 @@ printf '%s\n' "$export_status" >"$evidence/export.status"
 if ((export_status != 0)); then tail -n 120 "$evidence/export.log" >&2; exit "$export_status"; fi
 
 CUDA_VISIBLE_DEVICES= PYTHONPYCACHEPREFIX="$workspace_tmp/pycache" PYTHONPATH="$project_root/src" \
-"$python" -m qrs_patrol.policy_inference \
+"$python" -m qrs_patrol.locomotion.inference \
   --model "$artifact/policy.pt" --manifest "$artifact/manifest.json" \
   --samples "$artifact/fixed_samples.json" --output "$evidence/independent-inference.json" \
   --warmup 1000 --iterations 10000 --threads 1 >"$evidence/inference.log" 2>&1

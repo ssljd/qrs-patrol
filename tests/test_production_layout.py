@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 import unittest
 
-from qrs_patrol.system_safety import load_system_config
+from qrs_patrol.system.safety import load_system_config
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -10,6 +10,34 @@ STAGE_NAME = re.compile(r"(?:^|[_-])e(?:0[1-9]|1[0-7])(?:[_-]|\.|$)", re.IGNOREC
 
 
 class ProductionLayoutTest(unittest.TestCase):
+    def test_python_source_is_grouped_by_domain(self):
+        package_root = ROOT / "src/qrs_patrol"
+        self.assertEqual(
+            {path.name for path in package_root.glob("*.py")},
+            {"__init__.py", "__main__.py", "cli.py"},
+        )
+        expected_domains = {
+            "benchmarking",
+            "environment",
+            "experiments",
+            "locomotion",
+            "navigation",
+            "perception",
+            "simulation",
+            "system",
+            "training",
+            "visualization",
+        }
+        actual_domains = {
+            path.name
+            for path in package_root.iterdir()
+            if path.is_dir() and (path / "__init__.py").is_file()
+        }
+        self.assertEqual(actual_domains, expected_domains)
+        for domain in expected_domains:
+            with self.subTest(domain=domain):
+                self.assertTrue((package_root / domain / "__init__.py").is_file())
+
     def test_current_release_docs_do_not_reference_superseded_e16_batch(self):
         current_docs = (
             ROOT / "README.md",

@@ -21,4 +21,4 @@ export ROS_PACKAGE_PATH="$project_root/ros_ws/src:${ROS_PACKAGE_PATH:-}"
 export PYTHONPATH="$project_root/src:${PYTHONPATH:-}"
 export PYTHONPYCACHEPREFIX="$workspace_tmp/pycache"
 
-exec /usr/bin/python3 -m qrs_patrol.visual_demo --workspace-tmp "$workspace_tmp" "$@"
+exec /usr/bin/python3 -m qrs_patrol.visualization.launcher --workspace-tmp "$workspace_tmp" "$@"

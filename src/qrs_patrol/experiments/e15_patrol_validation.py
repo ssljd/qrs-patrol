@@ -8,7 +8,7 @@ from pathlib import Path
 import sys
 from typing import Any, Dict, Mapping, Optional, Sequence
 
-from ..patrol_state_machine import load_json, load_route, write_json
+from ..navigation.mission import load_json, load_route, write_json
 
 
 def audit_e15_patrol(

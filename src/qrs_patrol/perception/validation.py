@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 from typing import Optional, Sequence
 
-from qrs_patrol.algorithms.anomaly_detection import (
+from qrs_patrol.perception.anomaly import (
     NORMAL_CLASS,
     audit_dataset,
     build_event,

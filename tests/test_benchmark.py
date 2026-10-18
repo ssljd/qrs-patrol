@@ -3,7 +3,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from qrs_patrol.benchmark import (
+from qrs_patrol.benchmarking.campaign import (
     assemble_campaign,
     REQUIRED_CONDITIONS,
     REQUIRED_SCENES,

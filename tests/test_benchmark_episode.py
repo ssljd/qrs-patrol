@@ -1,6 +1,6 @@
 import unittest
 
-from qrs_patrol.benchmark_episode import (
+from qrs_patrol.benchmarking.episode import (
     assemble_episode_result,
     is_fall_sample,
     observe_until,

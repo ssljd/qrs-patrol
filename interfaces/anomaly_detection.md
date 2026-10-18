@@ -1,7 +1,7 @@
 # E14 visual-anomaly contract
 
 E14 separates the replaceable image algorithm from ROS transport and the
-experiment harness. `qrs_patrol.algorithms.anomaly_detection.detect_bgr` is the
+experiment harness. `qrs_patrol.perception.anomaly.detect_bgr` is the
 current lightweight baseline; `anomaly_detector_node.py` only converts camera
 messages, applies temporal confirmation, writes evidence, and publishes the
 stable event contract. A later detector may replace the algorithm without
@@ -61,7 +61,7 @@ target produces one event rather than one event per frame.
 
 To replace the baseline, preserve the `detect_bgr(image, protocol)` result
 fields: `label`, `confidence`, `bounding_box`, `pixel_ratio`, and `ratios`.
-Training and model-loading code belongs under `src/qrs_patrol/algorithms/`, not
+Training and model-loading code belongs under `src/qrs_patrol/perception/`, not
 inside the ROS node. Dataset capture and acceptance remain independent so a new
 algorithm cannot silently alter labels or test thresholds.
 

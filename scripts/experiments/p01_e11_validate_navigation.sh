@@ -140,7 +140,7 @@ fi
 sleep 5
 
 set +e
-PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.navigation_validation \
+PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.navigation.validation.localization \
   --mode explore --config "$project_root/configs/experiments/e11_navigation_m0.json" \
   --output "$evidence/mapping-exploration.json" >"$evidence/mapping-exploration.log" 2>&1
 explore_status=$?
@@ -154,7 +154,7 @@ fi
 
 rosrun map_server map_saver -f "$map_dir/e11_m0" >"$evidence/map-saver.log" 2>&1
 printf '0\n' >"$evidence/map-saver.status"
-PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.navigation_validation \
+PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.navigation.validation.localization \
   --mode map-audit --config "$project_root/configs/experiments/e11_navigation_m0.json" \
   --map-yaml "$map_dir/e11_m0.yaml" --output "$evidence/map-audit.json" \
   >"$evidence/map-audit.log" 2>&1
@@ -182,7 +182,7 @@ rosnode list >"$evidence/rosnode-list.txt"
 rostopic list >"$evidence/rostopic-list.txt"
 
 set +e
-PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.navigation_validation \
+PYTHONPATH="$project_root/src:${PYTHONPATH:-}" "$ros_python" -m qrs_patrol.navigation.validation.localization \
   --mode localize --config "$project_root/configs/experiments/e11_navigation_m0.json" \
   --output "$evidence/localization-validation.json" >"$evidence/localization-validation.log" 2>&1
 localization_status=$?

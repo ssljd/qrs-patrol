@@ -11,9 +11,9 @@ import statistics
 import sys
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
-from qrs_patrol.ablation_report import SCENARIOS, SUMMARY_METRICS, weighted_mean
-from qrs_patrol.evaluation import write_json
-from qrs_patrol.robustness import ROBUST_STAGES
+from qrs_patrol.training.reports.ablation import SCENARIOS, SUMMARY_METRICS, weighted_mean
+from qrs_patrol.training.evaluation import write_json
+from qrs_patrol.training.robustness import ROBUST_STAGES
 
 
 SEEDS = (0, 1, 2)

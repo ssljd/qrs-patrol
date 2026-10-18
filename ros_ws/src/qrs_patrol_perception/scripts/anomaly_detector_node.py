@@ -13,7 +13,7 @@ import rospy
 from sensor_msgs.msg import Image
 from std_msgs.msg import String
 
-from qrs_patrol.algorithms.anomaly_detection import (
+from qrs_patrol.perception.anomaly import (
     NORMAL_CLASS,
     TemporalConfirmer,
     build_event,

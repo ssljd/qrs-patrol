@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from qrs_patrol.evaluation import (
+from qrs_patrol.training.evaluation import (
     EVALUATION_SCENARIOS,
     FALL_MAXIMUM_BASE_HEIGHT_M,
     FALL_MINIMUM_DURATION_S,
@@ -16,7 +16,7 @@ from qrs_patrol.evaluation import (
     summarize_episodes,
     validate_evaluation_arguments,
 )
-from qrs_patrol.legacy_eval import split_evaluation_arguments
+from qrs_patrol.training.evaluate import split_evaluation_arguments
 
 
 class EvaluationProtocolTest(unittest.TestCase):

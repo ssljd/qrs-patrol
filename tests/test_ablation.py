@@ -4,7 +4,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from qrs_patrol.ablation import ABLATIONS, apply_reward_ablation, protocol_record
+from qrs_patrol.training.ablation import ABLATIONS, apply_reward_ablation, protocol_record
 
 
 class _Scales:

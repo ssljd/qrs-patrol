@@ -2,7 +2,7 @@ import copy
 from pathlib import Path
 import unittest
 
-from qrs_patrol.terrain_validation import (
+from qrs_patrol.locomotion.terrain import (
     TERRAIN_SCENARIOS,
     audit_terrain_results,
     audit_terrain_worlds,

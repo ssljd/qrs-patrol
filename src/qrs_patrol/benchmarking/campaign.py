@@ -50,7 +50,7 @@ REQUIRED_EPISODE_FIELDS = (
 
 
 def repository_root() -> Path:
-    return Path(__file__).resolve().parents[2]
+    return Path(__file__).resolve().parents[3]
 
 
 def _mapping(value: Any, name: str) -> Mapping[str, Any]:

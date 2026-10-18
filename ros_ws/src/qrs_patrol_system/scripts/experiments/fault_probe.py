@@ -13,7 +13,7 @@ import rospy
 from std_msgs.msg import String
 from std_srvs.srv import Trigger
 
-from qrs_patrol.system_safety import load_system_config
+from qrs_patrol.system.safety import load_system_config
 
 
 STATE_RANK = {"NORMAL": 0, "WARNING": 1, "DEGRADED": 2, "SAFE_STOP": 3}

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Optional, Sequence
 
-from qrs_patrol.preflight import EXPECTED_TASK, run_preflight
+from qrs_patrol.environment.preflight import EXPECTED_TASK, run_preflight
 
 
 COMMANDS = ("smoke", "train", "eval", "system", "fault", "report")

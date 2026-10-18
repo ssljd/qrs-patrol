@@ -10,7 +10,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from qrs_patrol.patrol_state_machine import (
+from qrs_patrol.navigation.mission import (
     audit_mission_summary,
     build_mission_summary,
     compute_guidance,

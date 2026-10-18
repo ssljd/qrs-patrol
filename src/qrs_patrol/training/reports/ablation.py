@@ -11,8 +11,8 @@ import statistics
 import sys
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
 
-from qrs_patrol.ablation import ABLATIONS
-from qrs_patrol.evaluation import write_json
+from qrs_patrol.training.ablation import ABLATIONS
+from qrs_patrol.training.evaluation import write_json
 
 
 SCENARIOS = (

@@ -1,8 +1,8 @@
 from pathlib import Path
 import unittest
 
-from qrs_patrol.system_launcher import build_system_launch
-from qrs_patrol.system_safety import load_system_config
+from qrs_patrol.system.launcher import build_system_launch
+from qrs_patrol.system.safety import load_system_config
 
 
 ROOT = Path(__file__).resolve().parents[1]

@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from qrs_patrol.robustness import (
+from qrs_patrol.training.robustness import (
     ROBUST_STAGES,
     apply_robust_stage,
     protocol_record,

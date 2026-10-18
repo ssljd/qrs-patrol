@@ -128,7 +128,7 @@ catkin_make -C "$catkin_base" --source "$project_root/ros_ws/src" --build "$catk
 printf '0\n' >"$evidence/catkin-build.status"
 source "$catkin_devel/setup.bash"
 
-CUDA_VISIBLE_DEVICES= "$ros_python" -m qrs_patrol.policy_inference \
+CUDA_VISIBLE_DEVICES= "$ros_python" -m qrs_patrol.locomotion.inference \
   --model "$policy" --manifest "$manifest" --samples "$samples" \
   --output "$evidence/offline-policy-inference.json" --warmup 100 --iterations 1000 --threads 1 \
   >"$evidence/offline-policy-inference.log" 2>&1
@@ -203,7 +203,7 @@ for scenario in "${scenarios[@]}"; do
 done
 
 if [[ -z "$debug_scenario" ]]; then
-  "$ros_python" -m qrs_patrol.locomotion_validation \
+  "$ros_python" -m qrs_patrol.locomotion.validation \
     --config "$config" --offline "$evidence/offline-policy-inference.json" \
     --results "$evidence/suspended.json" "$evidence/stand.json" \
       "$evidence/forward.json" "$evidence/reverse.json" "$evidence/lateral.json" "$evidence/yaw.json" \

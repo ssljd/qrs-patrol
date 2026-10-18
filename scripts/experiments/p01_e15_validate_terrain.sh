@@ -190,7 +190,7 @@ for scenario in "${scenarios[@]}"; do
 done
 
 if [[ -z "$debug_scenario" ]]; then
-  if "$ros_python" -m qrs_patrol.terrain_validation --project-root "$project_root" \
+  if "$ros_python" -m qrs_patrol.locomotion.terrain --project-root "$project_root" \
       --protocol "$protocol" --results "$evidence/slope.json" "$evidence/stairs.json" \
       "$evidence/low_friction.json" --output "$evidence/terrain-audit.json" \
       >"$evidence/terrain-audit.log" 2>&1; then

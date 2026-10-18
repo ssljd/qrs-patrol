@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from qrs_patrol.preflight import collect_git_state, run_preflight
+from qrs_patrol.environment.preflight import collect_git_state, run_preflight
 
 
 class PreflightTest(unittest.TestCase):

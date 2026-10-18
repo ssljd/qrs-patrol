@@ -15,7 +15,7 @@ import rospy
 from sensor_msgs.msg import JointState
 from std_msgs.msg import Float64MultiArray, String
 
-from qrs_patrol.locomotion_integration import ordered_joint_state
+from qrs_patrol.locomotion.control import ordered_joint_state
 
 
 COMMANDS = {

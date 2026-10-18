@@ -5,7 +5,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from qrs_patrol.export_protocol import (
+from qrs_patrol.locomotion.contract import (
     ACTION_COUNT,
     EXPORT_SEED,
     OBSERVATION_COUNT,
@@ -15,7 +15,7 @@ from qrs_patrol.export_protocol import (
     select_median_seed,
     validate_export_arguments,
 )
-from qrs_patrol.legacy_export import split_export_arguments
+from qrs_patrol.training.export import split_export_arguments
 
 
 class ExportProtocolTest(unittest.TestCase):
