@@ -26,7 +26,7 @@ Gazebo 原始传感器。健康监督可以请求 locomotion safe-stop，但不�
 
 | 目录 | 职责 |
 |---|---|
-| `configs/runtime/` | 生产系统的组合、场景、验收、运动、路线、地图和感知参数 |
+| `configs/runtime/` | 生产系统的组合、场景注册、验收、运动和感知参数 |
 | `release/` | 选择已验收策略和证据的发布清单 |
 | `src/qrs_patrol/locomotion/` | 运动接口、观测/限幅/里程计、策略封装及地形验收 |
 | `src/qrs_patrol/navigation/` | 巡检状态机、障碍处理、定位和任务验收 |
@@ -38,7 +38,7 @@ Gazebo 原始传感器。健康监督可以请求 locomotion safe-stop，但不�
 | `src/qrs_patrol/visualization/` | Gazebo/RViz 场景注册和启动编排，不包含视觉识别算法 |
 | `src/qrs_patrol/environment/` | Isaac Gym、ROS 和外部仓库环境预检 |
 | `src/qrs_patrol/experiments/` | 必须保留的历史实验专用审计，不作为生产入口 |
-| `ros_ws/src/qrs_patrol_bringup` | 工业 world、功能/实验 world、机器人生成和基础仿真 launch |
+| `ros_ws/src/qrs_patrol_bringup` | 自包含工业场景、功能/实验 world、机器人生成和基础仿真 launch |
 | `ros_ws/src/qrs_patrol_control` | 策略观测、命令限制、关节控制和腿式里程计 |
 | `ros_ws/src/qrs_patrol_navigation` | AMCL、move_base/DWA、路线任务 |
 | `ros_ws/src/qrs_patrol_perception` | 图像算法到 ROS 事件接口的适配 |
@@ -86,8 +86,10 @@ simulation  navigation  perception  locomotion
 定位、规划、感知和安全监督始终由同一个 `system.launch` 组合。启动器会在启动前
 校验场景资源，所以切换场景不会绕过生产配置和发布清单。
 
-生产 world 统一位于 `qrs_patrol_bringup/worlds/industrial/`，文件名和内部 world 名均与
-场景 ID 相同；阶段验证 world 只放在 `worlds/experiments/`，不得被生产目录直接引用。
+生产场景统一位于 `qrs_patrol_bringup/scenes/industrial/<场景ID>/`，每个目录自包含
+`world.world`、`map.yaml`、`map.pgm` 和 `patrol_route.yaml`；SDF 内部 world 名与场景 ID
+相同。可复用平地和传感器 world 放在 `scenes/functional/`，冻结验收 world 只放在
+`worlds/experiments/`，不得被生产场景直接引用。
 
 `configs/runtime/benchmark.yaml` 固定 M0/M1 预算、C0～C4 覆盖和指标门槛。
 `qrs_patrol.benchmarking.campaign` 是与 ROS 解耦的计划/审计层，只从每回合原始记录重算结论，

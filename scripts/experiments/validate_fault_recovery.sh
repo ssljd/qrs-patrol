@@ -52,9 +52,9 @@ fi
 
 system_config="$project_root/configs/runtime/system.yaml"
 locomotion_config="$project_root/configs/runtime/locomotion.yaml"
-map_file="$project_root/configs/runtime/warehouse_map.yaml"
+map_file="$project_root/ros_ws/src/qrs_patrol_bringup/scenes/industrial/warehouse_park/map.yaml"
 route="$project_root/configs/experiments/fault_route.yaml"
-world_name="$project_root/ros_ws/src/qrs_patrol_bringup/worlds/industrial/warehouse_park.world"
+world_name="$project_root/ros_ws/src/qrs_patrol_bringup/scenes/industrial/warehouse_park/world.world"
 anomaly_config="$project_root/configs/runtime/perception.yaml"
 benchmark_config="$project_root/configs/runtime/benchmark.yaml"
 policy="$project_root/runs/P01/e15_policy/20261015-r2/artifact/policy.pt"

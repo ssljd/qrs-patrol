@@ -8,6 +8,6 @@ catkin_install_python(PROGRAMS scripts/experiments/reference_path.py
   DESTINATION ${CATKIN_PACKAGE_BIN_DESTINATION}
 )
 
-install(DIRECTORY launch rviz worlds
+install(DIRECTORY launch rviz scenes worlds
   DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
 )

@@ -5,7 +5,7 @@
 
   <include file="$(find qrs_patrol_bringup)/launch/simulation.launch">
     <arg name="gui" value="$(arg gui)"/>
-    <arg name="world_name" value="$(find qrs_patrol_bringup)/worlds/industrial/warehouse_park.world"/>
+    <arg name="world_name" value="$(find qrs_patrol_bringup)/scenes/industrial/warehouse_park/world.world"/>
   </include>
 
   <node name="e11_m0_motion_adapter" pkg="qrs_patrol_navigation"

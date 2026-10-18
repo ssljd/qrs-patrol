@@ -61,10 +61,11 @@ Isaac Gym场景不是ROS launch。新增强化学习场景时，应在
 
 ## 添加或修改完整场景
 
-修改 `configs/runtime/scenes.yaml` 和 `qrs_patrol_bringup/worlds/industrial/` 下对应的
-Gazebo world，不要复制 `system.launch`。场景 ID、world 文件名和 SDF 内部 world 名必须一致。
-若地面或障碍物改变了可通行区，则为该场景提供同步的 map/route；若只是材质、照明或
-不影响路线的背景物体，可继续复用已验收 map/route。修改后至少执行四个 scene
+修改 `configs/runtime/scenes.yaml` 和
+`qrs_patrol_bringup/scenes/industrial/<场景ID>/` 下对应的 `world.world`、`map.yaml`、
+`map.pgm`、`patrol_route.yaml`，不要复制 `system.launch`。场景 ID 和 SDF 内部 world 名必须
+一致。若地面或障碍物改变了可通行区，必须同步该场景的 map/route；若只是材质、照明或
+不影响路线的背景物体，仍需保留场景目录内已有 map/route。修改后至少执行四个 scene
 的 `make system-dry-run ... HEADLESS=1`、ROS 构建和 E17 审计。
 
 ## 测试与构建

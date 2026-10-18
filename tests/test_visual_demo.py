@@ -69,7 +69,12 @@ class VisualDemoTest(unittest.TestCase):
         )
         self.assertIn("gui:=true", scenario["command"])
         self.assertIn("rviz:=true", scenario["command"])
-        self.assertTrue(any(item.endswith("configs/runtime/patrol_route.yaml") for item in scenario["required_paths"]))
+        self.assertTrue(
+            any(
+                item.endswith("scenes/industrial/warehouse_park/patrol_route.yaml")
+                for item in scenario["required_paths"]
+            )
+        )
 
     def test_terrain_scenes_pin_world_and_spawn_pose(self):
         registry = load_registry(PROJECT_ROOT / "configs" / "visual_scenarios.yaml")

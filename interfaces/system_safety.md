@@ -14,7 +14,7 @@ not copy algorithm parameters from those files.
 |---|---|---|
 | Select a different accepted component | `configs/runtime/system.yaml` and `release/production.yaml` | These select the composition and accepted artifacts. |
 | Tune PPO command, observation or joint safety | `configs/runtime/locomotion.yaml` and `qrs_patrol_control` | Locomotion owns its algorithm contract. |
-| Change patrol goals | `configs/runtime/patrol_route.yaml` | The route remains independent of the launcher. |
+| Change patrol goals | `qrs_patrol_bringup/scenes/industrial/<scene>/patrol_route.yaml` | Each route stays with its world and map, independent of the launcher. |
 | Tune AMCL | `qrs_patrol_navigation/config/amcl.yaml` | Localization parameters have one owner. |
 | Tune move_base, DWA or costmaps | `qrs_patrol_navigation/config/` | Planning remains replaceable without safety-node edits. |
 | Replace anomaly detection | `configs/runtime/perception.yaml` and `qrs_patrol_perception` | Event interfaces stay stable while the detector changes. |

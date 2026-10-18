@@ -26,10 +26,12 @@ class SystemLauncherTest(unittest.TestCase):
         self.assertTrue(any(item.endswith("configs/runtime/benchmark.yaml") for item in command))
         self.assertEqual(prepared["scene"], "warehouse_park")
         self.assertTrue(
-            any(item.endswith("worlds/industrial/warehouse_park.world") for item in command)
+            any(item.endswith("scenes/industrial/warehouse_park/world.world") for item in command)
         )
         self.assertTrue(any(item.endswith("configs/runtime/locomotion.yaml") for item in command))
-        self.assertTrue(any(item.endswith("configs/runtime/patrol_route.yaml") for item in command))
+        self.assertTrue(
+            any(item.endswith("scenes/industrial/warehouse_park/patrol_route.yaml") for item in command)
+        )
         self.assertTrue(any(item.endswith("configs/runtime/perception.yaml") for item in command))
 
     def test_scene_selection_changes_only_scene_owned_inputs(self):
@@ -41,9 +43,10 @@ class SystemLauncherTest(unittest.TestCase):
             scene_id="substation_room",
         )
         self.assertEqual(prepared["scene"], "substation_room")
-        self.assertTrue(prepared["required"]["world"].endswith("substation_room.world"))
-        self.assertTrue(prepared["required"]["map"].endswith("warehouse_map.yaml"))
-        self.assertTrue(prepared["required"]["route"].endswith("patrol_route.yaml"))
+        bundle = "scenes/industrial/substation_room/"
+        self.assertTrue(prepared["required"]["world"].endswith(bundle + "world.world"))
+        self.assertTrue(prepared["required"]["map"].endswith(bundle + "map.yaml"))
+        self.assertTrue(prepared["required"]["route"].endswith(bundle + "patrol_route.yaml"))
 
 
 if __name__ == "__main__":

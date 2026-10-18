@@ -12,8 +12,8 @@
 | 场景 world/map/route 映射和默认场景 | `configs/runtime/scenes.yaml` |
 | 四场景 M0/M1 回合、条件和验收门槛 | `configs/runtime/benchmark.yaml` |
 | PPO 频率、命令限制、PD、安全边界 | `configs/runtime/locomotion.yaml` |
-| 巡检点、到达容差、检查动作 | `configs/runtime/patrol_route.yaml` |
-| 地图分辨率、原点和地图图像 | `configs/runtime/warehouse_map.yaml` |
+| 巡检点、到达容差、检查动作 | `ros_ws/src/qrs_patrol_bringup/scenes/industrial/<场景ID>/patrol_route.yaml` |
+| 地图分辨率、原点和地图图像 | `ros_ws/src/qrs_patrol_bringup/scenes/industrial/<场景ID>/map.yaml`、`map.pgm` |
 | 异常类别、颜色规则、时间确认 | `configs/runtime/perception.yaml` |
 | AMCL | `ros_ws/src/qrs_patrol_navigation/config/amcl.yaml` |
 | move_base | `ros_ws/src/qrs_patrol_navigation/config/move_base.yaml` |
@@ -49,8 +49,10 @@ Gazebo功能场景和Isaac Gym训练评测场景分别由不同配置拥有，�
 
 场景 ID 为 `substation_room`、`manufacturing_floor`、`warehouse_park` 和
 `underground_passage`。修改可通行结构时，必须同步地图和路线，并重跑定位、避障、巡检与 E17。
-四个生产 world 位于 `ros_ws/src/qrs_patrol_bringup/worlds/industrial/`；场景 ID、文件名和
-SDF 内部 world 名必须一致。全部场景用途和命令只在[`SCENARIOS.md`](SCENARIOS.md)维护。
+四个生产场景分别位于
+`ros_ws/src/qrs_patrol_bringup/scenes/industrial/<场景ID>/`；每个目录必须同时包含
+`world.world`、`map.yaml`、`map.pgm` 和 `patrol_route.yaml`，SDF 内部 world 名必须与场景
+ID 一致。全部场景用途和命令只在[`SCENARIOS.md`](SCENARIOS.md)维护。
 
 M0 每场景 10 回合、不少于 3 个种子；M1 每场景 30 回合、不少于 5 个种子。
 一个场景的回合总数在 C0～C4 之间分配，不是每个种子重复总数。门槛只在
@@ -73,8 +75,9 @@ Evaluator和交互Viewer共同调用。修改 `scenario_settings()` 后必须同
 
 ## 路线、地图与规划
 
-路线和地图均使用 `map` frame。路线中的必需检查点不能静默跳过。更换地图后必须同步
-检查路线坐标、AMCL 初始位姿和 costmap 尺寸；更换 DWA 参数后至少复验动态避障与完整巡检。
+路线和地图均使用 `map` frame，并由各自工业场景目录拥有。`map.yaml` 的 `image` 使用同目录
+相对路径 `map.pgm`；路线中的必需检查点不能静默跳过。更换地图后必须同步检查路线坐标、
+AMCL 初始位姿和 costmap 尺寸；更换 DWA 参数后至少复验动态避障与完整巡检。
 
 ## 修改后的检查顺序
 

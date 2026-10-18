@@ -51,7 +51,7 @@ scenarios:
     launch: kinematic_patrol.launch
     arguments:
       map_file: ${PRODUCTION_MAP}
-      route: ${PROJECT_ROOT}/configs/experiments/warehouse_route.yaml
+      route: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/scenes/industrial/warehouse_park/patrol_route.yaml
       progress_file: ${SESSION_DIR}/patrol-progress.json
       event_log: ${SESSION_DIR}/patrol-events.jsonl
       summary_file: ${SESSION_DIR}/patrol-summary.json
@@ -60,7 +60,7 @@ scenarios:
       rviz: true
     required_paths:
       - ${PRODUCTION_MAP}
-      - ${PROJECT_ROOT}/configs/experiments/warehouse_route.yaml
+      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/scenes/industrial/warehouse_park/patrol_route.yaml
 
   integrated_patrol:
     title: PPO 完整巡检
@@ -72,8 +72,8 @@ scenarios:
       manifest: ${POLICY_ARTIFACT_ROOT}/manifest.json
       actuator_model: ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       locomotion_config: ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
-      map_file: ${PROJECT_ROOT}/configs/runtime/warehouse_map.yaml
-      route: ${PROJECT_ROOT}/configs/runtime/patrol_route.yaml
+      map_file: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/scenes/industrial/warehouse_park/map.yaml
+      route: ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/scenes/industrial/warehouse_park/patrol_route.yaml
       progress_file: ${SESSION_DIR}/patrol-progress.json
       event_log: ${SESSION_DIR}/patrol-events.jsonl
       summary_file: ${SESSION_DIR}/patrol-summary.json
@@ -85,9 +85,9 @@ scenarios:
       - ${POLICY_ARTIFACT_ROOT}/manifest.json
       - ${WORKSPACE_ROOT}/legged_gym/resources/actuator_nets/anydrive_v3_lstm.pt
       - ${PROJECT_ROOT}/configs/runtime/locomotion.yaml
-      - ${PROJECT_ROOT}/configs/runtime/warehouse_map.yaml
-      - ${PROJECT_ROOT}/configs/runtime/patrol_route.yaml
-      - ${PROJECT_ROOT}/runs/P01/e11_navigation/20261013/evidence/maps/e11_m0.pgm
+      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/scenes/industrial/warehouse_park/map.yaml
+      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/scenes/industrial/warehouse_park/map.pgm
+      - ${PROJECT_ROOT}/ros_ws/src/qrs_patrol_bringup/scenes/industrial/warehouse_park/patrol_route.yaml
 
   obstacle:
     title: 动态避障

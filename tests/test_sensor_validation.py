@@ -66,7 +66,7 @@ class SensorValidationTest(unittest.TestCase):
 
     def test_rviz_and_world_expose_direction_checks(self):
         rviz = (ROOT / "ros_ws/src/qrs_patrol_bringup/rviz/experiments/sensor_validation.rviz").read_text(encoding="utf-8")
-        world = (ROOT / "ros_ws/src/qrs_patrol_bringup/worlds/experiments/sensor_landmarks.world").read_text(encoding="utf-8")
+        world = (ROOT / "ros_ws/src/qrs_patrol_bringup/scenes/functional/sensor_landmarks.world").read_text(encoding="utf-8")
         for display in ("rviz/RobotModel", "rviz/TF", "rviz/LaserScan", "rviz/PointCloud2", "rviz/Image", "rviz/Path"):
             with self.subTest(display=display):
                 self.assertIn(display, rviz)

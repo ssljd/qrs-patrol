@@ -1,4 +1,4 @@
-route_id: warehouse_patrol
+route_id: manufacturing_floor_patrol
 frame_id: map
 return_waypoint_id: checkpoint_01
 control:

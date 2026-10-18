@@ -12,9 +12,9 @@ E09 establishes three ROS Noetic packages:
   wrapper with E08-compatible joint names, transmissions, IMU, LiDAR and RGB-D
   sensors. The original primitive Xacro remains as a fallback.
 - `qrs_patrol_control`: joint-state and twelve effort-position controllers.
-- `qrs_patrol_bringup`: production worlds under `worlds/industrial/`, isolated
-  historical worlds under `worlds/experiments/`, the flat functional world and
-  shared simulation launch files.
+- `qrs_patrol_bringup`: self-contained production bundles under
+  `scenes/industrial/<scene>/`, reusable worlds under `scenes/functional/`, isolated
+  acceptance worlds under `worlds/experiments/`, and shared simulation launch files.
 
 E11 adds `qrs_patrol_navigation` with a GMapping/AMCL M0 baseline, a mapping
 room and an explicitly bounded noisy simulator-odometry adapter. E12 extends

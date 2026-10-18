@@ -1,30 +1,30 @@
 schema_version: 1
 default_scene: warehouse_park
 
-# Every industrial scene uses the same production interfaces.  Scene-specific
-# differences are limited to the Gazebo world and, when needed, map/route files.
+# Every industrial scene is a self-contained bundle. The registry selects its
+# Gazebo world, occupancy map, and patrol route as one coherent unit.
 scenes:
   substation_room:
     title: 变电站房
     description: 封闭配电房、设备柜和狭窄巡检通道。
-    world: ros_ws/src/qrs_patrol_bringup/worlds/industrial/substation_room.world
-    map: configs/runtime/warehouse_map.yaml
-    route: configs/runtime/patrol_route.yaml
+    world: ros_ws/src/qrs_patrol_bringup/scenes/industrial/substation_room/world.world
+    map: ros_ws/src/qrs_patrol_bringup/scenes/industrial/substation_room/map.yaml
+    route: ros_ws/src/qrs_patrol_bringup/scenes/industrial/substation_room/patrol_route.yaml
   manufacturing_floor:
     title: 制造车间
     description: 机床、工位与开放交叉通道。
-    world: ros_ws/src/qrs_patrol_bringup/worlds/industrial/manufacturing_floor.world
-    map: configs/runtime/warehouse_map.yaml
-    route: configs/runtime/patrol_route.yaml
+    world: ros_ws/src/qrs_patrol_bringup/scenes/industrial/manufacturing_floor/world.world
+    map: ros_ws/src/qrs_patrol_bringup/scenes/industrial/manufacturing_floor/map.yaml
+    route: ros_ws/src/qrs_patrol_bringup/scenes/industrial/manufacturing_floor/patrol_route.yaml
   warehouse_park:
     title: 仓储园区
     description: 货架、立柱和仓内环形巡检路线。
-    world: ros_ws/src/qrs_patrol_bringup/worlds/industrial/warehouse_park.world
-    map: configs/runtime/warehouse_map.yaml
-    route: configs/runtime/patrol_route.yaml
+    world: ros_ws/src/qrs_patrol_bringup/scenes/industrial/warehouse_park/world.world
+    map: ros_ws/src/qrs_patrol_bringup/scenes/industrial/warehouse_park/map.yaml
+    route: ros_ws/src/qrs_patrol_bringup/scenes/industrial/warehouse_park/patrol_route.yaml
   underground_passage:
     title: 地下通道
     description: 低照度、长走廊与通风设施。
-    world: ros_ws/src/qrs_patrol_bringup/worlds/industrial/underground_passage.world
-    map: configs/runtime/warehouse_map.yaml
-    route: configs/runtime/patrol_route.yaml
+    world: ros_ws/src/qrs_patrol_bringup/scenes/industrial/underground_passage/world.world
+    map: ros_ws/src/qrs_patrol_bringup/scenes/industrial/underground_passage/map.yaml
+    route: ros_ws/src/qrs_patrol_bringup/scenes/industrial/underground_passage/patrol_route.yaml

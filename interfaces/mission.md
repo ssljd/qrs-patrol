@@ -11,8 +11,9 @@ required flag, retry budget, navigation timeout and final failure policy. A
 required waypoint may use `return` or `safe_stop`, but validation rejects
 `on_failure: skip`, so it cannot disappear silently from a mission report.
 
-The E12 baseline route is `configs/experiments/warehouse_route.yaml`; the production PPO
-route is `configs/runtime/patrol_route.yaml`. A persisted
+The E12 baseline route is `configs/experiments/warehouse_route.yaml`; each production PPO
+route is owned by its `qrs_patrol_bringup/scenes/industrial/<scene>/patrol_route.yaml`
+bundle. A persisted
 checkpoint contains its SHA-256; resume is refused if the selected route has
 changed since the checkpoint was written.
 

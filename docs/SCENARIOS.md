@@ -74,23 +74,24 @@ make system SCENE=warehouse_park HEADLESS=1
 | 资源 | 权威位置 | 作用 |
 |---|---|---|
 | 场景注册 | `configs/runtime/scenes.yaml` | 将场景 ID 映射到 world、map、route |
-| 工业 world | `ros_ws/src/qrs_patrol_bringup/worlds/industrial/` | Gazebo 几何、碰撞、材质和照明 |
-| 共享地图 | `configs/runtime/warehouse_map.yaml` | map_server 使用的地图元数据 |
-| 共享路线 | `configs/runtime/patrol_route.yaml` | 四个必需检查点及到达/失败规则 |
+| 工业场景包 | `ros_ws/src/qrs_patrol_bringup/scenes/industrial/<场景ID>/` | 同一场景的 world、地图和路线 |
+| 功能 world | `ros_ws/src/qrs_patrol_bringup/scenes/functional/` | 平地、传感器标定等可复用功能演示 |
+| 实验 world | `ros_ws/src/qrs_patrol_bringup/worlds/experiments/` | 坡地、台阶、低摩擦等冻结验收条件 |
 | 系统组合 | `configs/runtime/system.yaml` | 统一机器人、算法、话题和安全监督 |
 
-四个生产世界文件与场景 ID 一一对应：
+每个工业目录都是自包含场景包，四个文件必须成套维护：
 
-| 场景 ID | Gazebo world 文件 |
-|---|---|
-| `substation_room` | `ros_ws/src/qrs_patrol_bringup/worlds/industrial/substation_room.world` |
-| `manufacturing_floor` | `ros_ws/src/qrs_patrol_bringup/worlds/industrial/manufacturing_floor.world` |
-| `warehouse_park` | `ros_ws/src/qrs_patrol_bringup/worlds/industrial/warehouse_park.world` |
-| `underground_passage` | `ros_ws/src/qrs_patrol_bringup/worlds/industrial/underground_passage.world` |
+| 场景 ID | 场景目录 | 目录内文件 |
+|---|---|---|
+| `substation_room` | `scenes/industrial/substation_room/` | `world.world`、`map.yaml`、`map.pgm`、`patrol_route.yaml` |
+| `manufacturing_floor` | `scenes/industrial/manufacturing_floor/` | `world.world`、`map.yaml`、`map.pgm`、`patrol_route.yaml` |
+| `warehouse_park` | `scenes/industrial/warehouse_park/` | `world.world`、`map.yaml`、`map.pgm`、`patrol_route.yaml` |
+| `underground_passage` | `scenes/industrial/underground_passage/` | `world.world`、`map.yaml`、`map.pgm`、`patrol_route.yaml` |
 
-当前四个 world 独立，但几何布局仍允许共用已验收的仓储地图和路线，因此没有复制四份相同
-文件。若修改墙体、设备或障碍物并改变可通行区，必须为该场景生成匹配的独立地图与路线，
-更新 `scenes.yaml`，再重跑定位、避障、巡检和四场景验收。
+`world.world` 定义 Gazebo 几何、碰撞、材质和照明；`map.yaml` 与同目录 `map.pgm` 组成
+map_server 地图；`patrol_route.yaml` 定义该场景检查点和到达/失败规则。当前四套地图与路线由
+同一已验收基线初始化，但文件已经按场景隔离；修改墙体、设备或障碍物后，只同步更新该场景
+目录及 `scenes.yaml`，再重跑定位、避障、巡检和四场景验收。此次目录整理不改变上表启动命令。
 
 ## 3. 十二个 Gazebo/RViz 功能场景
 

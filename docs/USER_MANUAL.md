@@ -64,7 +64,8 @@ scripts/run_system.sh --route /绝对路径/自定义路线.yaml
 ```
 
 `--no-mission` 保留机器人、导航、感知和安全监督，但不自动执行路线；`--no-perception`
-不启动异常检测。自定义路线必须符合 `configs/runtime/patrol_route.yaml` 的结构。
+不启动异常检测。自定义路线必须符合当前工业场景目录内 `patrol_route.yaml` 的结构；各目录
+位置见[场景与启动命令](SCENARIOS.md)。
 
 ## 4. 场景选择与可视化
 

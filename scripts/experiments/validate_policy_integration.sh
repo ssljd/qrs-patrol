@@ -165,7 +165,7 @@ for scenario in "${scenarios[@]}"; do
   done
   export ROS_MASTER_URI="http://127.0.0.1:$ros_port"
   export GAZEBO_MASTER_URI="http://127.0.0.1:$gazebo_port"
-  world="$project_root/ros_ws/src/qrs_patrol_bringup/worlds/flat.world"
+  world="$project_root/ros_ws/src/qrs_patrol_bringup/scenes/functional/flat.world"
   if [[ "$scenario" == "suspended" ]]; then
     world="$project_root/ros_ws/src/qrs_patrol_bringup/worlds/experiments/suspended.world"
   fi

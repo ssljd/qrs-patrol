@@ -29,8 +29,8 @@ case "${1:-}" in
 esac
 [[ "$batch_id" =~ ^[0-9]{8}(-r[0-9]+)?$ ]] || { printf 'ERROR: invalid BATCH_ID\n' >&2; exit 64; }
 
-route="${ROUTE:-$project_root/configs/runtime/patrol_route.yaml}"
-map_file="$project_root/configs/runtime/warehouse_map.yaml"
+route="${ROUTE:-$project_root/ros_ws/src/qrs_patrol_bringup/scenes/industrial/warehouse_park/patrol_route.yaml}"
+map_file="$project_root/ros_ws/src/qrs_patrol_bringup/scenes/industrial/warehouse_park/map.yaml"
 policy_config="$project_root/configs/runtime/locomotion.yaml"
 policy="$policy_root/policy.pt"
 manifest="$policy_root/manifest.json"

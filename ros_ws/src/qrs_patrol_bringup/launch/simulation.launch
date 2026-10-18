@@ -2,7 +2,7 @@
   <arg name="gui" default="false"/>
   <arg name="paused" default="false"/>
   <arg name="verbose" default="false"/>
-  <arg name="world_name" default="$(find qrs_patrol_bringup)/worlds/flat.world"/>
+  <arg name="world_name" default="$(find qrs_patrol_bringup)/scenes/functional/flat.world"/>
   <arg name="robot_description_file"
        default="$(find qrs_patrol_description)/urdf/qrs_anymal_c.urdf.xacro"/>
   <arg name="robot_description_args" default="fixed_base:=false"/>

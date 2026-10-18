@@ -138,18 +138,40 @@ class ScenarioCatalogTest(unittest.TestCase):
                 with self.subTest(path=relative, command=command):
                     self.assertNotIn(command, content)
 
-    def test_industrial_worlds_have_normalized_paths_and_names(self):
+    def test_industrial_scenes_are_self_contained_bundles(self):
         production = yaml.safe_load(
             (ROOT / "configs/runtime/scenes.yaml").read_text(encoding="utf-8")
         )
-        expected_parent = ROOT / "ros_ws/src/qrs_patrol_bringup/worlds/industrial"
+        expected_root = ROOT / "ros_ws/src/qrs_patrol_bringup/scenes/industrial"
         for scene, entry in production["scenes"].items():
             with self.subTest(scene=scene):
                 world = ROOT / entry["world"]
-                self.assertEqual(world.parent, expected_parent)
-                self.assertEqual(world.name, scene + ".world")
+                map_yaml = ROOT / entry["map"]
+                route = ROOT / entry["route"]
+                scene_root = expected_root / scene
+                self.assertEqual(world, scene_root / "world.world")
+                self.assertEqual(map_yaml, scene_root / "map.yaml")
+                self.assertEqual(route, scene_root / "patrol_route.yaml")
+                self.assertTrue((scene_root / "map.pgm").is_file())
+                self.assertNotIn("runs", world.parts + map_yaml.parts + route.parts)
+
                 parsed = ET.parse(str(world))
                 self.assertEqual(parsed.getroot().find("world").attrib["name"], scene)
+
+                map_config = yaml.safe_load(map_yaml.read_text(encoding="utf-8"))
+                self.assertEqual(map_config["image"], "map.pgm")
+                self.assertEqual(
+                    (map_yaml.parent / map_config["image"]).resolve(),
+                    (scene_root / "map.pgm").resolve(),
+                )
+                route_config = yaml.safe_load(route.read_text(encoding="utf-8"))
+                self.assertEqual(route_config["route_id"], scene + "_patrol")
+
+    def test_bringup_installs_scene_assets(self):
+        cmake = (
+            ROOT / "ros_ws/src/qrs_patrol_bringup/CMakeLists.txt"
+        ).read_text(encoding="utf-8")
+        self.assertIn("launch rviz scenes worlds", cmake)
 
 
 if __name__ == "__main__":

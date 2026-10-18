@@ -83,7 +83,10 @@ def load_registry(path: Path) -> Dict[str, Any]:
 
 
 def production_map(project_root: Path) -> Path:
-    path = project_root / "configs/runtime/warehouse_map.yaml"
+    path = (
+        project_root
+        / "ros_ws/src/qrs_patrol_bringup/scenes/industrial/warehouse_park/map.yaml"
+    )
     if not path.is_file():
         raise FileNotFoundError("production map configuration is missing: " + str(path))
     return path

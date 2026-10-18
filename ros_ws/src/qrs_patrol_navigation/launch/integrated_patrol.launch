@@ -5,7 +5,7 @@
   <arg name="locomotion_config"/>
   <arg name="map_file"/>
   <arg name="route"/>
-  <arg name="world_name" default="$(find qrs_patrol_bringup)/worlds/industrial/warehouse_park.world"/>
+  <arg name="world_name" default="$(find qrs_patrol_bringup)/scenes/industrial/warehouse_park/world.world"/>
   <arg name="progress_file"/>
   <arg name="event_log"/>
   <arg name="summary_file"/>
