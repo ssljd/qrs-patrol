@@ -176,6 +176,12 @@ if ((resume == 0)); then
     --no-color -DPYTHON_EXECUTABLE="$ros_python" -DCATKIN_DEVEL_PREFIX="$catkin_devel" \
     >"$evidence/catkin-build.log" 2>&1
   printf '0\n' >"$evidence/catkin-build.status"
+else
+  resume_build_id="$(date +%Y%m%dT%H%M%S)-$$"
+  catkin_make -C "$catkin_base" --source "$project_root/ros_ws/src" --build "$catkin_build" \
+    --no-color -DPYTHON_EXECUTABLE="$ros_python" -DCATKIN_DEVEL_PREFIX="$catkin_devel" \
+    >"$evidence/catkin-resume-build-$resume_build_id.log" 2>&1
+  printf '0\n' >"$evidence/catkin-resume-build-$resume_build_id.status"
 fi
 source "$catkin_devel/setup.bash"
 

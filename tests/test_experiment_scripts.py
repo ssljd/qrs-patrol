@@ -88,6 +88,7 @@ class ExperimentScriptTest(unittest.TestCase):
         self.assertIn("resume plan differs from frozen evidence", script)
         self.assertIn("episode_is_complete", script)
         self.assertIn("resume-quarantine", script)
+        self.assertIn("catkin-resume-build-", script)
 
 
 if __name__ == "__main__":
