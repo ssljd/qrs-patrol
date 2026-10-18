@@ -224,8 +224,23 @@ BATCH_ID=<原批次> scripts/experiments/p01_e17_validate_four_scenes.sh --resum
 ```
 
 续跑会重新生成并比对冻结计划、比对三份生产配置，只跳过身份与状态文件均校验通过的
-回合；未完成回合移入顶层 `tmp/e17-formal-<批次>/resume-quarantine/` 后重跑。续跑提交和
-时间写入正式证据的 `resume-history.txt`。不得手工补写 `result.json` 或状态文件。
+回合；未完成回合移入顶层 `tmp/e17-formal-<批次>/resume-quarantine/` 后重跑。续跑会先
+对隔离 Catkin 工作区执行增量重建，日志为正式证据目录中的
+`catkin-resume-build-<时间>-<PID>.log`，避免代码修复后继续使用旧安装脚本。续跑提交和时间
+写入正式证据的 `resume-history.txt`。不得手工补写 `result.json` 或状态文件。
+
+当前通过的 M0 正式批次为 `20261018-r1`：40 回合完整，运动/路线成功率 95%，跌倒率
+2.5%，碰撞率 0，故障检测/恢复率 100%，连续运行 1,200.009 秒且未处理异常为 0。查看
+最终结论与连续运行原始结果：
+
+```bash
+jq '.' runs/P01/e17_four_scene/20261018-r1/evidence/e17-audit.json
+jq '.' runs/P01/e17_four_scene/20261018-r1/evidence/continuous/result.json
+```
+
+长时间正式运行应放在不会随终端关闭而退出的会话中，例如 `tmux`/`screen` 或用户级服务；
+若运行器被中断，不得保留失去父进程管理的 ROS/Gazebo 实例继续计时，应先停止该实例，
+再使用上述 `--resume`。中断前已通过严格状态校验的离散回合不会重跑。
 
 ## 8. 文件和输出位置
 
