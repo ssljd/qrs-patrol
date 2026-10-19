@@ -1,9 +1,9 @@
-# E14 visual-anomaly contract
+# Visual-anomaly contract
 
 The five visual states and their launch command are indexed in
 [`docs/SCENARIOS.md`](../docs/SCENARIOS.md).
 
-E14 separates the replaceable image algorithm from ROS transport and the
+The perception architecture separates the replaceable image algorithm from ROS transport and the
 experiment harness. `qrs_patrol.perception.anomaly.detect_bgr` is the
 current lightweight baseline; `anomaly_detector_node.py` only converts camera
 messages, applies temporal confirmation, writes evidence, and publishes the
@@ -68,5 +68,5 @@ Training and model-loading code belongs under `src/qrs_patrol/perception/`, not
 inside the ROS node. Dataset capture and acceptance remain independent so a new
 algorithm cannot silently alter labels or test thresholds.
 
-Controlled colored objects are only simulation proxies. E14 M0 does not claim
+Controlled colored objects are only simulation proxies. The controlled baseline does not claim
 generalization to real smoke, fire, gauges, factories, or outdoor imagery.

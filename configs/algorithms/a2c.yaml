@@ -1,0 +1,19 @@
+schema_version: 1
+name: a2c
+title: Advantage Actor-Critic
+family: on_policy
+description: 同步优势 Actor-Critic；复用相同环境、观测、动作和检查点外壳。
+backend: qrs_patrol.training.backends.ppo:RslRlBackend
+runner_class_name: OnPolicyRunner
+policy_class_name: ActorCritic
+algorithm_class_name: A2C
+provider: qrs_patrol.training.backends.a2c:A2C
+runtime_interface: stateless_48x12
+export_supported: true
+policy: {}
+algorithm:
+  num_learning_epochs: 1
+  num_mini_batches: 4
+  schedule: fixed
+  desired_kl: null
+  use_clipped_value_loss: false

@@ -18,6 +18,13 @@ from qrs_patrol.training.evaluation import (
     scenario_settings,
     sha256_file,
 )
+from qrs_patrol.training.backends import (
+    apply_algorithm_spec,
+    available_algorithms,
+    create_algorithm_runner,
+    load_algorithm_spec,
+    reset_runner_state,
+)
 
 
 DEFAULT_STEPS = 600
@@ -38,13 +45,18 @@ def split_visualization_arguments(
         description="Display one frozen QRS reinforcement-learning scene."
     )
     parser.add_argument("--list", action="store_true", dest="list_scenarios")
+    parser.add_argument("--list-algorithms", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--scenario", choices=EVALUATION_SCENARIOS)
     parser.add_argument("--steps", type=int, default=DEFAULT_STEPS)
     parser.add_argument("--checkpoint-file", type=Path)
+    parser.add_argument("--training-log-root", type=Path)
+    parser.add_argument("--algorithm", default="ppo")
     known, passthrough = parser.parse_known_args(list(argv))
-    if not known.list_scenarios and known.scenario is None:
-        parser.error("--scenario is required unless --list is used")
+    if known.checkpoint_file is not None and known.training_log_root is not None:
+        parser.error("--checkpoint-file and --training-log-root are mutually exclusive")
+    if not known.list_scenarios and not known.list_algorithms and known.scenario is None:
+        parser.error("--scenario is required unless a list option is used")
     if known.steps < 1:
         parser.error("--steps must be at least 1")
     return known, passthrough
@@ -58,6 +70,16 @@ def format_scenario_list() -> str:
             "{:<16} {:<12} {}".format(
                 scenario, info["title"], info["description"]
             ).rstrip()
+        )
+    return "\n".join(rows)
+
+
+def format_algorithm_list(project_root: Optional[Path] = None) -> str:
+    rows = []
+    for name in available_algorithms(project_root):
+        spec = load_algorithm_spec(name, project_root)
+        rows.append(
+            "{:<12} {:<24} {}".format(name, spec.title, spec.description).rstrip()
         )
     return "\n".join(rows)
 
@@ -108,15 +130,58 @@ def resolve_checkpoint(project_root: Path, explicit: Optional[Path]) -> Path:
     return checkpoint
 
 
+def resolve_training_checkpoint(
+    training_log_root: Path, algorithm: str
+) -> Path:
+    root = training_log_root.expanduser().resolve()
+    result_path = root / "training-result.json"
+    if not result_path.is_file():
+        raise FileNotFoundError(
+            "training result index does not exist: " + str(result_path)
+        )
+    result = json.loads(result_path.read_text(encoding="utf-8"))
+    if result.get("status") != "passed":
+        raise ValueError("training result is not accepted: " + str(result_path))
+    if result.get("algorithm") != algorithm:
+        raise ValueError(
+            "training result algorithm {} does not match requested {}".format(
+                result.get("algorithm"), algorithm
+            )
+        )
+    checkpoint = Path(str(result.get("checkpoint", ""))).expanduser()
+    if not checkpoint.is_absolute():
+        checkpoint = (root / checkpoint).resolve()
+    if not checkpoint.is_file():
+        raise FileNotFoundError(
+            "training result checkpoint does not exist: " + str(checkpoint)
+        )
+    return checkpoint
+
+
 def visualization_plan(
     project_root: Path,
     scenario: str,
     steps: int,
     checkpoint_file: Optional[Path] = None,
+    algorithm: str = "ppo",
+    training_log_root: Optional[Path] = None,
 ) -> Dict[str, Any]:
-    checkpoint = resolve_checkpoint(project_root, checkpoint_file)
+    spec = load_algorithm_spec(algorithm, project_root)
+    if training_log_root is not None:
+        checkpoint = resolve_training_checkpoint(training_log_root, algorithm)
+    elif checkpoint_file is not None:
+        checkpoint = resolve_checkpoint(project_root, checkpoint_file)
+    else:
+        if algorithm != "ppo":
+            raise ValueError(
+                "non-production algorithms require --training-log-root or --checkpoint-file"
+            )
+        checkpoint = resolve_checkpoint(project_root, None)
     return {
         "backend": "isaac_gym_preview_4",
+        "algorithm": spec.name,
+        "algorithm_title": spec.title,
+        "runtime_interface": spec.runtime_interface,
         "task": DEFAULT_TASK,
         "scenario": scenario,
         "title": EVALUATION_SCENARIO_INFO[scenario]["title"],
@@ -171,8 +236,11 @@ def run_viewer(plan: Dict[str, Any], passthrough: Sequence[str]) -> Dict[str, An
     registered_env_cfg, registered_train_cfg = task_registry.get_cfgs(
         name=gym_args.task
     )
+    algorithm_spec = load_algorithm_spec(
+        str(plan["algorithm"]), repository_root()
+    )
     env_cfg = copy.deepcopy(registered_env_cfg)
-    train_cfg = copy.deepcopy(registered_train_cfg)
+    train_cfg = apply_algorithm_spec(registered_train_cfg, algorithm_spec)
     configure_scenario_environment(
         env_cfg,
         str(plan["scenario"]),
@@ -187,11 +255,13 @@ def run_viewer(plan: Dict[str, Any], passthrough: Sequence[str]) -> Dict[str, An
             name=gym_args.task, args=gym_args, env_cfg=env_cfg
         )
         train_cfg.runner.resume = False
-        runner, _ = task_registry.make_alg_runner(
-            env=env,
-            args=gym_args,
-            train_cfg=train_cfg,
-            log_root=None,
+        runner, _ = create_algorithm_runner(
+            task_registry,
+            env,
+            gym_args,
+            train_cfg,
+            None,
+            algorithm_spec,
         )
         runner.load(str(plan["checkpoint"]), load_optimizer=False)
         policy = runner.get_inference_policy(device=env.device)
@@ -201,7 +271,8 @@ def run_viewer(plan: Dict[str, Any], passthrough: Sequence[str]) -> Dict[str, An
                 if env.viewer is not None and env.gym.query_viewer_has_closed(env.viewer):
                     break
                 actions = policy(observations.detach())
-                observations, _, _, _, _ = env.step(actions.detach())
+                observations, _, _, dones, _ = env.step(actions.detach())
+                reset_runner_state(runner, dones)
                 completed += 1
     finally:
         if env is not None:
@@ -222,11 +293,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if arguments.list_scenarios:
             print(format_scenario_list())
             return 0
+        if arguments.list_algorithms:
+            print(format_algorithm_list(repository_root()))
+            return 0
         plan = visualization_plan(
             repository_root(),
             arguments.scenario,
             arguments.steps,
             arguments.checkpoint_file,
+            arguments.algorithm,
+            arguments.training_log_root,
         )
         if arguments.dry_run:
             print(json.dumps(plan, indent=2, sort_keys=True))

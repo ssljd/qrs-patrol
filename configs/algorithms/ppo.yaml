@@ -1,0 +1,14 @@
+schema_version: 1
+name: ppo
+title: PPO MLP
+family: on_policy
+description: 当前生产基线；无状态 MLP Actor-Critic 与裁剪 PPO 更新。
+backend: qrs_patrol.training.backends.ppo:RslRlBackend
+runner_class_name: OnPolicyRunner
+policy_class_name: ActorCritic
+algorithm_class_name: PPO
+provider: qrs_patrol.training.backends.ppo:PPO
+runtime_interface: stateless_48x12
+export_supported: true
+policy: {}
+algorithm: {}

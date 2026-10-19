@@ -1,12 +1,20 @@
 """Bounded Isaac Gym Preview 4 training and viewer entry points for P01."""
 
 import argparse
+import copy
 import json
 from pathlib import Path
 import sys
 from typing import Optional, Sequence, Tuple
 
 from qrs_patrol.training.ablation import apply_reward_ablation, get_ablation, protocol_record
+from qrs_patrol.training.backends import (
+    AlgorithmSpec,
+    apply_algorithm_spec,
+    create_algorithm_runner,
+    load_algorithm_spec,
+    reset_runner_state,
+)
 from qrs_patrol.training.robustness import (
     ROBUST_ENVIRONMENT_COUNT,
     ROBUST_ITERATIONS,
@@ -30,6 +38,7 @@ def split_qrs_arguments(argv: Sequence[str]) -> Tuple[argparse.Namespace, Sequen
     parser.add_argument("mode", choices=("train", "viewer"))
     parser.add_argument("--log-root", required=True, type=Path)
     parser.add_argument("--viewer-steps", type=int, default=600)
+    parser.add_argument("--algorithm", default="ppo")
     parser.add_argument("--scale-stage", action="store_true")
     parser.add_argument("--baseline-stage", action="store_true")
     parser.add_argument("--ablation-stage", action="store_true")
@@ -152,9 +161,16 @@ def _prepare_log_root(path: Path) -> Path:
     return path
 
 
+def _write_json(path: Path, value: dict) -> None:
+    path.write_text(
+        json.dumps(value, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+    )
+
+
 def train(
     log_root: Path,
     args,
+    algorithm_spec: AlgorithmSpec,
     ablation_name: Optional[str] = None,
     robust_stage_name: Optional[str] = None,
     robust_debug: bool = False,
@@ -169,10 +185,13 @@ def train(
     if not args.headless:
         raise ValueError("legacy training must be invoked with --headless")
     log_root = _prepare_log_root(log_root)
-    env_cfg, train_cfg = task_registry.get_cfgs(name=args.task)
+    registered_env_cfg, registered_train_cfg = task_registry.get_cfgs(name=args.task)
+    env_cfg = copy.deepcopy(registered_env_cfg)
+    train_cfg = apply_algorithm_spec(registered_train_cfg, algorithm_spec)
     if args.seed is not None:
         env_cfg.seed = args.seed
         train_cfg.seed = args.seed
+    _write_json(log_root / "algorithm.json", algorithm_spec.record())
     ablation = None
     if ablation_name is not None:
         ablation = apply_reward_ablation(env_cfg, ablation_name)
@@ -193,11 +212,13 @@ def train(
             json.dump(protocol, stream, indent=2, sort_keys=True)
             stream.write("\n")
     env, _ = task_registry.make_env(name=args.task, args=args, env_cfg=env_cfg)
-    runner, train_cfg = task_registry.make_alg_runner(
-        env=env,
-        args=args,
-        train_cfg=train_cfg,
-        log_root=str(log_root),
+    runner, train_cfg = create_algorithm_runner(
+        task_registry,
+        env,
+        args,
+        train_cfg,
+        str(log_root),
+        algorithm_spec,
     )
     runner.learn(
         num_learning_iterations=train_cfg.runner.max_iterations,
@@ -210,6 +231,9 @@ def train(
     result = {
         "mode": "train",
         "status": "passed" if checkpoint.is_file() else "failed",
+        "algorithm": algorithm_spec.name,
+        "algorithm_family": algorithm_spec.family,
+        "runtime_interface": algorithm_spec.runtime_interface,
         "task": args.task,
         "seed": train_cfg.seed,
         "num_envs": env.num_envs,
@@ -219,6 +243,8 @@ def train(
         "log_dir": str(Path(runner.log_dir).resolve()),
         "checkpoint": str(checkpoint.resolve()),
     }
+    if hasattr(runner, "total_updates"):
+        result["gradient_updates"] = runner.total_updates
     if ablation is not None:
         result.update(
             {
@@ -246,11 +272,14 @@ def train(
                 "motor_strength_range": list(robust_stage.motor_strength_range),
             }
         )
+    _write_json(log_root / "training-result.json", result)
     print(json.dumps(result, sort_keys=True))
     return result
 
 
-def viewer(log_root: Path, args, steps: int) -> dict:
+def viewer(
+    log_root: Path, args, steps: int, algorithm_spec: AlgorithmSpec
+) -> dict:
     """Open a bounded viewer and load a checkpoint from a QRS run directory."""
 
     import isaacgym  # noqa: F401 - must load before torch through legged_gym
@@ -263,7 +292,9 @@ def viewer(log_root: Path, args, steps: int) -> dict:
     if args.headless:
         raise ValueError("viewer mode cannot be invoked with --headless")
 
-    env_cfg, train_cfg = task_registry.get_cfgs(name=args.task)
+    registered_env_cfg, registered_train_cfg = task_registry.get_cfgs(name=args.task)
+    env_cfg = copy.deepcopy(registered_env_cfg)
+    train_cfg = apply_algorithm_spec(registered_train_cfg, algorithm_spec)
     env_cfg.env.num_envs = args.num_envs or 1
     env_cfg.terrain.num_rows = 1
     env_cfg.terrain.num_cols = 1
@@ -274,22 +305,25 @@ def viewer(log_root: Path, args, steps: int) -> dict:
     env, _ = task_registry.make_env(name=args.task, args=args, env_cfg=env_cfg)
     observations = env.get_observations()
     train_cfg.runner.resume = True
-    runner, _ = task_registry.make_alg_runner(
-        env=env,
-        name=args.task,
-        args=args,
-        train_cfg=train_cfg,
-        log_root=str(log_root),
+    runner, _ = create_algorithm_runner(
+        task_registry,
+        env,
+        args,
+        train_cfg,
+        str(log_root),
+        algorithm_spec,
     )
     policy = runner.get_inference_policy(device=env.device)
     completed = 0
     for _ in range(steps):
         actions = policy(observations.detach())
-        observations, _, _, _, _ = env.step(actions.detach())
+        observations, _, _, dones, _ = env.step(actions.detach())
+        reset_runner_state(runner, dones)
         completed += 1
     result = {
         "mode": "viewer",
         "status": "passed",
+        "algorithm": algorithm_spec.name,
         "task": args.task,
         "num_envs": env.num_envs,
         "steps": completed,
@@ -303,6 +337,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     raw = list(sys.argv[1:] if argv is None else argv)
     try:
         qrs_args, passthrough = split_qrs_arguments(raw)
+        algorithm_spec = load_algorithm_spec(qrs_args.algorithm)
         if (
             qrs_args.robust_debug or qrs_args.robust_scale_stage
         ) and qrs_args.robust_stage is None:
@@ -324,6 +359,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         )
         if selected_stages > 1:
             raise ValueError("stage flags are mutually exclusive")
+        if selected_stages and algorithm_spec.name != "ppo":
+            raise ValueError(
+                "frozen scale, baseline, ablation, and robustness protocols "
+                "require algorithm ppo; use the generic rl-train entry for comparisons"
+            )
         if qrs_args.scale_stage:
             if qrs_args.mode != "train":
                 raise ValueError("--scale-stage is valid only in train mode")
@@ -360,13 +400,19 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             report = train(
                 qrs_args.log_root,
                 gym_args,
+                algorithm_spec,
                 qrs_args.ablation if qrs_args.ablation_stage else None,
                 qrs_args.robust_stage,
                 qrs_args.robust_debug,
                 qrs_args.robust_scale_stage,
             )
         else:
-            report = viewer(qrs_args.log_root, gym_args, qrs_args.viewer_steps)
+            report = viewer(
+                qrs_args.log_root,
+                gym_args,
+                qrs_args.viewer_steps,
+                algorithm_spec,
+            )
     except (FileExistsError, OSError, RuntimeError, ValueError) as exc:
         print(json.dumps({"status": "error", "error": str(exc)}), file=sys.stderr)
         return 1

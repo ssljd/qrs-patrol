@@ -1,7 +1,7 @@
 # QRS visual-scenario contract
 
-The visual launcher is a demonstration layer and does not alter the frozen
-E09--E16 acceptance scripts. Its default registry is
+The visual launcher is a demonstration layer and does not alter frozen
+acceptance scripts. Its default registry is
 `configs/visual_scenarios.yaml`; every scenario resolves to one ROS1 launch
 file and a declared set of launch arguments.
 
@@ -65,13 +65,13 @@ Registry values may use `${PROJECT_ROOT}`, `${WORKSPACE_ROOT}`,
 NAME=VALUE` may override a launch argument already declared by the selected
 scenario. The launcher never evaluates registry content as a shell command.
 
-The `locomotion` scenario is the E15 manual-command dynamic path. Set `demo=false` to stop its
+The `locomotion` scenario is the manual-command dynamic path. Set `demo=false` to stop its
 automatic sequence and publish a custom `/p01/cmd_vel_nav` command or attach a
-new navigation node. `integrated_patrol` preserves the E15 accepted chain.
+new navigation node. `integrated_patrol` preserves the accepted production chain.
 The production program is `make system`; it additionally starts guarded I/O,
 health supervision, safe-stop/recovery and anomaly detection from the single
 `configs/runtime/system.yaml` composition root. Earlier `patrol` and `obstacle`
-scenarios remain available as E12/E13 kinematic regressions.
+scenarios remain available as mission and obstacle kinematic regressions.
 
 The terrain scenes are visual demonstrations, not substitutes for
 `make terrain-validate`. All three terrain scenarios pass the final

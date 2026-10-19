@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 STAGE_NAME = re.compile(
     r"(?:^|[_-])e(?:0?[1-9]|1[0-7])(?:[_-]|\.|$)", re.IGNORECASE
 )
+STAGE_REFERENCE = re.compile(r"\bE(?:0[1-9]|1[0-7])\b")
 
 
 class ProductionLayoutTest(unittest.TestCase):
@@ -96,6 +97,16 @@ class ProductionLayoutTest(unittest.TestCase):
             if match and STAGE_NAME.search(match.group(1)):
                 stage_targets.append(match.group(1))
         self.assertEqual(stage_targets, [])
+
+    def test_maintained_markdown_has_no_stage_numbering(self):
+        leaks = []
+        for path in ROOT.rglob("*.md"):
+            relative = path.relative_to(ROOT)
+            if relative.parts[0] == "runs":
+                continue
+            if STAGE_REFERENCE.search(path.read_text(encoding="utf-8")):
+                leaks.append(str(relative))
+        self.assertEqual(leaks, [])
 
 
 if __name__ == "__main__":

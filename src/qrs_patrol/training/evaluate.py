@@ -26,6 +26,12 @@ from qrs_patrol.training.evaluation import (
     write_json,
     write_jsonl,
 )
+from qrs_patrol.training.backends import (
+    apply_algorithm_spec,
+    create_algorithm_runner,
+    load_algorithm_spec,
+    reset_runner_state,
+)
 
 
 def split_evaluation_arguments(argv: Sequence[str]) -> Tuple[argparse.Namespace, Sequence[str]]:
@@ -34,6 +40,7 @@ def split_evaluation_arguments(argv: Sequence[str]) -> Tuple[argparse.Namespace,
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--scenario", required=True)
     parser.add_argument("--episodes", required=True, type=int)
+    parser.add_argument("--algorithm", default="ppo")
     known, passthrough = parser.parse_known_args(list(argv))
     return known, passthrough
 
@@ -55,7 +62,14 @@ def _tensor_list(value) -> List[float]:
     return [round(float(item), 8) for item in value.detach().cpu().tolist()]
 
 
-def _evaluate(env, policy, checkpoint: Path, scenario: str, seed: int) -> Tuple[Dict[str, Any], List[Dict[str, Any]], List[Dict[str, Any]]]:
+def _evaluate(
+    env,
+    policy,
+    reset_policy,
+    checkpoint: Path,
+    scenario: str,
+    seed: int,
+) -> Tuple[Dict[str, Any], List[Dict[str, Any]], List[Dict[str, Any]]]:
     import torch
     from isaacgym import gymtorch
 
@@ -88,6 +102,7 @@ def _evaluate(env, policy, checkpoint: Path, scenario: str, seed: int) -> Tuple[
             step_commands = env.commands[:, :3].clone()
             actions = policy(observations.detach())
             observations, _, rewards, dones, infos = env.step(actions.detach())
+            reset_policy(dones)
             env.gym.refresh_rigid_body_state_tensor(env.sim)
             mask = active
             count = mask.to(torch.float64)
@@ -194,6 +209,7 @@ def run(argv: Sequence[str]) -> Dict[str, Any]:
     from legged_gym.utils import task_registry
 
     qrs_args, passthrough = split_evaluation_arguments(argv)
+    algorithm_spec = load_algorithm_spec(qrs_args.algorithm)
     gym_args = _legged_gym_arguments(passthrough)
     validate_evaluation_arguments(
         gym_args.task,
@@ -214,12 +230,14 @@ def run(argv: Sequence[str]) -> Dict[str, Any]:
 
     registered_env_cfg, registered_train_cfg = task_registry.get_cfgs(name=gym_args.task)
     env_cfg = copy.deepcopy(registered_env_cfg)
-    train_cfg = copy.deepcopy(registered_train_cfg)
+    train_cfg = apply_algorithm_spec(registered_train_cfg, algorithm_spec)
     settings = configure_scenario_environment(
         env_cfg, qrs_args.scenario, qrs_args.episodes, gym_args.seed
     )
     protocol = {
         "task": gym_args.task,
+        "algorithm": algorithm_spec.name,
+        "algorithm_family": algorithm_spec.family,
         "scenario": qrs_args.scenario,
         "episodes": qrs_args.episodes,
         "num_envs": gym_args.num_envs,
@@ -252,17 +270,25 @@ def run(argv: Sequence[str]) -> Dict[str, Any]:
     try:
         env, _ = task_registry.make_env(name=gym_args.task, args=gym_args, env_cfg=env_cfg)
         train_cfg.runner.resume = False
-        runner, _ = task_registry.make_alg_runner(
-            env=env,
-            args=gym_args,
-            train_cfg=train_cfg,
-            log_root=None,
+        runner, _ = create_algorithm_runner(
+            task_registry,
+            env,
+            gym_args,
+            train_cfg,
+            None,
+            algorithm_spec,
         )
         runner.load(str(checkpoint), load_optimizer=False)
         policy = runner.get_inference_policy(device=env.device)
         summary, episodes, failures = _evaluate(
-            env, policy, checkpoint, qrs_args.scenario, gym_args.seed
+            env,
+            policy,
+            lambda dones: reset_runner_state(runner, dones),
+            checkpoint,
+            qrs_args.scenario,
+            gym_args.seed,
         )
+        summary["algorithm"] = algorithm_spec.name
         write_json(output / "summary.json", summary)
         write_jsonl(output / "episodes.jsonl", episodes)
         write_jsonl(output / "failures.jsonl", failures)

@@ -1,94 +1,46 @@
-# P01 catkin source space
+# ROS Noetic 源码工作区
 
-The complete industrial, Gazebo/RViz and Isaac Gym scene catalog is maintained
-in [`docs/SCENARIOS.md`](../../docs/SCENARIOS.md).
+这里仅保存 catkin 源码。统一构建入口 `make ros-build` 会把 build、devel、日志和缓存放入
+工作区顶层 `tmp/qrs-catkin/`，不得在本目录生成中间产物。
 
-Production packages use functional launch and configuration names. Stage-named
-assets are retained only inside package-level `experiments/` directories.
+## 包职责
 
-E09 establishes three ROS Noetic packages:
+| 包 | 职责 |
+|---|---|
+| `qrs_patrol_description` | ANYmal C URDF/Xacro、网格、关节名、transmission 和资产许可证 |
+| `qrs_patrol_bringup` | 工业/功能场景、Gazebo 仿真、传感器和 RViz |
+| `qrs_patrol_control` | 12 关节控制器、PPO 推理适配和腿式里程计 |
+| `qrs_patrol_navigation` | GMapping、AMCL、move_base/DWA、路线和巡检任务 |
+| `qrs_patrol_perception` | 图像异常算法的 ROS 消息适配 |
+| `qrs_patrol_system` | 原始/受保护 I/O、健康监督、安全停车、恢复和系统组合 |
 
-- `qrs_patrol_description`: pinned BSD-3-Clause ANYmal C assets plus a QRS
-  wrapper with E08-compatible joint names, transmissions, IMU, LiDAR and RGB-D
-  sensors. The original primitive Xacro remains as a fallback.
-- `qrs_patrol_control`: joint-state and twelve effort-position controllers.
-- `qrs_patrol_bringup`: self-contained production bundles under
-  `scenes/industrial/<scene>/`, reusable worlds under `scenes/functional/`, isolated
-  acceptance worlds under `worlds/experiments/`, and shared simulation launch files.
+## 场景目录
 
-E11 adds `qrs_patrol_navigation` with a GMapping/AMCL M0 baseline, a mapping
-room and an explicitly bounded noisy simulator-odometry adapter. E12 extends
-the same package with a fixed-route patrol state machine, persistent progress,
-pause/resume services and restart recovery. E13 adds move_base, a DWA local
-planner, LiDAR obstacle/inflation layers, frozen obstacle scenarios and an
-RViz planner view. E10 adds a landmark world, a reference path, staged RViz displays, complete TF
-and timestamp checks, and live-to-rosbag-to-replay validation. It does not add
-the `map -> odom -> base_link` localization chain; that remains E11 work.
-
-E16 adds `qrs_patrol_system`. Its launch file is the final composition layer:
-it wraps the accepted E15 runtime with typed raw/guarded I/O, health and
-resource supervision, latched safe-stop, bounded explicit recovery, and
-opt-in fault injection. Algorithm parameters remain in their owning packages.
-
-Use the repository entry point for a reproducible headless build and test:
-
-```bash
-make gazebo-validate BATCH_ID=20261013
-make sensors-validate BATCH_ID=20261013
-make navigation-validate BATCH_ID=20261013
-make mission-validate BATCH_ID=20261013 NAVIGATION_BATCH_ID=20261013
-make obstacle-validate BATCH_ID=20261014 NAVIGATION_BATCH_ID=20261013
-make locomotion-validate BATCH_ID=20261016-r5
-make terrain-validate BATCH_ID=20261016-r5 M0_BATCH_ID=20261016-r5
-make integrated-patrol-validate BATCH_ID=20261016-r6 M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5
-make safety-validate BATCH_ID=<new-batch> M0_BATCH_ID=20261016-r5 TERRAIN_BATCH_ID=20261016-r5 PATROL_BATCH_ID=20261016-r6
-make benchmark-validate BATCH_ID=<new-batch>
+```text
+qrs_patrol_bringup/
+├── launch/
+├── rviz/
+├── scenes/
+│   ├── industrial/<scene_id>/
+│   │   ├── world.world
+│   │   ├── map.yaml
+│   │   ├── map.pgm
+│   │   └── patrol_route.yaml
+│   └── functional/
+└── worlds/experiments/
 ```
 
-After a successful run, display the robot and live sensors with:
+四个工业场景、功能场景及其完整启动命令统一维护在
+`../../docs/SCENARIOS.md`，此处不复制命令表。
+
+## 推荐入口
 
 ```bash
-source /opt/ros/noetic/setup.bash
-source ../../../../tmp/e09-formal-20261013/catkin-devel/setup.bash
-roslaunch qrs_patrol_bringup simulation.launch gui:=true
-```
-
-For E10, use `sensor_validation.launch gui:=true rviz:=true` and enable the
-numbered RViz displays one at a time. Use `sensor_replay.launch`
-before playing the recorded bag when reviewing replay evidence.
-
-For E11 M0, create and save a map with `mapping.launch`, then load that
-YAML with `localization.launch map_file:=<MAP_YAML>`. Both launch files
-accept `gui:=true rviz:=true`. The kinematic adapter bypasses the legs and is
-not an M1 state estimator or PPO controller; see `interfaces/navigation.md`.
-
-For E12, launch `kinematic_patrol.launch` with explicit map, route, progress, event
-log and summary paths. Select `start_mode:=start` for a new task or
-`start_mode:=resume` for a route-hash-checked checkpoint recovery; see
-`interfaces/mission.md`.
-
-For E13, launch `obstacle_validation.launch` with explicit map, protocol
-and results paths. It starts AMCL, move_base/DWA, the scenario probe and,
-optionally, `navigation.rviz`; see
-`interfaces/obstacle_avoidance.md`.
-
-For the final production program accepted by E16 and E17, use the
-repository-level one-command launcher:
-
-```bash
+make ros-build
+make system-dry-run HEADLESS=1
 make system
 ```
 
-It starts ANYmal C, the PPO controller, contact-foot odometry, AMCL,
-move_base/DWA, the four-checkpoint mission, anomaly detection, guarded I/O,
-health supervision, Gazebo and RViz. Runtime output is kept under the
-workspace-level `tmp/system/` directory. Production and regression visualization
-commands are maintained only in [`docs/SCENARIOS.md`](../../docs/SCENARIOS.md).
-The current system-level results are E16 `20261018-r1` and E17 M0
-`20261018-r1`; see
-[`docs/ACCEPTANCE.md`](../../docs/ACCEPTANCE.md) from the repository root.
-
-The relative `tmp` path above assumes the command runs from `ros_ws/src`; from
-the repository root use `../../tmp/e09-formal-20261013/catkin-devel/setup.bash`.
-Set `ROS_HOME`, `ROS_LOG_DIR`, and `GAZEBO_LOG_PATH` to subdirectories of the
-workspace `tmp/` when collecting additional manual evidence.
+单项功能显示使用 `make visualize SCENARIO=<名称>`；不要直接拼接底层 launch 参数，除非正在
+开发 ROS 包。底层节点与话题契约见仓库 `interfaces/`，目录和重要文件职责见
+`docs/ARCHITECTURE.md`。

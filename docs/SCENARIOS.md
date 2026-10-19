@@ -145,9 +145,9 @@ scripts/visualize.sh locomotion --set demo=false
 
 ## 4. 六个 Isaac Gym Preview 4 场景
 
-六个场景共享 `anymal_c_flat` 的 48 维观测、12 维动作和同一个检查点，只改变地形、摩擦
-或外部扰动。Viewer 使用一个环境、种子 42、默认 600 步，只用于人工观察，不会训练或覆盖
-检查点。
+六个场景共享 `anymal_c_flat` 的 48 维观测和12维动作，只改变地形、摩擦或外部扰动。
+不带算法参数时加载当前生产 PPO；使用训练根目录时加载该目录记录的算法和检查点。Viewer
+使用一个环境、种子42、默认600步，只用于人工观察，不会训练或覆盖检查点。
 
 | 完整命令 | Viewer 环境与观察目的 |
 |---|---|
@@ -177,6 +177,20 @@ make rl-visualize SCENARIO=push \
 
 默认命令会根据生产策略 manifest 查找并校验原始训练检查点。`CHECKPOINT_FILE` 只更换本次
 Viewer 加载的检查点，不修改 `release/production.yaml`。
+
+验证刚完成的可插拔算法训练时，使用统一训练根目录，无需查找时间戳子目录：
+
+```bash
+make rl-validate \
+  ALGORITHM=a2c \
+  LOG_ROOT=../../tmp/rl/a2c-smoke \
+  SCENARIO=flat_tracking \
+  STEPS=1200
+```
+
+把 `SCENARIO` 依次改为本节表中的六个场景，即可观察平地速度跟踪、坡地、台阶、随机地形、
+推扰和低摩擦表现。训练方法、检查点和场景是三个独立选择；验证命令会拒绝
+`ALGORITHM` 与 `training-result.json` 不一致的组合。
 
 ## 5. 训练制度与 Viewer 场景的关系
 

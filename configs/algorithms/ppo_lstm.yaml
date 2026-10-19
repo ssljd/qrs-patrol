@@ -1,0 +1,17 @@
+schema_version: 1
+name: ppo_lstm
+title: PPO LSTM
+family: on_policy_recurrent
+description: 使用 LSTM 历史状态的 PPO；用于部分可观测和扰动恢复实验。
+backend: qrs_patrol.training.backends.ppo:RslRlBackend
+runner_class_name: OnPolicyRunner
+policy_class_name: ActorCriticRecurrent
+algorithm_class_name: PPOLSTM
+provider: qrs_patrol.training.backends.ppo_lstm:PPOLSTM
+runtime_interface: recurrent_48x12
+export_supported: false
+policy:
+  rnn_type: lstm
+  rnn_hidden_size: 128
+  rnn_num_layers: 1
+algorithm: {}

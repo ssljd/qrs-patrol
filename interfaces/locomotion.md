@@ -1,6 +1,6 @@
 # P01 locomotion contract
 
-This is the frozen 48-to-12 interface introduced by E08. The final E15
+This is the frozen 48-to-12 locomotion interface. The selected production
 deployment artifact is the DR2 seed-0 policy selected under
 `runs/P01/e15_policy/20261015-r2/`; its manifest and SHA-256 are authoritative. The
 exported FP32 TorchScript module owns observation normalization, clipping,
@@ -71,7 +71,7 @@ with torch.inference_mode():
     joint_target_rad = policy.joint_targets(raw)
 ```
 
-The control period is 20 ms (50 Hz). E08 benchmarks the policy forward pass at
+The control period is 20 ms (50 Hz). The export benchmark measures the policy forward pass at
 batch size 1 after warmup; it does not include ROS transport, state estimation,
 or the Gazebo controller. The policy artifact does not contain PD gains, torque
 limits, a stale-input watchdog, or safe-stop logic. Those are requirements of
@@ -90,7 +90,7 @@ the next Gazebo/ROS integration stage.
 The generated `manifest.json` is the machine-readable source of truth for the
 same interface, hashes, source checkpoint, and acceptance thresholds.
 
-## E15 ROS/Gazebo implementation
+## ROS/Gazebo implementation
 
 `qrs_patrol_control/locomotion_policy_node.py` is the only ROS adapter around
 the frozen policy. At 50 Hz it reorders joint state, rotates IMU values into
@@ -109,7 +109,7 @@ runtime inputs are `/p01/cmd_vel_nav`, joint state, IMU, four foot-contact
 topics, TF, and previous action. Gazebo truth is consumed only by the
 independent `locomotion_probe.py` evaluator.
 
-E15 M1 terrain trials additionally use `terrain_probe.py`. Only that
+Terrain trials additionally use `terrain_probe.py`. Only that
 independent probe reads `/gazebo/model_states` and `/gazebo/link_states` to
 measure body progress, audited terrain rise, and foot lift. Neither topic is a
 policy input.
@@ -143,8 +143,8 @@ each threshold instead of trusting a probe status.
 
 To optimize locomotion, replace `policy.pt` together with its manifest and
 update only the declared policy/interface configuration. Do not put navigation,
-patrol, Gazebo truth, or evaluation logic inside the policy adapter. E15 M0
-covers manual low-speed commands; the final E15 chain additionally validates
+patrol, Gazebo truth, or evaluation logic inside the policy adapter. The locomotion audit
+covers manual low-speed commands; the integrated chain additionally validates
 terrain and the `move_base`-driven full patrol route.
 
 `make terrain-validate` freezes three fresh-instance trials: a 5-degree

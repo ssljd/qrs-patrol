@@ -1,0 +1,32 @@
+schema_version: 1
+name: sac
+title: Soft Actor-Critic
+family: off_policy
+description: 原生双Q网络、经验回放和自动温度调节的连续动作SAC。
+backend: qrs_patrol.training.backends.sac:SACBackend
+runner_class_name: SACRunner
+policy_class_name: SquashedGaussianActor
+algorithm_class_name: SAC
+provider: qrs_patrol.training.backends.sac:SACRunner
+runtime_interface: stateless_48x12
+export_supported: false
+policy:
+  actor_hidden_dims: [256, 256]
+  critic_hidden_dims: [256, 256]
+algorithm:
+  replay_capacity: 200000
+  replay_device: cpu
+  batch_size: 256
+  learning_starts: 4096
+  updates_per_step: 1
+  actor_learning_rate: 0.0003
+  critic_learning_rate: 0.0003
+  temperature_learning_rate: 0.0003
+  initial_temperature: 0.2
+  learn_temperature: true
+  target_entropy: -12.0
+  gamma: 0.99
+  tau: 0.005
+  reward_scale: 1.0
+  log_std_min: -5.0
+  log_std_max: 2.0

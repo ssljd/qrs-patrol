@@ -1,9 +1,9 @@
-# E13 obstacle-avoidance contract
+# Obstacle-avoidance contract
 
 The five obstacle scenarios and their visualization command are indexed in
 [`docs/SCENARIOS.md`](../docs/SCENARIOS.md).
 
-E13 adds a ROS1 `move_base` navigation layer above the E11 M0 localization
+The obstacle baseline adds a ROS1 `move_base` navigation layer above the M0 localization
 baseline. The global planner is `global_planner/GlobalPlanner`; the local
 planner is `dwa_local_planner/DWAPlannerROS`. Planner velocity output is
 remapped from `cmd_vel` to `/qrs_anymal/cmd_vel_m0`.
@@ -45,7 +45,7 @@ either planner.
 
 ## Capability boundary
 
-E13 remains an M0 navigation experiment. The E11 adapter applies planar
+This remains an M0 navigation experiment. The kinematic adapter applies planar
 velocity commands kinematically and generates bounded noisy odometry. This
-stage does not prove legged dynamics, an M1 state estimator, or E15
+protocol does not prove legged dynamics, an M1 state estimator, or production
 PPO-to-Gazebo control.

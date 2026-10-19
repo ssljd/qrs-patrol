@@ -88,7 +88,7 @@ Accepted fault names are `sensor_interruption`, `message_delay`, `data_freeze`,
 `inference_stop`. An ordinary `make system` launch rejects all injection
 requests.
 
-Formal E16 validation uses one fresh ROS master and Gazebo instance per fault:
+Formal safety validation uses one fresh ROS master and Gazebo instance per fault:
 
 ```bash
 make safety-validate BATCH_ID=<new-batch> \
@@ -100,7 +100,7 @@ make safety-validate BATCH_ID=<new-batch> \
 Formal evidence is written to `runs/P01/e16_fault_recovery/<BATCH_ID>/`.
 Catkin builds, ROS/Gazebo logs, Python caches and other intermediate files are
 written only beneath the workspace-level `tmp/e16-formal-<BATCH_ID>/`.
-The current accepted E16 batch is `20261018-r1`; the complete current release
+The current accepted safety batch is `20261018-r1`; the complete current release
 status and configuration fingerprint are recorded in
 [`docs/ACCEPTANCE.md`](../docs/ACCEPTANCE.md).
 

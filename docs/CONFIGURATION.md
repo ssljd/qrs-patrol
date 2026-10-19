@@ -11,6 +11,7 @@
 | 系统开关、话题、健康阈值、恢复与故障协议 | `configs/runtime/system.yaml` |
 | 场景 world/map/route 映射和默认场景 | `configs/runtime/scenes.yaml` |
 | 四场景 M0/M1 回合、条件和验收门槛 | `configs/runtime/benchmark.yaml` |
+| 强化学习方法、Runner、网络类型和算法超参数覆盖 | `configs/algorithms/<算法名>.yaml` |
 | PPO 频率、命令限制、PD、安全边界 | `configs/runtime/locomotion.yaml` |
 | 巡检点、到达容差、检查动作 | `ros_ws/src/qrs_patrol_bringup/scenes/industrial/<场景ID>/patrol_route.yaml` |
 | 地图分辨率、原点和地图图像 | `ros_ws/src/qrs_patrol_bringup/scenes/industrial/<场景ID>/map.yaml`、`map.pgm` |
@@ -48,7 +49,8 @@ move_base 清图与重规划，连续 6 秒后进入 `DEGRADED`，并由运动�
 Gazebo功能场景和Isaac Gym训练评测场景分别由不同配置拥有，修改时不得复制参数。
 
 场景 ID 为 `substation_room`、`manufacturing_floor`、`warehouse_park` 和
-`underground_passage`。修改可通行结构时，必须同步地图和路线，并重跑定位、避障、巡检与 E17。
+`underground_passage`。修改可通行结构时，必须同步地图和路线，并重跑定位、避障、巡检与
+四场景总体验收。
 四个生产场景分别位于
 `ros_ws/src/qrs_patrol_bringup/scenes/industrial/<场景ID>/`；每个目录必须同时包含
 `world.world`、`map.yaml`、`map.pgm` 和 `patrol_route.yaml`，SDF 内部 world 名必须与场景
@@ -63,6 +65,14 @@ M0 每场景 10 回合、不少于 3 个种子；M1 每场景 30 回合、不少
 六个强化学习场景的冻结参数由 `src/qrs_patrol/training/evaluation.py` 拥有，并由正式
 Evaluator和交互Viewer共同调用。修改 `scenario_settings()` 后必须同时重跑单元测试、
 六场景评测和 `make rl-visualize-dry-run SCENARIO=<场景>`，不能只更新文档。
+
+算法配置与场景配置正交：`configs/algorithms/` 只决定训练方法，不能改变地形、奖励、机器人
+资产或观测顺序。当前可选算法可用 `make rl-algorithms` 查看。算法配置名称就是
+`ALGORITHM` 参数值；新增或删除配置时必须同步更新后端测试和架构文档。
+
+PPO家族配置覆盖 rollout 和优化器字段；SAC配置另外拥有 replay capacity/device、学习预热、
+batch、双Q软更新系数和温度参数。经验回放默认使用CPU以限制显存占用。不要把PPO环境规模
+直接当作SAC默认值，算法对比时同时记录 transition 数、梯度更新数、种子和训练时长。
 
 ## 运动配置
 

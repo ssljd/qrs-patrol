@@ -1,6 +1,6 @@
 # P01 navigation interface
 
-E11 M0 establishes the ROS navigation coordinate chain without claiming a
+The kinematic baseline establishes the ROS navigation coordinate chain without claiming a
 legged state estimator:
 
 ```text
@@ -12,7 +12,7 @@ map --GMapping/AMCL--> odom --M0 noisy simulator odometry--> base_footprint
 
 | Topic | Type | Publisher | Consumer |
 |---|---|---|---|
-| `/qrs_anymal/cmd_vel_m0` | `geometry_msgs/Twist` | E11 trajectory probe | M0 motion adapter |
+| `/qrs_anymal/cmd_vel_m0` | `geometry_msgs/Twist` | trajectory probe | M0 motion adapter |
 | `/qrs_anymal/ground_truth_odom` | `nav_msgs/Odometry` | M0 motion adapter | independent evaluator only |
 | `/qrs_anymal/odom` | `nav_msgs/Odometry` | M0 motion adapter | GMapping/AMCL diagnostics |
 | `/qrs_anymal/scan` | `sensor_msgs/LaserScan` | Gazebo LiDAR | GMapping/AMCL |
@@ -21,13 +21,13 @@ map --GMapping/AMCL--> odom --M0 noisy simulator odometry--> base_footprint
 
 The ground-truth topic must never feed GMapping, AMCL, a planner, or a policy.
 The M0 adapter applies deterministic bounded colored noise before publishing
-`odom → base_footprint`. It also moves the model kinematically, so E11 M0 only
+`odom → base_footprint`. It also moves the model kinematically, so this baseline only
 validates mapping and localization. It does not prove foot contact, leg
 odometry, dynamic stability, or PPO control.
 
-## E15 integrated navigation
+## Integrated navigation
 
-E15 implements the dynamic chain that M0 intentionally left open:
+The production path implements the dynamic chain that M0 intentionally leaves open:
 
 ```text
 map --AMCL/LiDAR--> odom --contact-foot odometry + IMU yaw--> base_footprint
@@ -40,7 +40,7 @@ AMCL corrects drift using `/qrs_anymal/scan`. The policy node never subscribes
 to `/gazebo/model_states`; that topic is restricted to the independent patrol
 probe.
 
-The E15 DWA configuration is holonomic because the quadruped policy has
+The production DWA configuration is holonomic because the quadruped policy has
 validated forward, reverse and lateral commands. Its output is bounded by
 `configs/runtime/locomotion.yaml` before becoming part of the policy observation.
 Mission arrival is independently checked against the versioned map-frame route
